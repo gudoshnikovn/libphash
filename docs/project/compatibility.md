@@ -1,6 +1,6 @@
 ---
 title: 'Compatibility and versioning'
-description: 'What a patch, minor and major release of libphash promise for the API, the ABI, the values of the hashes and the text of a stored digest, what counts as a break, and how CI checks it.'
+description: 'What patch, minor and major releases of libphash promise for the API, the ABI, hash values and stored digest text, and how CI checks it.'
 ---
 
 # Compatibility and versioning
