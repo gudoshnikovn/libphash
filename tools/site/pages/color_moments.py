@@ -300,7 +300,8 @@ def _skew_figure(tool, data, present, out):
         orig, cps = measured[key]
         copies = np.sqrt(((cps - orig[:, None]) ** 2).sum(axis=(2, 3))).ravel()
         lib, _ = copies_and_different(data[key], ALGO, lambda v: v)
-        if not np.allclose(np.sort(copies), np.sort(lib), atol=1e-9):
+        # site_stages prints the library's distances with 6 decimals (json_double).
+        if not np.allclose(np.sort(copies), np.sort(lib), rtol=0, atol=1e-6):
             raise SystemExit(f"render: color_moments: {key}: the distances of the copies "
                              "recomputed from the digests differ from the library's")
 
