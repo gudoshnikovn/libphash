@@ -87,6 +87,7 @@ void json_close_array(json_t *a);
 void json_null(json_t *j, const char *key);
 void json_int(json_t *j, const char *key, long long v);
 void json_double(json_t *j, const char *key, double v); /* six decimals */
+void json_score(json_t *j, const char *key, double v);  /* exactly the double, for ties */
 void json_float(json_t *j, const char *key, float v);   /* exactly the float, for ties */
 void json_string(json_t *j, const char *key, const char *v);
 void json_hex64(json_t *j, const char *key, uint64_t v);
@@ -166,6 +167,8 @@ int mode_color_moments(int argc, char **argv);
 int mode_color_moments_digests(int argc, char **argv);
 int mode_measure(int argc, char **argv);
 int mode_pairs(int argc, char **argv);
+int mode_empty_digests(int argc, char **argv);
+int mode_build_info(int argc, char **argv);
 int mode_sizes(int argc, char **argv);
 int mode_corpus(int argc, char **argv);
 int mode_time(int argc, char **argv);

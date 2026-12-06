@@ -11,18 +11,19 @@ from measure.transforms import content_edits, transforms, write_edit
 
 
 # --8<-- [start:measure]
-def measure_variants(tool, base, ref):
+def measure_variants(tool, base, ref, groups=None):
     """{algorithm: {transform: [(strength, value)]}}: every edit of `base` (a Pillow
     image), of both groups of transforms.py, compared with `ref`, the same pixels saved
     losslessly.
 
     Every variant is written to a file, and `site_stages measure` hashes them with the
     library and compares each variant with the reference, by each algorithm's own
-    metric; `value` is None where the comparison does not apply.
+    metric; `value` is None where the comparison does not apply. `groups` selects
+    edits in the same shape as transforms(); by default measure both complete groups.
     """
     with tempfile.TemporaryDirectory() as tmp:
         files, keys = [], []
-        for name, _, steps in transforms() + content_edits():
+        for name, _, steps in transforms() + content_edits() if groups is None else groups:
             for strength, op in steps:
                 files.append(write_edit(op, base, os.path.join(tmp, str(len(files)))))
                 keys.append((name, strength))

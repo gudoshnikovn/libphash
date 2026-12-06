@@ -67,8 +67,10 @@ jobs:
         ./scripts/docs/install_doxygen.sh "$RUNNER_TEMP/doxygen"
         echo "$RUNNER_TEMP/doxygen/bin" >> "$GITHUB_PATH"
 
-    - name: Fetch the photo corpus (every photograph, or fail)
-      run: python3 tools/site/fetch_corpus.py fetch --strict >/dev/null
+    - name: Fetch the photo corpora (every photograph, or fail)
+      run: |
+        python3 tools/site/fetch_corpus.py fetch --strict >/dev/null
+        python3 tools/site/fetch_products.py fetch --strict >/dev/null
 
     - name: Restore the measurements
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

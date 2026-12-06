@@ -5,6 +5,7 @@ import glob
 import hashlib
 import json
 import os
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
@@ -44,6 +45,13 @@ def cached(name, key, compute, what=None):
         print(f"render: {what}: measuring")
     value = compute()
     os.makedirs(CACHE, exist_ok=True)
-    with open(path, "w") as f:
-        json.dump({"key": key, "value": value}, f)
+    # Site and quality runs can share a cache without reading partial JSON.
+    with tempfile.NamedTemporaryFile(mode="w", dir=CACHE, delete=False) as f:
+        try:
+            json.dump({"key": key, "value": value}, f)
+            f.close()
+            os.replace(f.name, path)
+        finally:
+            if os.path.exists(f.name):
+                os.unlink(f.name)
     return value

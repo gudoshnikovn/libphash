@@ -35,7 +35,7 @@ static void compare_all(json_t *j, const ph_digest_t *a, const int *have_a, cons
         const char *name = ph_algorithm_name((ph_algorithm_t)k);
         double value = 0.0;
         if (have_a[k] && have_b[k] && compare(&a[k], &b[k], &value)) {
-            json_double(j, name, value);
+            json_score(j, name, value);
         } else {
             json_null(j, name);
         }
@@ -119,6 +119,50 @@ int mode_pairs(int argc, char **argv) {
 }
 
 /* --8<-- [end:pairs] */
+
+/* One row per image. A missing digest is distinct from an all-zero payload. */
+int mode_empty_digests(int argc, char **argv) {
+    const uint8_t zeros[PH_DIGEST_MAX_BYTES] = {0};
+    for (int i = 0; i < argc; i++) {
+        ph_context_t *ctx = NULL;
+        if (load_image(&ctx, argv[i])) {
+            return 1;
+        }
+        ph_digest_t d[PH_ALGORITHM_COUNT];
+        int have[PH_ALGORITHM_COUNT];
+        digest_all(ctx, d, have);
+        ph_free(ctx);
+        json_t j = json_begin(stdout);
+        for (int k = 0; k < PH_ALGORITHM_COUNT; k++) {
+            const char *name = ph_algorithm_name((ph_algorithm_t)k);
+            if (have[k]) {
+                json_int(&j, name, memcmp(d[k].data, zeros, d[k].size) == 0);
+            } else {
+                json_null(&j, name);
+            }
+        }
+        json_end(&j);
+    }
+    return 0;
+}
+
+int mode_build_info(int argc, char **argv) {
+    (void)argc;
+    (void)argv;
+    json_t j = json_begin(stdout);
+    json_string(&j, "build_info", ph_get_build_info());
+#ifdef __VERSION__
+    json_string(&j, "compiler", __VERSION__);
+#endif
+    json_t revisions = json_object(&j, "revisions");
+    for (int k = 0; k < PH_ALGORITHM_COUNT; k++) {
+        ph_algorithm_t algo = (ph_algorithm_t)k;
+        json_int(&revisions, ph_algorithm_name(algo), ph_algorithm_revision(algo));
+    }
+    json_close_object(&revisions);
+    json_end(&j);
+    return 0;
+}
 
 /* --8<-- [start:sizes] */
 /* site_stages sizes <image>: one JSON line per algorithm, its digest's size in bytes, its

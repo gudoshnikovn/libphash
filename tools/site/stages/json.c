@@ -49,6 +49,12 @@ void json_double(json_t *j, const char *key, double v) {
     fprintf(j->f, "%.6f", v);
 }
 
+/* Thresholds depend on ties. Preserve the comparison's exact binary64 value. */
+void json_score(json_t *j, const char *key, double v) {
+    json_key(j, key);
+    fprintf(j->f, "%.17g", v);
+}
+
 void json_float(json_t *j, const char *key, float v) {
     json_key(j, key);
     fprintf(j->f, "%.9g", (double)v);

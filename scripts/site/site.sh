@@ -19,6 +19,7 @@
 # moves. A version is raised deliberately, in its own commit, in the .in file and the lock.
 #
 # Usage: scripts/site/site.sh          # build into build/site/
+#        scripts/site/site.sh quality  # refresh docs/benchmarks/quality.{json,md}
 #        scripts/site/site.sh serve    # generate, then serve with live reload on 127.0.0.1:8000
 #                                 # (from build/site-serve/; a build can run beside it)
 #        ZENSICAL=/path/to/zensical PYTHON=/path/to/python3 scripts/site/site.sh
@@ -52,6 +53,23 @@ fi
 ZS="${ZENSICAL:-zensical}"
 PY="${PYTHON:-python3}"
 
+cd "$ROOT_DIR"
+
+build_site_stages() {
+    cmake --preset release >/dev/null
+    cmake --build --preset release --target site_stages
+}
+
+quality_record() {
+    PYTHONPATH="$ROOT_DIR/tools/site" "$PY" -m measure.quality --tool build/release/site_stages "$@"
+}
+
+if [ "$MODE" = quality ]; then
+    build_site_stages
+    quality_record --out docs/benchmarks
+    exit
+fi
+
 if ! command -v "$ZS" >/dev/null 2>&1; then
     echo "!!! $ZS not found; the site is built with Zensical $REQUIRED_VERSION" >&2
     exit 1
@@ -62,8 +80,6 @@ if [ "$version" != "$REQUIRED_VERSION" ]; then
     echo "    (scripts/site/site-requirements.txt)" >&2
     exit 1
 fi
-
-cd "$ROOT_DIR"
 
 # The API reference is generated, not tracked: Doxygen reads the header's doc comments
 # and fails on any warning (scripts/docs/api_docs.sh), and scripts/docs/api_pages.py turns its XML
@@ -94,8 +110,7 @@ sync_into build/api-pages docs/api
 # network or a cached copy draws them without the photographs and says so on the chart.
 # The measurements are cached in build/site-cache/ and repeated only when the library,
 # the tool or a corpus changes. tools/site/README.md describes the tool.
-cmake --preset release >/dev/null
-cmake --build --preset release --target site_stages
+build_site_stages
 rm -rf build/site-generated
 "$PY" tools/site/render.py --tool build/release/site_stages --image tests/data/photo.jpeg \
     --out build/site-generated
@@ -127,6 +142,8 @@ case "$MODE" in
         fi
         sync_into docs build/site-src/docs
         sync_into overrides build/site-src/overrides
+        # Publish this build's report and keep the checked-in benchmark snapshot intact.
+        quality_record --allow-incomplete --out build/site-src/docs/benchmarks
         "$ZS" build --config-file build/site-src/zensical.toml --clean --strict
         rsync -a --delete build/site-src/site/ build/site/
         # Every figure gets its size, and all but a page's first a lazy load, so a page

@@ -77,6 +77,7 @@ arguments lists every mode.
 | `corpus.py` | The two corpora (`images()`), every edit of every image and every pair (`measure_corpus()`), and any mode over every original and its copies (`measure_settings()`) |
 | `separability.py` | What a copy is (`COPY_STRENGTHS`), d′ and the threshold that accepts 95 % of the copies; `variant_distances()`, the same distances for one setting of a `<algo>-variants` mode |
 | `metric.py` | How a page's metric reads: bits that differ, or the algorithm's own score |
+| `quality.py` | The fixed-FAR record: the site's moderate edits, Commons and ABO negatives, an ABO viewpoint scenario, and secondary metrics |
 | `timing.py` | The times, on the machine that builds the site: `measure_timing()` on the two example photographs, `measure_sizes()` on one photograph at six sizes in JPEG, PNG and WebP (`sized_images()`, written once under `build/site-cache/sizes/`), and `measure_batch()`, batches of those files against the number of workers |
 | `digests.py` | Hexadecimal digests read back as bytes and bits |
 | `cache.py` | `cached(name, key, compute)`: `build/site-cache/<name>.json` |

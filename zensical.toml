@@ -56,6 +56,7 @@ nav = [
     { "Migrating from 1.x" = "guide/migration.md" },
     { "Benchmarks" = [
       { "Overview" = "benchmarks/README.md" },
+      { "Hash quality" = "benchmarks/quality.md" },
       { "Decoders against stb_image" = "benchmarks/2026-10-04-decoders-vs-stb.md" },
       { "libpng against spng" = "benchmarks/2026-10-04-png-libpng-vs-spng.md" },
     ] },

@@ -5,9 +5,11 @@ description: 'Measurements behind the decisions about libphash: which image deco
 
 # Benchmark records
 
-Measurements behind decisions about the library: which decoders it vendors, which build
-options it defaults to. One file per measurement, named `YYYY-MM-DD-<subject>.md`. A
-record states the question, the answer, and the exact conditions: the library commit,
+The [hash quality record](quality.md) measures recall at a fixed false-accept rate.
+Run `make quality` to refresh its Markdown tables and JSON data together.
+
+The dated benchmarks document decisions about the library's decoders and build options.
+Each `YYYY-MM-DD-<subject>.md` states the question, answer, and exact conditions: the library commit,
 the commit or tag holding the benchmark code, the CI run, every machine with its CPU, OS,
 compiler and library versions, the corpus and the method, then the full tables. A record
 is not edited after it is written; a new measurement is a new file, and a decision that
