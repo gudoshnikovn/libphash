@@ -620,6 +620,36 @@ jobs:
     - name: Check decoder symbols
       run: ./scripts/abi/check_decoder_symbols.sh build/release/test_golden_hashes
 
+  # The synthetic section of docs/benchmarks/quality.json measured again from the tree and
+  # compared exactly (`make quality-check`): a change to any hash's values fails here
+  # unless the same commit regenerates the record with `make quality`, so the diff of the
+  # record shows whether quality went up or down. The corpus is generated in the tree, the
+  # edits come from the pinned Python packages and the decoders from the release preset,
+  # so equality is exact and a tolerance would let a small change through. The photo
+  # corpora need a download and are measured by hand.
+  #
+  # macOS arm64, the platform `make quality` writes the record on: the library calls libm's
+  # cos, sin and exp, which are not correctly rounded and differ by an ulp between
+  # platforms, and that is enough to move a Radial digest byte on one edited image.
+  quality-gate:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - uses: ./.github/actions/setup-build
+
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+        cache: pip
+        cache-dependency-path: scripts/site/site-requirements.txt
+
+    - name: Synthetic-corpus quality against the record (make quality-check)
+      run: ./scripts/site/site.sh quality-check
+
   # Builds the head and a base commit in this same job and compares their
   # benchmark numbers (scripts/bench/bench_regression_gate.sh), so runner noise hits
   # both sides alike instead of being measured against hardcoded numbers. The

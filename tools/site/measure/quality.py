@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
+import difflib
 import json
 import math
 from pathlib import Path
@@ -172,6 +173,21 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).splitlines()
 
 
+def package_versions():
+    return {
+        "python": platform.python_version(),
+        "pillow": pillow_version,
+        "pillow_codecs": {codec: features.version(codec) for codec in ("jpg", "webp", "avif")},
+        "numpy": np.__version__,
+    }
+
+
+def cache_versions():
+    # The executable includes the actual linked decoder and compiler options. The
+    # Python versions and codec versions also decide which pixels reach it.
+    return json.dumps(package_versions())
+
+
 def metadata(tool):
     build, = run_lines(tool, "build-info")
     host = machine()
@@ -188,15 +204,41 @@ def metadata(tool):
         "source_inputs_sha256": sources,
         "vendor_commits": vendors,
         **build,
-        "python": platform.python_version(),
-        "pillow": pillow_version,
-        "pillow_codecs": {codec: features.version(codec) for codec in ("jpg", "webp", "avif")},
-        "numpy": np.__version__,
+        **package_versions(),
     }
+
+
+def dataset(tool, versions, name, positives, paths, product_rows):
+    def key(inputs, extra=""):
+        return cache_key([tool, *inputs], versions + extra, also=[QUALITY_SOURCE])
+
+    def copies():
+        with ProcessPoolExecutor() as pool:
+            return list(pool.map(measure_copies, ((tool, path) for path in positives)))
+
+    copy_rows = cached(f"quality-{name}-copies", key(positives), copies,
+                       f"quality, {name} copies")
+    pairs = cached(f"quality-{name}-pairs", key(paths, json.dumps(product_rows)),
+                   lambda: measure_pairs(tool, paths, len(positives), product_rows),
+                   f"quality, {name} pairs")
+    empty = run_lines(tool, "empty-digests", *positives) if name == "synthetic" else None
+    return {"algorithms": summarize(copy_rows, pairs, empty), "pair_counts": pairs["counts"]}
+
+
+def measure_synthetic(tool, versions):
+    # A simultaneous site run can write the synthetic files under its own cache.
+    with TemporaryDirectory() as tmp:
+        run_lines(tool, "corpus", tmp)
+        synthetic = sorted(Path(tmp).glob("*.ppm"))
+        record = dataset(tool, versions, "synthetic", synthetic, synthetic, [])
+    record["images"] = len(synthetic)
+    del record["pair_counts"]
+    return record
 
 
 def measure(tool, allow_incomplete):
     info = metadata(tool)
+    versions = cache_versions()
     commons, commons_problems = fetch_corpus.fetch()
     abo, abo_problems, _ = fetch_products.fetch()
     problems = commons_problems + abo_problems
@@ -205,32 +247,7 @@ def measure(tool, allow_incomplete):
     if problems:
         print(f"quality: photo record unavailable ({len(problems)} missing files)", file=sys.stderr)
     products = fetch_products.read_manifest()
-    # The executable includes the actual linked decoder and compiler options. The
-    # Python versions and codec versions also decide which pixels reach it.
-    versions = json.dumps({k: info[k] for k in ("python", "pillow", "pillow_codecs", "numpy")})
-    def dataset(name, positives, paths, product_rows):
-        def key(inputs, extra=""):
-            return cache_key([tool, *inputs], versions + extra, also=[QUALITY_SOURCE])
-
-        def copies():
-            with ProcessPoolExecutor() as pool:
-                return list(pool.map(measure_copies, ((tool, path) for path in positives)))
-
-        copy_rows = cached(f"quality-{name}-copies", key(positives), copies,
-                           f"quality, {name} copies")
-        pairs = cached(f"quality-{name}-pairs", key(paths, json.dumps(product_rows)),
-                       lambda: measure_pairs(tool, paths, len(positives), product_rows),
-                       f"quality, {name} pairs")
-        empty = run_lines(tool, "empty-digests", *positives) if name == "synthetic" else None
-        return {"algorithms": summarize(copy_rows, pairs, empty), "pair_counts": pairs["counts"]}
-
-    # A simultaneous site run can write the synthetic files under its own cache.
-    with TemporaryDirectory() as tmp:
-        run_lines(tool, "corpus", tmp)
-        synthetic = sorted(Path(tmp).glob("*.ppm"))
-        synthetic_record = dataset("synthetic", synthetic, synthetic, [])
-    synthetic_record["images"] = len(synthetic)
-    del synthetic_record["pair_counts"]
+    synthetic_record = measure_synthetic(tool, versions)
     return {
         "schema_version": 1,
         "run": info,
@@ -245,7 +262,8 @@ def measure(tool, allow_incomplete):
         "far_denominator": "eligible_negatives",
         "primary_recall_denominator": "attempted_positives",
         "copy_edits": COPY_STRENGTHS,
-        "photos": None if problems else dataset("photos", commons, commons + abo, products),
+        "photos": None if problems else dataset(tool, versions, "photos", commons, commons + abo,
+                                                products),
         "synthetic": synthetic_record,
     }
 
@@ -401,14 +419,38 @@ def write_file(path, content):
             tmp_name.unlink(missing_ok=True)
 
 
+def check(tool, record_path):
+    """Measure the synthetic corpus alone and diff it with the committed record's section.
+
+    The corpus is generated in-tree and every input is pinned, so equality is exact: a
+    tolerance would let a small hash-value change through without a record update.
+    """
+    expected = json.loads(record_path.read_text(encoding="utf-8"))["synthetic"]
+    measured = measure_synthetic(tool, cache_versions())
+    # The same serialization as the record, so the diff reads like a diff of the file.
+    lines = [json.dumps(value, indent=2, allow_nan=False).splitlines(keepends=True)
+             for value in (expected, measured)]
+    diff = "".join(difflib.unified_diff(*lines, f"{record_path} (synthetic)", "measured"))
+    if diff:
+        raise RuntimeError("the synthetic corpus differs from the record; regenerate it "
+                           "with `make quality` in the commit that changes the hashes\n" + diff)
+    print(f"quality: the synthetic corpus matches {record_path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tool", required=True, type=Path)
-    parser.add_argument("--out", required=True, type=Path)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path)
+    target.add_argument("--check", type=Path, metavar="RECORD",
+                        help="compare the synthetic corpus with RECORD's, writing nothing")
     parser.add_argument("--allow-incomplete", action="store_true",
                         help="publish a site report with only synthetic measurements if photos are missing")
     args = parser.parse_args()
     try:
+        if args.check:
+            check(args.tool, args.check)
+            return
         record = measure(args.tool, args.allow_incomplete)
     except RuntimeError as error:
         parser.exit(1, f"quality: {error}\n")

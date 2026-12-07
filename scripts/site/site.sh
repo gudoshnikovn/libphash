@@ -20,6 +20,7 @@
 #
 # Usage: scripts/site/site.sh          # build into build/site/
 #        scripts/site/site.sh quality  # refresh docs/benchmarks/quality.{json,md}
+#        scripts/site/site.sh quality-check  # the synthetic corpus against that record
 #        scripts/site/site.sh serve    # generate, then serve with live reload on 127.0.0.1:8000
 #                                 # (from build/site-serve/; a build can run beside it)
 #        ZENSICAL=/path/to/zensical PYTHON=/path/to/python3 scripts/site/site.sh
@@ -67,6 +68,11 @@ quality_record() {
 if [ "$MODE" = quality ]; then
     build_site_stages
     quality_record --out docs/benchmarks
+    exit
+fi
+if [ "$MODE" = quality-check ]; then
+    build_site_stages
+    quality_record --check docs/benchmarks/quality.json
     exit
 fi
 
@@ -158,7 +164,7 @@ case "$MODE" in
         exec "$ZS" serve
         ;;
     *)
-        echo "!!! unknown mode '$MODE' (build or serve)" >&2
+        echo "!!! unknown mode '$MODE' (build, serve, quality or quality-check)" >&2
         exit 1
         ;;
 esac

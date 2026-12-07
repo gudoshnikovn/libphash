@@ -7,6 +7,9 @@ description: 'Measurements behind the decisions about libphash: which image deco
 
 The [hash quality record](quality.md) measures recall at a fixed false-accept rate.
 Run `make quality` to refresh its Markdown tables and JSON data together.
+`make quality-check`, also the CI `quality-gate` job, measures the synthetic corpus again
+and fails on any difference from the record's synthetic section, so a commit that
+changes hash values regenerates the record.
 
 The dated benchmarks document decisions about the library's decoders and build options.
 Each `YYYY-MM-DD-<subject>.md` states the question, answer, and exact conditions: the library commit,
