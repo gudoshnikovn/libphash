@@ -20,6 +20,7 @@
 #
 # Usage: scripts/site/site.sh          # build into build/site/
 #        scripts/site/site.sh quality  # refresh docs/benchmarks/quality.{json,md}
+#        scripts/site/site.sh libraries  # refresh docs/benchmarks/libraries.json (other libraries)
 #        scripts/site/site.sh quality-check  # the synthetic corpus against that record
 #        scripts/site/site.sh serve    # generate, then serve with live reload on 127.0.0.1:8000
 #                                 # (from build/site-serve/; a build can run beside it)
@@ -68,6 +69,16 @@ quality_record() {
 if [ "$MODE" = quality ]; then
     build_site_stages
     quality_record --out docs/benchmarks
+    exit
+fi
+if [ "$MODE" = libraries ]; then
+    # The other libraries at their pinned versions (tools/site/contenders/build.sh), on
+    # the quality record's corpora: docs/benchmarks/libraries.json.
+    build_site_stages
+    tools/site/contenders/build.sh
+    PYTHONPATH="$ROOT_DIR/tools/site" build/contenders/venv/bin/python -m measure.libraries \
+        --tool build/contenders/tool/contenders --site-tool build/release/site_stages \
+        --out docs/benchmarks/libraries.json
     exit
 fi
 if [ "$MODE" = quality-check ]; then

@@ -38,15 +38,19 @@ def open_rgb(path):
         return source.convert("RGB")
 
 
+def copy_edits():
+    """Each edit of transforms() at its moderate strength only, in the same shape."""
+    return [(name, units, [(COPY_STRENGTHS[name], dict(steps)[COPY_STRENGTHS[name]])])
+            for name, units, steps in transforms()]
+
+
 def measure_copies(task):
     tool, path = task
     base = open_rgb(path)
-    groups = [(name, units, [(COPY_STRENGTHS[name], dict(steps)[COPY_STRENGTHS[name]])])
-              for name, units, steps in transforms()]
     with TemporaryDirectory() as tmp:
         ref = Path(tmp) / "reference.ppm"
         base.save(ref)
-        return measure_variants(tool, base, ref, groups)
+        return measure_variants(tool, base, ref, copy_edits())
 
 
 def pair_kind(i, j, commons_count, products):
@@ -154,19 +158,29 @@ def summarize(copies, pairs, empty=None):
             summary["empty_digests"] = {"attempted": len(flags), "eligible": sum(
                 flag is not None for flag in flags), "all_zero": sum(flag == 1 for flag in flags)}
         else:
-            threshold = fixed_far(negatives, lower, ideal, page.BITS)
-            summary["at_fixed_far"] = {
-                "threshold": threshold,
-                "negatives": acceptance(negatives, len(different), threshold, lower,
-                                        conditional=True),
-                "copies_accepted": acceptance(pooled, len(copies) * len(edits), threshold, lower),
-                "recall_by_edit": {name: acceptance(vals, len(copies), threshold, lower)
-                                   for name, vals in edits.items()},
-                "same_listing_views": acceptance(values_of(viewpoints, page, convert),
-                                                 len(viewpoints), threshold, lower),
-            }
+            summary["at_fixed_far"] = operating_point(
+                edits, len(copies), negatives, len(different),
+                values_of(viewpoints, page, convert), len(viewpoints), lower, ideal, page.BITS)
         results[algo] = summary
     return results
+
+
+def operating_point(edits, originals, negatives, attempted_negatives, viewpoints,
+                    attempted_viewpoints, lower, ideal, bits):
+    """Recall at the cutoff that keeps FAR ≤ 1/FAR_DENOMINATOR: `edits` maps each moderate
+    edit to the comparable values of its `originals` copies; refused comparisons count as
+    misses through the attempted counts."""
+    threshold = fixed_far(negatives, lower, ideal, bits)
+    pooled = np.concatenate(list(edits.values()))
+    return {
+        "threshold": threshold,
+        "negatives": acceptance(negatives, attempted_negatives, threshold, lower,
+                                conditional=True),
+        "copies_accepted": acceptance(pooled, originals * len(edits), threshold, lower),
+        "recall_by_edit": {name: acceptance(vals, originals, threshold, lower)
+                           for name, vals in edits.items()},
+        "same_listing_views": acceptance(viewpoints, attempted_viewpoints, threshold, lower),
+    }
 
 
 def git(*args):

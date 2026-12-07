@@ -1,0 +1,5 @@
+# The Python contenders of the comparison with other libraries, on top of the site's own
+# packages (scripts/site/site-requirements.txt pins Pillow and NumPy for both).
+-c ../../../scripts/site/site-requirements.txt
+imagehash==4.3.2
+pdqhash==0.2.9

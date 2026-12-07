@@ -34,6 +34,7 @@ scripts/site/site.sh
 | `measure/` | Running `site_stages`, the edits, the corpora, separability, the times, and the cache |
 | `draw/` | The two themes, the panels several pages draw, the robustness, corpus and edit charts, the Markdown tables |
 | `pages/` | One module per page with figures, registered in `pages/__init__.py`: the algorithm pages (`PAGES`) and the topic pages (`TOPICS`) |
+| `contenders/` | The other libraries the site compares libphash with, at pinned versions: `build.sh` builds OpenCV (img_hash), the original pHash and a venv with imagehash and pdqhash (`requirements.txt`) into `build/contenders/`; `contenders.cpp` runs the native ones (`measure`, `pairs`, `time`) |
 
 ### `stages/` — site_stages
 
@@ -78,6 +79,7 @@ arguments lists every mode.
 | `separability.py` | What a copy is (`COPY_STRENGTHS`), d′ and the threshold that accepts 95 % of the copies; `variant_distances()`, the same distances for one setting of a `<algo>-variants` mode |
 | `metric.py` | How a page's metric reads: bits that differ, or the algorithm's own score |
 | `quality.py` | The fixed-FAR record: the site's moderate edits, Commons and ABO negatives, an ABO viewpoint scenario, and secondary metrics; `--check` compares the synthetic corpus with the committed record (CI `quality-gate`) |
+| `libraries.py` | Other libraries on the same record: imagehash and pdqhash here, OpenCV and pHash through `contenders/`, their operating point by `quality.py`'s functions and their time from a file to a hash; `docs/benchmarks/libraries.json` |
 | `timing.py` | The times, on the machine that builds the site: `measure_timing()` on the two example photographs, `measure_sizes()` on one photograph at six sizes in JPEG, PNG and WebP (`sized_images()`, written once under `build/site-cache/sizes/`), and `measure_batch()`, batches of those files against the number of workers |
 | `digests.py` | Hexadecimal digests read back as bytes and bits |
 | `cache.py` | `cached(name, key, compute)`: `build/site-cache/<name>.json` |
@@ -194,6 +196,17 @@ python3 tools/site/fetch_products.py mirror --out ../libphash-site-corpus
                                                    # commit there, then set PRODUCTS_MIRROR_COMMIT
 python3 tools/site/fetch_products.py page --out docs/project/products.md
 ```
+
+## The other libraries
+
+`make libraries` (`scripts/site/site.sh libraries`) builds the pinned contenders
+(`contenders/build.sh`: the first run downloads and compiles OpenCV, several minutes) and
+writes `docs/benchmarks/libraries.json`: each one's recall at FAR ≤ 10⁻³ on the quality
+record's copies and negatives, and its time from a file to a hash on the two example
+photographs. The site build measures none of it; `pages/libraries.py` draws the guide page
+from that record and `docs/benchmarks/quality.json`, which must name the same corpora.
+Run it on the machine that wrote the quality record, after `make quality`, and again when
+a pinned version or libphash's hash values change.
 
 `manifest --shards 0 --products 15 --groups 3 --out /tmp/m.tsv --cache /tmp/c` builds a
 small manifest elsewhere to try the code; `fetch`, `page` and `mirror` take

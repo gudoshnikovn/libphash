@@ -53,6 +53,7 @@ nav = [
     { "Hashing many files" = "guide/batch.md" },
     { "Storing and searching" = "guide/storing.md" },
     { "Performance" = "guide/performance.md" },
+    { "Compared with other libraries" = "guide/libraries.md" },
     { "Migrating from 1.x" = "guide/migration.md" },
     { "Benchmarks" = [
       { "Overview" = "benchmarks/README.md" },

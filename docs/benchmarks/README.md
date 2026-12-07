@@ -11,6 +11,11 @@ Run `make quality` to refresh its Markdown tables and JSON data together.
 and fails on any difference from the record's synthetic section, so a commit that
 changes hash values regenerates the record.
 
+`libraries.json` holds the other perceptual hashing libraries on the same corpora and
+operating point, and their times, at the versions `tools/site/contenders/` pins; the
+guide's [comparison with other libraries](../guide/libraries.md) draws it. Run
+`make libraries` to refresh it, on the machine and after the run of `make quality`.
+
 The dated benchmarks document decisions about the library's decoders and build options.
 Each `YYYY-MM-DD-<subject>.md` states the question, answer, and exact conditions: the library commit,
 the commit or tag holding the benchmark code, the CI run, every machine with its CPU, OS,

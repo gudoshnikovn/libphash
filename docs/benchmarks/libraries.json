@@ -1,0 +1,2322 @@
+{
+  "schema_version": 1,
+  "run": {
+    "date_utc": "2026-12-07",
+    "machine": {
+      "cpu": "Apple M3 Pro",
+      "cores": 11,
+      "os": "macOS arm64",
+      "os_version": "27.2.1"
+    },
+    "library_source_commit": "9e653e21d0481323f4278b6d0547c560b3accfb0",
+    "source_inputs_sha256": "5c407f9e3a91cef93f3dce69cabaee1d7ad0f44928715d5ceffd2384dd547a72",
+    "vendor_commits": {
+      "vendor/libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
+      "vendor/libpng": "cd952f49f95bb27154ae77dbb103032d95f6e580",
+      "vendor/libwebp": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+      "vendor/zlib-ng": "12731092979c6d07f42da27da673a9f6c7b13586"
+    },
+    "build_info": "version=2.0.3 jpeg=libjpeg-turbo png=libpng webp=libwebp zlib=zlib-ng threads=on simd=neon mock=off",
+    "compiler": "Apple LLVM 21.0.0 (clang-2100.4.1.1)",
+    "revisions": {
+      "ahash": 1,
+      "dhash": 1,
+      "phash": 1,
+      "whash": 1,
+      "bmh": 1,
+      "mhash": 1,
+      "radial": 1,
+      "color_hash": 1,
+      "color_moments": 1
+    },
+    "python": "3.14.7",
+    "pillow": "12.3.0",
+    "pillow_codecs": {
+      "jpg": "6.2",
+      "webp": "1.6.0",
+      "avif": "1.4.2"
+    },
+    "numpy": "2.5.3",
+    "contenders": {
+      "opencv": "5.1.0",
+      "phash_commit": "e5bdad184f88c6d0e43f188c634b5e2e10ab7779",
+      "imagehash": "4.3.2",
+      "pdqhash": "0.2.9",
+      "scipy": "1.18.1",
+      "pywavelets": "1.10.0"
+    }
+  },
+  "corpora": {
+    "commons": {
+      "commit": "c625fbedd46f3303c3f4278d6e20969de369b522",
+      "images": 200
+    },
+    "abo": {
+      "commit": "8969aa7af09b3e400395669ae35d3936fb446a90",
+      "images": 475
+    }
+  },
+  "target_far": 0.001,
+  "copy_edits": {
+    "JPEG quality": 50,
+    "Downscale": 0.5,
+    "Rotation": 2,
+    "Brightness": 1.15,
+    "Contrast": 1.15,
+    "Gamma": 1.2,
+    "Gaussian blur": 1,
+    "Noise": 5,
+    "Crop": 5,
+    "Overlay text": 4,
+    "Border": 5,
+    "Screenshot": 0.5,
+    "Aspect change": 0.9,
+    "WebP quality": 75,
+    "AVIF quality": 50
+  },
+  "contenders": {
+    "imagehash/ahash": {
+      "library": "imagehash",
+      "family": "ahash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 3.5932428305231943,
+        "threshold_at_95_recall": 18.0,
+        "far_at_recall": {
+          "90": 0.01855220560706499,
+          "95": 0.09533331865130927,
+          "99": 0.5543110093157443
+        },
+        "collisions": {
+          "zero_distance": 22,
+          "within_two_bits": 88
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 4,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 189,
+          "rate": 0.0008324707644195828
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2567,
+          "rate": 0.8556666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 185,
+            "rate": 0.925
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 166,
+            "rate": 0.83
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 17,
+            "rate": 0.085
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 5,
+            "rate": 0.025
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 14,
+          "rate": 0.04
+        }
+      }
+    },
+    "imagehash/dhash": {
+      "library": "imagehash",
+      "family": "dhash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 5.05361694965521,
+        "threshold_at_95_recall": 16.0,
+        "far_at_recall": {
+          "90": 0.0016253000638668047,
+          "95": 0.007051776157861123,
+          "99": 0.05286409584425309
+        },
+        "collisions": {
+          "zero_distance": 1,
+          "within_two_bits": 10
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 10,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 206,
+          "rate": 0.0009073490871451538
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2659,
+          "rate": 0.8863333333333333
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 194,
+            "rate": 0.97
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 33,
+            "rate": 0.165
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 33,
+            "rate": 0.165
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 12,
+          "rate": 0.03428571428571429
+        }
+      }
+    },
+    "imagehash/phash": {
+      "library": "imagehash",
+      "family": "phash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 5.703214653236497,
+        "threshold_at_95_recall": 16.0,
+        "far_at_recall": {
+          "90": 0.0007091417622833484,
+          "95": 0.0023256326117118507,
+          "99": 0.01479507564912899
+        },
+        "collisions": {
+          "zero_distance": 3,
+          "within_two_bits": 8
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 13,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 161,
+          "rate": 0.0007091417622833484
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2719,
+          "rate": 0.9063333333333333
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 70,
+            "rate": 0.35
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 50,
+            "rate": 0.25
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 10,
+          "rate": 0.02857142857142857
+        }
+      }
+    },
+    "imagehash/whash": {
+      "library": "imagehash",
+      "family": "whash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 3.2992140067359874,
+        "threshold_at_95_recall": 20.0,
+        "far_at_recall": {
+          "90": 0.046103023762855945,
+          "95": 0.17314510978483494,
+          "99": 0.6610786883079701
+        },
+        "collisions": {
+          "zero_distance": 42,
+          "within_two_bits": 99
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 3,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 99,
+          "rate": 0.000436056114695972
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2410,
+          "rate": 0.8033333333333333
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 131,
+            "rate": 0.655
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 195,
+            "rate": 0.975
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 196,
+            "rate": 0.98
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 94,
+            "rate": 0.47
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 185,
+            "rate": 0.925
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 9,
+            "rate": 0.045
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 8,
+          "rate": 0.022857142857142857
+        }
+      }
+    },
+    "imagehash/color_hash": {
+      "library": "imagehash",
+      "family": "color_hash",
+      "metric": "bits that differ",
+      "bits": 42,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 2.389017080022843,
+        "threshold_at_95_recall": 3.0,
+        "far_at_recall": {
+          "90": 0.12835465897328605,
+          "95": 0.22411081991763385,
+          "99": 0.44098927478142136
+        },
+        "collisions": {
+          "zero_distance": 7200,
+          "within_two_bits": 29141
+        }
+      },
+      "at_fixed_far": {
+        "threshold": null,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 0,
+          "rate": 0.0
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 0,
+          "rate": 0.0
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 0,
+          "rate": 0.0
+        }
+      }
+    },
+    "pdqhash/pdq": {
+      "library": "pdqhash",
+      "family": "pdq",
+      "metric": "bits that differ",
+      "bits": 256,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 4.95375518570794,
+        "threshold_at_95_recall": 88.0,
+        "far_at_recall": {
+          "90": 0.0006166450106811725,
+          "95": 0.0011584116986367741,
+          "99": 0.006642147686480058
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": 0
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 85,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 202,
+          "rate": 0.0008897306582685489
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2791,
+          "rate": 0.9303333333333333
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 116,
+            "rate": 0.58
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 75,
+            "rate": 0.375
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 10,
+          "rate": 0.02857142857142857
+        }
+      }
+    },
+    "opencv/ahash": {
+      "library": "OpenCV",
+      "family": "ahash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 3.659005121723932,
+        "threshold_at_95_recall": 20.0,
+        "far_at_recall": {
+          "90": 0.033369304292289736,
+          "95": 0.09135155372519656,
+          "99": 0.29434668663421937
+        },
+        "collisions": {
+          "zero_distance": 11,
+          "within_two_bits": 46
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 5,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 208,
+          "rate": 0.0009161583015834563
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2279,
+          "rate": 0.7596666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 184,
+            "rate": 0.92
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 54,
+            "rate": 0.27
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 196,
+            "rate": 0.98
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 189,
+            "rate": 0.945
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 37,
+            "rate": 0.185
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 20,
+            "rate": 0.1
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 4,
+            "rate": 0.02
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 9,
+          "rate": 0.025714285714285714
+        }
+      }
+    },
+    "opencv/phash": {
+      "library": "OpenCV",
+      "family": "phash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 4.352471359520149,
+        "threshold_at_95_recall": 20.0,
+        "far_at_recall": {
+          "90": 0.004607219151232189,
+          "95": 0.0262646728477988,
+          "99": 0.21051820203933314
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": 5
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 12,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 214,
+          "rate": 0.0009425859448983637
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2559,
+          "rate": 0.853
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 150,
+            "rate": 0.75
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 149,
+            "rate": 0.745
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 40,
+            "rate": 0.2
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 22,
+            "rate": 0.11
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 12,
+          "rate": 0.03428571428571429
+        }
+      }
+    },
+    "opencv/bmh": {
+      "library": "OpenCV",
+      "family": "bmh",
+      "metric": "bits that differ",
+      "bits": 256,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 3.7671528749712455,
+        "threshold_at_95_recall": 73.0,
+        "far_at_recall": {
+          "90": 0.014416279428281983,
+          "95": 0.07625696478516528,
+          "99": 0.3907106833748101
+        },
+        "collisions": {
+          "zero_distance": 4,
+          "within_two_bits": 13
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 20,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 216,
+          "rate": 0.0009513951593366661
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2533,
+          "rate": 0.8443333333333334
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 181,
+            "rate": 0.905
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 142,
+            "rate": 0.71
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 11,
+            "rate": 0.055
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 11,
+          "rate": 0.03142857142857143
+        }
+      }
+    },
+    "opencv/mhash": {
+      "library": "OpenCV",
+      "family": "mhash",
+      "metric": "bits that differ",
+      "bits": 576,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 4.247622411428173,
+        "threshold_at_95_recall": 204.0,
+        "far_at_recall": {
+          "90": 0.0077917501706785295,
+          "95": 0.030162750236747637,
+          "99": 0.122615455766732
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": 1
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 124,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 225,
+          "rate": 0.0009910366243090273
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2567,
+          "rate": 0.8556666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 194,
+            "rate": 0.97
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 189,
+            "rate": 0.945
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 180,
+            "rate": 0.9
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 7,
+            "rate": 0.035
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 2,
+            "rate": 0.01
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 11,
+          "rate": 0.03142857142857143
+        }
+      }
+    },
+    "opencv/radial": {
+      "library": "OpenCV",
+      "family": "radial",
+      "metric": "peak correlation",
+      "bits": null,
+      "lower_is_closer": false,
+      "secondary": {
+        "d_prime": 4.241814269133237,
+        "threshold_at_95_recall": 0.7072450090590597,
+        "far_at_recall": {
+          "90": 0.004937564692668531,
+          "95": 0.037434756755566324,
+          "99": 0.3540467328825952
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": null
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 0.9166372738075682,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 227,
+          "rate": 0.0009998458387473297
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2528,
+          "rate": 0.8426666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 181,
+            "rate": 0.905
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 189,
+            "rate": 0.945
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 192,
+            "rate": 0.96
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 49,
+            "rate": 0.245
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 58,
+            "rate": 0.29
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 60,
+            "rate": 0.3
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 17,
+          "rate": 0.04857142857142857
+        }
+      }
+    },
+    "opencv/color_moments": {
+      "library": "OpenCV",
+      "family": "color_moments",
+      "metric": "L2 distance",
+      "bits": null,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 0.07592421963650037,
+        "threshold_at_95_recall": 8.524039861792296,
+        "far_at_recall": {
+          "90": 0.00668178915145242,
+          "95": 0.02837888431299139,
+          "99": 0.2633030149536415
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": null
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 2.3590249087609982,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 227,
+          "rate": 0.0009998458387473297
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2232,
+          "rate": 0.744
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 162,
+            "rate": 0.81
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 183,
+            "rate": 0.915
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 80,
+            "rate": 0.4
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 57,
+            "rate": 0.285
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 24,
+            "rate": 0.12
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 196,
+            "rate": 0.98
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 148,
+            "rate": 0.74
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 189,
+            "rate": 0.945
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 173,
+            "rate": 0.865
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 106,
+            "rate": 0.53
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 172,
+            "rate": 0.86
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 143,
+            "rate": 0.715
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 10,
+          "rate": 0.02857142857142857
+        }
+      }
+    },
+    "phash/phash": {
+      "library": "pHash",
+      "family": "phash",
+      "metric": "bits that differ",
+      "bits": 64,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 4.867470045450256,
+        "threshold_at_95_recall": 20.0,
+        "far_at_recall": {
+          "90": 0.002563481401546017,
+          "95": 0.015742066201246505,
+          "99": 0.09570771026493713
+        },
+        "collisions": {
+          "zero_distance": 1,
+          "within_two_bits": 5
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 13,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 151,
+          "rate": 0.0006650956900918361
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2616,
+          "rate": 0.872
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 175,
+            "rate": 0.875
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 172,
+            "rate": 0.86
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 42,
+            "rate": 0.21
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 27,
+            "rate": 0.135
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 200,
+            "rate": 1.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 9,
+          "rate": 0.025714285714285714
+        }
+      }
+    },
+    "phash/mhash": {
+      "library": "pHash",
+      "family": "mhash",
+      "metric": "bits that differ",
+      "bits": 576,
+      "lower_is_closer": true,
+      "secondary": {
+        "d_prime": 2.4183781869652314,
+        "threshold_at_95_recall": 293.0,
+        "far_at_recall": {
+          "90": 0.38527539806637745,
+          "95": 0.7799678463673002,
+          "99": 0.9881207743299492
+        },
+        "collisions": {
+          "zero_distance": 0,
+          "within_two_bits": 1
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 117,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 226,
+          "rate": 0.0009954412315281785
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 2129,
+          "rate": 0.7096666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 191,
+            "rate": 0.955
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 191,
+            "rate": 0.955
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 2,
+            "rate": 0.01
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 195,
+            "rate": 0.975
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 195,
+            "rate": 0.975
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 197,
+            "rate": 0.985
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 198,
+            "rate": 0.99
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 177,
+            "rate": 0.885
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 4,
+            "rate": 0.02
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 197,
+            "rate": 0.985
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 199,
+            "rate": 0.995
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 193,
+            "rate": 0.965
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 190,
+            "rate": 0.95
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 9,
+          "rate": 0.025714285714285714
+        }
+      }
+    },
+    "phash/radial": {
+      "library": "pHash",
+      "family": "radial",
+      "metric": "peak correlation",
+      "bits": null,
+      "lower_is_closer": false,
+      "secondary": {
+        "d_prime": 3.3453277093560354,
+        "threshold_at_95_recall": 0.6344865436363566,
+        "far_at_recall": {
+          "90": 0.018922192613473693,
+          "95": 0.14449754443147533,
+          "99": 0.6095359746294624
+        },
+        "collisions": {
+          "zero_distance": 530,
+          "within_two_bits": null
+        }
+      },
+      "at_fixed_far": {
+        "threshold": 1.0451562769815241,
+        "negatives": {
+          "attempted": 227035,
+          "eligible": 227035,
+          "accepted": 227,
+          "rate": 0.0009998458387473297
+        },
+        "copies_accepted": {
+          "attempted": 3000,
+          "eligible": 3000,
+          "accepted": 80,
+          "rate": 0.02666666666666667
+        },
+        "recall_by_edit": {
+          "JPEG quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Downscale": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 9,
+            "rate": 0.045
+          },
+          "Rotation": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 4,
+            "rate": 0.02
+          },
+          "Brightness": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 11,
+            "rate": 0.055
+          },
+          "Contrast": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 2,
+            "rate": 0.01
+          },
+          "Gamma": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 15,
+            "rate": 0.075
+          },
+          "Gaussian blur": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 1,
+            "rate": 0.005
+          },
+          "Noise": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "Crop": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 16,
+            "rate": 0.08
+          },
+          "Overlay text": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 5,
+            "rate": 0.025
+          },
+          "Border": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 9,
+            "rate": 0.045
+          },
+          "Screenshot": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 7,
+            "rate": 0.035
+          },
+          "Aspect change": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 1,
+            "rate": 0.005
+          },
+          "WebP quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          },
+          "AVIF quality": {
+            "attempted": 200,
+            "eligible": 200,
+            "accepted": 0,
+            "rate": 0.0
+          }
+        },
+        "same_listing_views": {
+          "attempted": 350,
+          "eligible": 350,
+          "accepted": 5,
+          "rate": 0.014285714285714285
+        }
+      }
+    }
+  },
+  "times": {
+    "small": {
+      "libphash/ahash": {
+        "min_ms": 0.28775,
+        "median_ms": 0.292125,
+        "runs": 300
+      },
+      "libphash/dhash": {
+        "min_ms": 0.291833,
+        "median_ms": 0.295209,
+        "runs": 300
+      },
+      "libphash/phash": {
+        "min_ms": 0.28725,
+        "median_ms": 0.28975,
+        "runs": 300
+      },
+      "libphash/whash": {
+        "min_ms": 0.285458,
+        "median_ms": 0.287542,
+        "runs": 300
+      },
+      "libphash/bmh": {
+        "min_ms": 0.283833,
+        "median_ms": 0.286375,
+        "runs": 300
+      },
+      "libphash/mhash": {
+        "min_ms": 1.13292,
+        "median_ms": 1.14188,
+        "runs": 300
+      },
+      "libphash/radial": {
+        "min_ms": 0.831875,
+        "median_ms": 0.838875,
+        "runs": 300
+      },
+      "libphash/color_hash": {
+        "min_ms": 0.363042,
+        "median_ms": 0.365417,
+        "runs": 300
+      },
+      "libphash/color_moments": {
+        "min_ms": 0.476334,
+        "median_ms": 0.479584,
+        "runs": 300
+      },
+      "opencv/ahash": {
+        "min_ms": 0.259667,
+        "median_ms": 0.260792,
+        "runs": 300
+      },
+      "opencv/phash": {
+        "min_ms": 0.268416,
+        "median_ms": 0.272208,
+        "runs": 300
+      },
+      "opencv/bmh": {
+        "min_ms": 0.498375,
+        "median_ms": 0.513166,
+        "runs": 300
+      },
+      "opencv/mhash": {
+        "min_ms": 2.93008,
+        "median_ms": 2.96517,
+        "runs": 300
+      },
+      "opencv/radial": {
+        "min_ms": 0.588875,
+        "median_ms": 0.598917,
+        "runs": 300
+      },
+      "opencv/color_moments": {
+        "min_ms": 1.83417,
+        "median_ms": 1.88458,
+        "runs": 300
+      },
+      "phash/phash": {
+        "min_ms": 5.99138,
+        "median_ms": 6.08529,
+        "runs": 164
+      },
+      "phash/mhash": {
+        "min_ms": 71.1283,
+        "median_ms": 71.9009,
+        "runs": 14
+      },
+      "phash/radial": {
+        "min_ms": 1.97508,
+        "median_ms": 2.10671,
+        "runs": 300
+      },
+      "imagehash/ahash": {
+        "min_ms": 0.37579100171569735,
+        "median_ms": 0.3940839960705489,
+        "runs": 300
+      },
+      "imagehash/dhash": {
+        "min_ms": 0.3767500020330772,
+        "median_ms": 0.38429201231338084,
+        "runs": 300
+      },
+      "imagehash/phash": {
+        "min_ms": 0.45125000178813934,
+        "median_ms": 0.4567079886328429,
+        "runs": 300
+      },
+      "imagehash/whash": {
+        "min_ms": 2.2071249986765906,
+        "median_ms": 2.2343749878928065,
+        "runs": 300
+      },
+      "imagehash/color_hash": {
+        "min_ms": 1.3337080017663538,
+        "median_ms": 1.4296250010374933,
+        "runs": 300
+      },
+      "pdqhash/pdq": {
+        "min_ms": 1.3667080056620762,
+        "median_ms": 1.3868339883629233,
+        "runs": 300
+      },
+      "pixels": "400\u00d7400"
+    },
+    "large": {
+      "libphash/ahash": {
+        "min_ms": 58.5301,
+        "median_ms": 58.8155,
+        "runs": 17
+      },
+      "libphash/dhash": {
+        "min_ms": 62.1957,
+        "median_ms": 62.3717,
+        "runs": 17
+      },
+      "libphash/phash": {
+        "min_ms": 58.532,
+        "median_ms": 58.7132,
+        "runs": 17
+      },
+      "libphash/whash": {
+        "min_ms": 58.5943,
+        "median_ms": 58.6687,
+        "runs": 18
+      },
+      "libphash/bmh": {
+        "min_ms": 58.5665,
+        "median_ms": 58.7306,
+        "runs": 17
+      },
+      "libphash/mhash": {
+        "min_ms": 90.1055,
+        "median_ms": 90.3869,
+        "runs": 12
+      },
+      "libphash/radial": {
+        "min_ms": 105.173,
+        "median_ms": 105.531,
+        "runs": 10
+      },
+      "libphash/color_hash": {
+        "min_ms": 72.5219,
+        "median_ms": 72.7525,
+        "runs": 14
+      },
+      "libphash/color_moments": {
+        "min_ms": 86.4785,
+        "median_ms": 86.6826,
+        "runs": 12
+      },
+      "opencv/ahash": {
+        "min_ms": 57.0033,
+        "median_ms": 57.4062,
+        "runs": 18
+      },
+      "opencv/phash": {
+        "min_ms": 57.1065,
+        "median_ms": 57.3813,
+        "runs": 18
+      },
+      "opencv/bmh": {
+        "min_ms": 57.4822,
+        "median_ms": 57.769,
+        "runs": 18
+      },
+      "opencv/mhash": {
+        "min_ms": 77.5326,
+        "median_ms": 77.8558,
+        "runs": 13
+      },
+      "opencv/radial": {
+        "min_ms": 78.7084,
+        "median_ms": 79.182,
+        "runs": 13
+      },
+      "opencv/color_moments": {
+        "min_ms": 61.1851,
+        "median_ms": 61.3509,
+        "runs": 17
+      },
+      "phash/phash": {
+        "min_ms": 777.502,
+        "median_ms": 777.981,
+        "runs": 5
+      },
+      "phash/mhash": {
+        "min_ms": 414.778,
+        "median_ms": 415.398,
+        "runs": 5
+      },
+      "phash/radial": {
+        "min_ms": 262.536,
+        "median_ms": 268.334,
+        "runs": 5
+      },
+      "imagehash/ahash": {
+        "min_ms": 64.04995800403412,
+        "median_ms": 64.15050000941847,
+        "runs": 16
+      },
+      "imagehash/dhash": {
+        "min_ms": 63.967541995225474,
+        "median_ms": 64.06150000111666,
+        "runs": 16
+      },
+      "imagehash/phash": {
+        "min_ms": 65.28199999593198,
+        "median_ms": 65.49108299077488,
+        "runs": 16
+      },
+      "imagehash/whash": {
+        "min_ms": 267.8686250001192,
+        "median_ms": 270.83991600375157,
+        "runs": 5
+      },
+      "imagehash/color_hash": {
+        "min_ms": 138.73241700639483,
+        "median_ms": 138.93712499702815,
+        "runs": 8
+      },
+      "pdqhash/pdq": {
+        "min_ms": 328.93112499732524,
+        "median_ms": 329.791041003773,
+        "runs": 5
+      },
+      "pixels": "5472\u00d73648"
+    }
+  }
+}
