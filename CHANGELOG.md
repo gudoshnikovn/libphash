@@ -61,7 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   log and cube roots with the library's own functions, from FDLIBM, which give the same
   bits on every platform. On the quality corpora 28 of 3,513 Radial digests change, each
   in one byte by one level; pHash, mHash and ColorMoments give the same values as before
-  on every image measured (#62).
+  on every image measured. The golden-hash test holds all nine algorithms to the same
+  values on 192 synthetic images in every CI job (#62).
 
 ## [2.0.3] - 2026-11-07
 

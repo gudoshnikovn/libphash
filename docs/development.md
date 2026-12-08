@@ -756,8 +756,15 @@ TurboJPEG archive (its private zlib and libspng) is linked. Every CMake job in C
 fixture, exactly, with `tests/data/golden_hashes.<jpeg>.txt` — one file per JPEG decoder
 (`libjpegturbo`, `stbjpeg`), because the two round their IDCT differently; nothing else
 in a build changes a value, so there is no tolerance and no per-platform file. A build
-without a WebP decoder skips the WebP fixtures. Regenerate only after a deliberate change
-to an algorithm's output, both files, from builds that decode WebP:
+without a WebP decoder skips the WebP fixtures. It also hashes the synthetic corpus of
+`tests/src/synthetic_corpus.h`, 24 images each as generated and under seven edits, and
+pHash on flat images at DCT sizes 12, 20 and 28, against
+`tests/data/golden_hashes.synthetic.txt`: the images reach the hashes as pixels, so that
+file is the same for every build, and since every CI job runs the test it is the check
+that every platform computes every hash the same. A checksum of each input's pixels is
+compared first, so a generator that does not reproduce on a platform is reported as that.
+Regenerate only after a deliberate change to an algorithm's output, all three files, from
+builds that decode WebP:
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target test_golden_hashes
@@ -766,7 +773,7 @@ cmake -B build-stb -DPHASH_USE_LIBJPEG_TURBO=OFF && cmake --build build-stb --ta
 ./build-stb/test_golden_hashes --update
 ```
 
-`--update` writes the file only when every fixture and algorithm succeeded.
+`--update` writes the files only when every input and algorithm succeeded.
 
 **When the test fails**, the failure line names the fixture, the algorithm, the expected
 and the computed hex. What it means depends on where it fails:
