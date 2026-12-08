@@ -43,6 +43,8 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -70,7 +72,8 @@ int ph_mh_kernel(float alpha, float level, float *out, int max_side) {
             float xpos = scale * (float)(x - sigma);
             float ypos = scale * (float)(y - sigma);
             float a = xpos * xpos + ypos * ypos;
-            out[y * side + x] = (2.0f - a) * expf(-a / 2.0f);
+            /* exp in double of the float exponent, rounded once to the float tap. */
+            out[y * side + x] = (2.0f - a) * (float)ph_exp((double)(-a / 2.0f));
         }
     }
     return side;

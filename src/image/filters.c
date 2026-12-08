@@ -1,6 +1,8 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdint.h>
 
@@ -118,7 +120,8 @@ void ph_gaussian_blur_sigma(const uint8_t *src, int w, int h, float sigma, float
     float kernel[2 * PH_BLUR_MAX_RADIUS + 1];
     float sum = 0.0f;
     for (int i = -radius; i <= radius; i++) {
-        float v = expf(-(float)(i * i) / (2.0f * sigma * sigma));
+        /* The float exponent widened exactly; exp in double, rounded once to the float tap. */
+        float v = (float)ph_exp((double)(-(float)(i * i) / (2.0f * sigma * sigma)));
         kernel[i + radius] = v;
         sum += v;
     }

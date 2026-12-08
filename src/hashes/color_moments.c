@@ -35,6 +35,8 @@
 #include "hashes/hashes.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -376,6 +378,6 @@ void ph_compute_moments(const uint8_t *data, size_t num_pixels, int channels,
                                      mul_128x64(mul_128x64(s1_sq, s1), 2));
         out[c].mean = (double)s1 / nd;
         out[c].std_dev = sqrt(to_double_128(var) / (nd * nd));
-        out[c].skew = cbrt(to_double_128(third) / (nd * nd * nd));
+        out[c].skew = ph_cbrt(to_double_128(third) / (nd * nd * nd));
     }
 }

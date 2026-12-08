@@ -43,6 +43,8 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -57,7 +59,8 @@ static void compute_dct_coefficients(float *matrix, int n) {
     c = (float)sqrt(2.0 / n);
     for (int i = 1; i < n; i++) {
         for (int j = 0; j < n; j++) {
-            matrix[i * n + j] = (float)((double)c * cos(M_PI * i * (j + 0.5) / n));
+            matrix[i * n + j] =
+                (float)((double)c * ph_cospi((int64_t)i * (2 * j + 1), 2 * (int64_t)n));
         }
     }
 }

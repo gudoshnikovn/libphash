@@ -6,6 +6,7 @@
 10 src/bytes.h
 18 src/compare.c
 7 src/config.c
+19 src/detmath.c
 1 src/digest.h
 12 src/fileio.c
 1 src/hashes/ahash.c
@@ -13,13 +14,13 @@
 1 src/hashes/bmh.c
 8 src/hashes/color_histogram.c
 10 src/hashes/color_moments.c
-9 src/hashes/mhash.c
+11 src/hashes/mhash.c
 1 src/hashes/multi.c
-4 src/hashes/phash.c
-35 src/hashes/radial.c
+6 src/hashes/phash.c
+33 src/hashes/radial.c
 3 src/hashes/whash.c
 12 src/image/color.c
-12 src/image/filters.c
+14 src/image/filters.c
 1 src/image/image.h
 6 src/image/resize.c
 5 src/loader.c

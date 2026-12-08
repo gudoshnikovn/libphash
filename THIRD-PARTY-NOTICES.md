@@ -116,6 +116,31 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 ---
 
+## 7. FDLIBM
+
+* **Project:** FDLIBM 5.3 (Sun Microsystems), as carried by FreeBSD msun ([https://github.com/freebsd/freebsd-src/tree/main/lib/msun](https://github.com/freebsd/freebsd-src/tree/main/lib/msun))
+* **License:** the FDLIBM notice below
+
+`src/detmath.c` holds the algorithms and constants of FDLIBM's `k_cos.c`, `k_sin.c`,
+`e_exp.c`, `e_log.c` and `s_cbrt.c` (FreeBSD revisions 1.12, 1.11, 1.14, 1.15 and 1.17),
+rewritten for double precision only, and keeps their notices:
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this software is freely granted,
+provided that this notice is preserved. (`k_cos.c`, `k_sin.c`, `e_log.c`)
+
+Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+Permission to use, copy, modify, and distribute this software is freely granted,
+provided that this notice is preserved. (`e_exp.c`)
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this software is freely granted,
+provided that this notice is preserved. Optimized by Bruce D. Evans. (`s_cbrt.c`)
+
+---
+
 ### Summary Table
 
 | Library | Directory | License Type |
@@ -126,6 +151,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 | **stb_image** | `vendor/stb_image.h` | Public Domain (MIT) |
 | **stb_image_resize2** | `vendor/stb_image_resize2.h` | Public Domain (MIT) |
 | **zlib-ng** | `vendor/zlib-ng` | zlib License |
+| **FDLIBM** | `src/detmath.c` | FDLIBM notice |
 
 Everything except the two `stb_*.h` files is a git submodule, so its exact revision is
 recorded in the repository and `git submodule status` prints it. The two stb headers are

@@ -17,7 +17,8 @@
 /* M_PI is not ISO C -- it comes from POSIX/XSI, and the project compiles as strict
  * ISO (CMAKE_C_EXTENSIONS OFF => -std=c17, not -std=gnu17). Under a strict dialect
  * the compiler defines __STRICT_ANSI__, glibc hides every non-ISO name behind it,
- * and the three call sites in phash.c/radial.c stop compiling; MSVC's <math.h>
+ * and the tests and site stages that compare with libm's cos stop compiling (the
+ * library's own cos and sin, in detmath.c, carry their own pi); MSVC's <math.h>
  * never declares it at all without _USE_MATH_DEFINES. Darwin declares it
  * unconditionally; glibc and MSVC do not. Defining it here,
  * after <math.h>, makes the constant a property of this codebase rather than of the

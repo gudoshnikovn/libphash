@@ -10,9 +10,9 @@ has sample counts, algorithm revisions, decoder commits and unrounded metrics.
 
 | Run | Conditions |
 |---|---|
-| Date (UTC) | 2026-12-06 |
+| Date (UTC) | 2026-12-08 |
 | Machine | Apple M3 Pro (11 logical cores), macOS arm64 27.2.1 |
-| Library source | `9e653e21d0481323f4278b6d0547c560b3accfb0` |
+| Library source | `24f1b4c45e082ed330b959689e7d0c3ec531d07a` |
 | Library build | `version=2.0.3 jpeg=libjpeg-turbo png=libpng webp=libwebp zlib=zlib-ng threads=on simd=neon mock=off` |
 | Compiler | Apple LLVM 21.0.0 (clang-2100.4.1.1) |
 | Python packages | Python 3.14.7, Pillow 12.3.0, NumPy 2.5.3 |
@@ -85,7 +85,7 @@ same-listing ABO pairs form the separate viewpoint scenario. Another
 | wHash | 3.357 | `20.0` | 3.042% | 16.116% | 70.603% | 1107 | 1164 | 227,035/227,035 |
 | mHash | 2.442 | `293.0` | 40.869% | 77.500% | 98.147% | 0 | 0 | 227,035/227,035 |
 | BMH | 3.817 | `72.0` | 1.768% | 6.953% | 44.845% | 42 | 60 | 227,035/227,035 |
-| Radial | 3.815 | `0.774963402773261` | 0.532% | 3.617% | 53.122% | 0 | — | 227,035/227,035 |
+| Radial | 3.815 | `0.774963402773261` | 0.532% | 3.617% | 53.121% | 0 | — | 227,035/227,035 |
 | ColorHash | 3.734 | `0.8135964093410902` | 1.325% | 1.635% | 8.743% | 1 | — | 227,035/227,035 |
 | ColorMoments | 2.525 | `72.83799681002269` | 4.794% | 11.186% | 28.944% | 0 | — | 227,035/227,035 |
 

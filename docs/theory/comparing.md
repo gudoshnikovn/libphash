@@ -293,10 +293,12 @@ A stored hash is worth comparing only if a hash computed elsewhere would have co
 same. A hash is a function of the decoded pixels and the context's settings, and the
 library computes it the same way on every machine: no fused multiply-add contraction, one
 plain loop for pHash's DCT, integer area averaging and grayscale conversion, exact
-histogram intersection, and Radial's correlations summed in integers and rounded once,
-at the end. A build for arm64 or x86-64, with GCC, Clang or MSVC, with or
-without SIMD, gives the same bits; `tests/src/test_golden_hashes.c` holds every algorithm
-to that exactly, with no tolerance.
+histogram intersection, Radial's correlations summed in integers and rounded once, at
+the end, and its own cosines, exponentials, logarithms and cube roots rather than the
+platform's math library, whose last bit differs between platforms. A build for arm64 or
+x86-64, with GCC, Clang or MSVC, with or without SIMD, gives the same bits;
+`tests/src/test_golden_hashes.c` holds every algorithm to that exactly, with no
+tolerance.
 
 The one thing that changes the pixels is **the JPEG decoder**. libjpeg-turbo (the bundled
 decoder of the CMake build) and stb_image (the zero-dependency fallback) round their

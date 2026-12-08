@@ -63,6 +63,8 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,14 +144,13 @@ ph_error_t ph_dct1d_partial(const double *in, int n, int coeffs, double *out) {
         return PH_ERR_INVALID_ARGUMENT;
     }
 
-    const double scale = M_PI / (2.0 * (double)n);
     const double c0 = 1.0 / sqrt((double)n);
     const double ck = sqrt(2.0 / (double)n);
 
     for (int k = 0; k < coeffs; k++) {
         double sum = 0.0;
         for (int i = 0; i < n; i++) {
-            sum += in[i] * cos(scale * (double)(2 * i + 1) * (double)k);
+            sum += in[i] * ph_cospi((int64_t)(2 * i + 1) * k, 2 * (int64_t)n);
         }
         out[k] = sum * (k == 0 ? c0 : ck);
     }
@@ -221,9 +222,8 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     double max_radius = min_side / 2.0;
 
     for (int i = 0; i < projections; i++) {
-        double theta = (i * M_PI) / (double)projections;
-        float cos_t = (float)cos(theta);
-        float sin_t = (float)sin(theta);
+        float cos_t = (float)ph_cospi(i, projections);
+        float sin_t = (float)ph_sinpi(i, projections);
 
         projection_variances[i] =
             ph_projection_variance(blurred, ctx->image.width, ctx->image.height, centerX, centerY,

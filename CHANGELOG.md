@@ -52,6 +52,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Apple M3 Pro) the hash takes 2.3 ms instead of 31 ms. The digests are the same on every
   image of both quality corpora and the test data (#64).
 
+### Fixed
+
+- **Radial gives the same digest for the same pixels on every platform.** It took its
+  cosines from the platform's math library, which is not correctly rounded: macOS on
+  arm64 and on x86-64, and macOS and Linux, return values an ulp apart, and that moved a
+  byte of a few digests in a thousand by one level. The hashes evaluate cos, sin, exp,
+  log and cube roots with the library's own functions, from FDLIBM, which give the same
+  bits on every platform. On the quality corpora 28 of 3,513 Radial digests change, each
+  in one byte by one level; pHash, mHash and ColorMoments give the same values as before
+  on every image measured (#62).
+
 ## [2.0.3] - 2026-11-07
 
 ### Fixed

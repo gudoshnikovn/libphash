@@ -2,6 +2,8 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -288,7 +290,8 @@ void ph_apply_gamma(const ph_context_t *ctx, uint8_t *data, int w, int h) {
     double max_d = max_val;
     for (int i = 0; i <= max_val; i++) {
         double normalized = i / max_d;
-        double res = pow(normalized, gamma) * max_d;
+        /* normalized^gamma, as exp(gamma log normalized): 0 -> 0 and 1 -> 1 exactly. */
+        double res = ph_exp(gamma * ph_log(normalized)) * max_d;
         lut[i] = (uint8_t)(res < 0.0 ? 0.0 : res > 255.0 ? 255.0 : res);
     }
     for (size_t i = 0; i < num_pixels; i++) {

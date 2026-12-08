@@ -628,11 +628,11 @@ jobs:
   # so equality is exact and a tolerance would let a small change through. The photo
   # corpora need a download and are measured by hand.
   #
-  # macOS arm64, the platform `make quality` writes the record on: the library calls libm's
-  # cos, sin and exp, which are not correctly rounded and differ by an ulp between
-  # platforms, and that is enough to move a Radial digest byte on one edited image.
+  # Linux x86-64, while `make quality` writes the record on macOS arm64: another
+  # architecture and libc, so the gate also holds every hash, and the edits of the pinned
+  # Python packages, to the same values across platforms.
   quality-gate:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -640,6 +640,8 @@ jobs:
         persist-credentials: false
 
     - uses: ./.github/actions/setup-build
+      with:
+        apt-packages: cmake nasm
 
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:

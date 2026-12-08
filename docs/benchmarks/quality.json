@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "run": {
-    "date_utc": "2026-12-06",
+    "date_utc": "2026-12-08",
     "machine": {
       "cpu": "Apple M3 Pro",
       "cores": 11,
       "os": "macOS arm64",
       "os_version": "27.2.1"
     },
-    "library_source_commit": "9e653e21d0481323f4278b6d0547c560b3accfb0",
-    "source_inputs_sha256": "5c407f9e3a91cef93f3dce69cabaee1d7ad0f44928715d5ceffd2384dd547a72",
+    "library_source_commit": "24f1b4c45e082ed330b959689e7d0c3ec531d07a",
+    "source_inputs_sha256": "314b34da21ad2a52512ad2e206a7d2c1180b2e1541cf41961c615f67ce4e046a",
     "vendor_commits": {
       "vendor/libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
       "vendor/libpng": "cd952f49f95bb27154ae77dbb103032d95f6e580",
@@ -913,12 +913,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 3.815059232218457,
+          "d_prime": 3.8151026562711956,
           "threshold_at_95_recall": 0.774963402773261,
           "far_at_recall": {
             "90": 0.0053163609135155375,
             "95": 0.03617063448366992,
-            "99": 0.5312220582729535
+            "99": 0.5312132490585152
           },
           "collisions": {
             "zero_distance": 0,
@@ -1518,7 +1518,7 @@
           "eligible": 231
         },
         "secondary": {
-          "d_prime": 2.2253667187668436,
+          "d_prime": 2.225366669730494,
           "threshold_at_95_recall": 0.48608068556111017,
           "far_at_recall": {
             "90": 0.1645021645021645,
