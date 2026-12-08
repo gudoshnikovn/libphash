@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a digest with `revision` 0 is unchanged. 2.0's `ph_digest_from_hex()` refuses the
   longer text. `PH_DIGEST_HEX_BUFFER_SIZE` is 288 instead of 270, for a hand-built digest
   of the full 128 bytes; the text of every computed digest fits in 270 (#18).
+- **ColorMoments is about 13 times faster**: one vectorized pass of integer sums of each
+  level, its square and its cube, and the central moments from them exactly in 128-bit
+  integer arithmetic, instead of two passes in double. On a 20-megapixel photograph
+  (Apple M3 Pro) the hash takes 2.3 ms instead of 31 ms. The digests are the same on every
+  image of both quality corpora and the test data (#64).
 
 ## [2.0.3] - 2026-11-07
 

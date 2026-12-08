@@ -87,9 +87,10 @@ Release build with the bundled decoders, one thread, minimum of 5–300 runs):
 | | 400×400 JPEG | 5472×3648 JPEG (20 Mpx) |
 | --- | --- | --- |
 | decode | 0.24 ms | 56 ms |
+| ColorMoments | 0.02 ms | 2.3 ms |
 | aHash, pHash, wHash, BMH | 0.05 ms each | 2.6 ms each |
 | dHash | 0.06 ms | 6.3 ms |
-| ColorHash, ColorMoments | 0.13, 0.25 ms | 17, 31 ms |
+| ColorHash | 0.13 ms | 17 ms |
 | mHash, Radial | 0.94, 0.61 ms | 34, 49 ms |
 
 A hash's cost grows with the image's pixel count, since the reduction to its working size

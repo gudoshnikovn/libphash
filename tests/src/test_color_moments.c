@@ -138,10 +138,8 @@ void test_color_moments_requires_color() {
     PASS("test_color_moments_requires_color");
 }
 
-/* The moments of one channel, one channel at a time: a double sum of the bytes for the
- * mean, then one pass adding the squared and cubed deviations. ph_compute_moments() takes
- * all three channels together and sums the mean in integers; the contract is that each of
- * its nine doubles is this one bit for bit, so they are compared with memcmp(). */
+/* The moments of one channel straight from the definitions, in double: the mean, then one
+ * pass adding the squared and cubed deviations. */
 static ph_channel_moments_t moments_one_channel(const uint8_t *data, size_t n, int ch, int c) {
     ph_channel_moments_t m = {0, 0, 0};
     for (size_t i = 0; i < n; i++) {
@@ -158,13 +156,22 @@ static ph_channel_moments_t moments_one_channel(const uint8_t *data, size_t n, i
     return m;
 }
 
-void test_moments_match_one_channel_at_a_time() {
-    static const size_t counts[] = {1, 2, 3, 7, 64, 1000, 65537, 1 << 20};
+/* got within 1e-9 of want, relative to `scale`, the largest the moment can be. */
+static int close_to(double got, double want, double scale) {
+    return fabs(got - want) <= 1e-9 * scale;
+}
+
+/* ph_compute_moments() sums integer powers in one pass (SIMD lanes flushed to 64 bits
+ * before they wrap) and finishes in exact 128-bit arithmetic. It must agree with the
+ * definitions in double. The variance and the third moment are compared, not their roots:
+ * the cube root of a third moment near zero magnifies the double reference's own rounding. */
+void test_moments_match_the_definitions() {
+    static const size_t counts[] = {1, 2, 3, 7, 15, 16, 17, 64, 1000, 65537, 1 << 20};
     static const int channels[] = {3, 4};
     ph_test_rng_t rng = ph_test_rng(0xC0102u);
     for (unsigned ni = 0; ni < sizeof(counts) / sizeof(counts[0]); ni++) {
         for (unsigned ci = 0; ci < sizeof(channels) / sizeof(channels[0]); ci++) {
-            for (int pattern = 0; pattern < 4; pattern++) {
+            for (int pattern = 0; pattern < 6; pattern++) {
                 const size_t n = counts[ni];
                 const int ch = channels[ci];
                 uint8_t *px = (uint8_t *)malloc(n * (size_t)ch);
@@ -174,19 +181,30 @@ void test_moments_match_one_channel_at_a_time() {
                     px[i] = pattern == 0   ? ph_test_rng_byte(&rng)
                             : pattern == 1 ? (uint8_t)((p % 2) ? 255 : 0)
                             : pattern == 2 ? (uint8_t)200
-                                           : (uint8_t)(p % 97 == 0 ? 255 : (p * 7) % 31);
+                            : pattern == 3 ? (uint8_t)(p % 97 == 0 ? 255 : (p * 7) % 31)
+                            : pattern == 4 ? (uint8_t)255 /* the largest sums of all */
+                                           : (uint8_t)(p % 4 ? 0 : 255);
                 }
                 ph_channel_moments_t got[PH_COLOR_CHANNELS];
                 ph_compute_moments(px, n, ch, got);
                 for (int c = 0; c < PH_COLOR_CHANNELS; c++) {
                     const ph_channel_moments_t want = moments_one_channel(px, n, ch, c);
-                    ASSERT_MSG(memcmp(&got[c].mean, &want.mean, sizeof(double)) == 0 &&
-                                   memcmp(&got[c].std_dev, &want.std_dev, sizeof(double)) == 0 &&
-                                   memcmp(&got[c].skew, &want.skew, sizeof(double)) == 0,
+                    const double g2 = got[c].std_dev * got[c].std_dev,
+                                 w2 = want.std_dev * want.std_dev;
+                    const double g3 = got[c].skew * got[c].skew * got[c].skew,
+                                 w3 = want.skew * want.skew * want.skew;
+                    ASSERT_MSG(close_to(got[c].mean, want.mean, 255.0) &&
+                                   close_to(g2, w2, 255.0 * 255.0) &&
+                                   close_to(g3, w3, 255.0 * 255.0 * 255.0),
                                "n=%zu ch=%d pattern %d channel %d: got (%.17g, %.17g, %.17g), "
-                               "one channel at a time (%.17g, %.17g, %.17g)",
+                               "definitions in double (%.17g, %.17g, %.17g)",
                                n, ch, pattern, c, got[c].mean, got[c].std_dev, got[c].skew,
                                want.mean, want.std_dev, want.skew);
+                    if (pattern == 2 || pattern == 4) {
+                        /* One level throughout: exactly the level, no spread, no skew. */
+                        ASSERT(got[c].mean == (pattern == 2 ? 200.0 : 255.0));
+                        ASSERT(got[c].std_dev == 0.0 && got[c].skew == 0.0);
+                    }
                 }
                 free(px);
             }
@@ -210,12 +228,12 @@ void test_moments_match_one_channel_at_a_time() {
             ASSERT(z[c].mean == 0.0 && z[c].std_dev == 0.0 && z[c].skew == 0.0);
         }
     }
-    PASS("test_moments_match_one_channel_at_a_time");
+    PASS("test_moments_match_the_definitions");
 }
 
 int main() {
     test_moments_unit();
-    test_moments_match_one_channel_at_a_time();
+    test_moments_match_the_definitions();
     test_color_moments_e2e();
     test_structure_kept_colour_changed();
     test_color_moments_requires_color();

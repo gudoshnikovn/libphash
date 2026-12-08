@@ -846,8 +846,10 @@ of absolute differences, `d = Σ_i w_i1|ΔE_i| + w_i2|Δσ_i| + w_i3|Δs_i|`, wi
 left to the user.
 
 **What this implementation does** (`src/hashes/color_moments.c`): exactly those three
-formulas, in `double`, including the signed cube root — `cbrt()`, not `pow(x, 1/3)`, so
-a negative third moment is handled correctly. Computed on the **raw RGB channels**. Each
+formulas, including the signed cube root — `cbrt()`, not `pow(x, 1/3)`, so a negative
+third moment is handled correctly. The central sums come from the integer sums of each
+level, its square and its cube, exactly in 128-bit integer arithmetic, so the only
+rounding is in the final division and roots. Computed on the **raw RGB channels**. Each
 value is then written into an 18-byte digest as a **signed 16-bit big-endian fixed-point
 number in units of 1/128**, tagged `PH_DIGEST_KIND_VECTOR16`.
 

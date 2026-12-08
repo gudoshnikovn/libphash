@@ -396,12 +396,16 @@ How the nine algorithms compare is on
 
 ## Cost
 
-ColorMoments reads every pixel twice, in color: once to add up the levels for the means,
-and once more for the second and third powers of each level's distance from them, in
-double precision. It shares nothing with the grayscale hashes: it neither uses nor makes
-the grayscale image they cache. Its cost grows with the image's pixel count, and it costs
-more than ColorHash, which reads every pixel once, with three table lookups. The nine
-numbers at the end cost nothing next to the pixels.
+ColorMoments reads every pixel once, in color, and adds up each level, its square and its
+cube, per channel, in integers and sixteen pixels at a time (NEON on ARM, SSE2 on x86).
+The spread and the skewness follow from those three sums exactly, in 128-bit integer
+arithmetic, so the only rounding is in the last few operations; summing each level's
+distance from the mean in double would need a second pass, and would round at every
+pixel. It shares nothing with the grayscale hashes: it neither uses nor makes the
+grayscale image they cache. Its cost grows with the image's pixel count, and it is the
+cheapest of the nine, below the single grid pass that aHash, pHash, wHash and BMH share
+and far below ColorHash, which looks up three tables per pixel. The nine numbers at the
+end cost nothing next to the pixels.
 
 ??? info "How this was measured"
 

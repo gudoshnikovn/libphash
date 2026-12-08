@@ -12,7 +12,7 @@
 9 src/hashes/algorithm.c
 1 src/hashes/bmh.c
 8 src/hashes/color_histogram.c
-6 src/hashes/color_moments.c
+10 src/hashes/color_moments.c
 9 src/hashes/mhash.c
 1 src/hashes/multi.c
 4 src/hashes/phash.c
