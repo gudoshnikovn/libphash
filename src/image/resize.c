@@ -109,30 +109,46 @@ static void ph_area_accumulate(uint32_t *acc, const uint8_t *p, size_t sw, uint3
     }
 }
 
-/* Adds the horizontal spans of the column sums in acc to the output row o, and clears acc. */
-static void ph_area_flush(uint32_t *acc, size_t sw, const ph_area_span_t *cols, size_t dw,
-                          uint64_t *o) {
-    for (size_t c = 0; c < dw; c++) {
+/* Column sums are kept for one tile of source columns at a time, so the accumulator is
+ * 64 KiB whatever the width; an image narrower than a tile takes one tile per band. */
+#define PH_AREA_TILE 16384u
+
+/* Adds the column sums in acc, which hold source columns [x0, x0 + n), to the output row o
+ * by every output column's span over them, and clears acc. A span crossing a tile boundary
+ * is split between the tiles; the weights of each source column are the same. */
+static void ph_area_flush(uint32_t *acc, size_t x0, size_t n, const ph_area_span_t *cols, size_t sw,
+                          size_t dw, uint64_t *o) {
+    const size_t x1 = x0 + n;
+    for (size_t c = x0 * dw / sw; c < dw && cols[c].first < x1; c++) {
         const ph_area_span_t sp = cols[c];
-        uint64_t sum = sp.w_first * acc[sp.first];
-        if (sp.last > sp.first) {
-            uint64_t run = 0;
-            for (size_t x = sp.first + 1; x < sp.last; x++) {
-                run += acc[x];
-            }
-            sum += (uint64_t)dw * run + sp.w_last * acc[sp.last];
+        if (sp.first == sp.last) {
+            o[c] += sp.w_first * acc[sp.first - x0];
+            continue;
         }
-        o[c] += sum;
+        /* The span's part in this tile: [lo, hi], its end pixels weighted, the rest dw. */
+        size_t lo = sp.first > x0 ? sp.first : x0;
+        size_t hi = sp.last < x1 - 1 ? sp.last : x1 - 1;
+        uint64_t sum = 0, run = 0;
+        if (lo == sp.first) {
+            sum += sp.w_first * acc[lo++ - x0];
+        }
+        if (hi == sp.last) {
+            sum += sp.w_last * acc[hi - x0];
+        } else {
+            hi++;
+        }
+        for (size_t x = lo; x < hi; x++) {
+            run += acc[x - x0];
+        }
+        o[c] += sum + (uint64_t)dw * run;
     }
-    memset(acc, 0, sw * sizeof(*acc));
+    memset(acc, 0, n * sizeof(*acc));
 }
 
 int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh, uint64_t *out) {
+    const size_t tile = sw < PH_AREA_TILE ? sw : PH_AREA_TILE;
     ph_area_span_t *cols = malloc(dw * sizeof(*cols));
-    /* Four bytes per source column: 4 MB at PH_MAX_IMAGE_DIMENSION; only a strip from
-     * ph_load_from_pixels() can be wider, and then the buffer is no larger than its gray
-     * image unless the strip is fewer than four rows tall. */
-    uint32_t *acc = calloc(sw, sizeof(*acc));
+    uint32_t *acc = calloc(tile, sizeof(*acc));
     if (!cols || !acc) {
         free(cols);
         free(acc);
@@ -146,24 +162,28 @@ int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh,
     /* Columns first: output row r covers [r * sh, (r + 1) * sh) of the rows' axis and
      * source row y covers [y * dh, (y + 1) * dh). Every source row overlapping the band is
      * added into the column sums by its overlap, and the column spans are applied once per
-     * band -- the same integer sums as applying them to every row, by linearity. */
+     * band and tile -- the same integer sums as applying them to every row, by linearity. */
     for (size_t r = 0; r < dh; r++) {
         const size_t cell_lo = r * sh, cell_hi = (r + 1) * sh;
-        uint32_t band_weight = 0;
-        for (size_t y = cell_lo / dh; y <= (cell_hi - 1) / dh; y++) {
-            const size_t lo = y * dh, hi = (y + 1) * dh;
-            /* At most dh, a hash's working size, far below the bound. */
-            const uint32_t w =
-                (uint32_t)((hi < cell_hi ? hi : cell_hi) - (lo > cell_lo ? lo : cell_lo));
-            assert(w <= PH_AREA_ACC_MAX_WEIGHT);
-            if (w > PH_AREA_ACC_MAX_WEIGHT - band_weight) {
-                ph_area_flush(acc, sw, cols, dw, out + r * dw);
-                band_weight = 0;
+        uint64_t *o = out + r * dw;
+        for (size_t x0 = 0; x0 < sw; x0 += tile) {
+            const size_t n = sw - x0 < tile ? sw - x0 : tile;
+            uint32_t band_weight = 0;
+            for (size_t y = cell_lo / dh; y <= (cell_hi - 1) / dh; y++) {
+                const size_t lo = y * dh, hi = (y + 1) * dh;
+                /* At most dh, a hash's working size, far below the bound. */
+                const uint32_t w =
+                    (uint32_t)((hi < cell_hi ? hi : cell_hi) - (lo > cell_lo ? lo : cell_lo));
+                assert(w <= PH_AREA_ACC_MAX_WEIGHT);
+                if (w > PH_AREA_ACC_MAX_WEIGHT - band_weight) {
+                    ph_area_flush(acc, x0, n, cols, sw, dw, o);
+                    band_weight = 0;
+                }
+                ph_area_accumulate(acc, src + y * sw + x0, n, w);
+                band_weight += w;
             }
-            ph_area_accumulate(acc, src + y * sw, sw, w);
-            band_weight += w;
+            ph_area_flush(acc, x0, n, cols, sw, dw, o);
         }
-        ph_area_flush(acc, sw, cols, dw, out + r * dw);
     }
     free(cols);
     free(acc);

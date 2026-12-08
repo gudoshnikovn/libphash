@@ -371,11 +371,13 @@ void test_area_downscale_matches_brute_force(void) {
 
 /* ph_area_sums() against the brute-force sums, before any rounding, on random gray images
  * of awkward sizes: a single pixel, smaller than the grid, primes, wide and tall strips, and
- * widths on both sides of the 16-pixel vector step. The 32 x 32 grid and the direct sizes
+ * widths on both sides of the 16-pixel vector step and of the 16384-column tile, whose
+ * boundaries fall inside an output column. The 32 x 32 grid and the direct sizes
  * the hashes use must agree with it bit for bit. */
 void test_area_sums_match_brute_force(void) {
-    static const int src_sizes[][2] = {{1, 1},   {3, 2},   {31, 31}, {16, 33}, {17, 47},  {97, 61},
-                                       {127, 1}, {1, 131}, {512, 3}, {5, 509}, {400, 300}};
+    static const int src_sizes[][2] = {{1, 1},     {3, 2},     {31, 31},  {16, 33}, {17, 47},
+                                       {97, 61},   {127, 1},   {1, 131},  {512, 3}, {5, 509},
+                                       {400, 300}, {16385, 2}, {40000, 3}};
     static const int grids[][2] = {{32, 32}, {9, 8}, {8, 8}, {12, 12}, {5, 7}};
     for (size_t i = 0; i < sizeof(src_sizes) / sizeof(src_sizes[0]); i++) {
         const int sw = src_sizes[i][0], sh = src_sizes[i][1];
