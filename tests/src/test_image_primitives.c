@@ -298,7 +298,8 @@ void test_box_resize_count_zero(void) {
  * and rounded half up once. Sizes that divide PH_AREA_GRID come from the shared grid,
  * the others from a direct pass, and an image smaller than the grid always takes the
  * direct pass; all of them must agree with the brute force bit for bit. */
-static void area_reference(const uint8_t *src, int sw, int sh, int dw, int dh, uint8_t *dst) {
+static void area_reference_sums(const uint8_t *src, int sw, int sh, int dw, int dh,
+                                uint64_t *sums) {
     for (int r = 0; r < dh; r++) {
         for (int c = 0; c < dw; c++) {
             uint64_t sum = 0;
@@ -317,9 +318,17 @@ static void area_reference(const uint8_t *src, int sw, int sh, int dw, int dh, u
                     }
                 }
             }
-            uint64_t den = (uint64_t)sw * (uint64_t)sh;
-            dst[r * dw + c] = (uint8_t)((2 * sum + den) / (2 * den));
+            sums[r * dw + c] = sum;
         }
+    }
+}
+
+static void area_reference(const uint8_t *src, int sw, int sh, int dw, int dh, uint8_t *dst) {
+    uint64_t sums[32 * 32];
+    area_reference_sums(src, sw, sh, dw, dh, sums);
+    const uint64_t den = (uint64_t)sw * (uint64_t)sh;
+    for (int i = 0; i < dw * dh; i++) {
+        dst[i] = (uint8_t)((2 * sums[i] + den) / (2 * den));
     }
 }
 
@@ -360,6 +369,53 @@ void test_area_downscale_matches_brute_force(void) {
     PASS("test_area_downscale_matches_brute_force");
 }
 
+/* ph_area_sums() against the brute-force sums, before any rounding, on random gray images
+ * of awkward sizes: a single pixel, smaller than the grid, primes, wide and tall strips, and
+ * widths on both sides of the 16-pixel vector step. The 32 x 32 grid and the direct sizes
+ * the hashes use must agree with it bit for bit. */
+void test_area_sums_match_brute_force(void) {
+    static const int src_sizes[][2] = {{1, 1},   {3, 2},   {31, 31}, {16, 33}, {17, 47},  {97, 61},
+                                       {127, 1}, {1, 131}, {512, 3}, {5, 509}, {400, 300}};
+    static const int grids[][2] = {{32, 32}, {9, 8}, {8, 8}, {12, 12}, {5, 7}};
+    for (size_t i = 0; i < sizeof(src_sizes) / sizeof(src_sizes[0]); i++) {
+        const int sw = src_sizes[i][0], sh = src_sizes[i][1];
+        uint8_t *img = malloc((size_t)sw * (size_t)sh);
+        ASSERT_PTR_NOT_NULL(img);
+        uint32_t state = 777u + (uint32_t)(sw * 131 + sh);
+        for (int k = 0; k < sw * sh; k++) {
+            state = state * 1664525u + 1013904223u;
+            img[k] = (uint8_t)(state >> 24);
+        }
+        if (i == 0) {
+            img[0] = 255; /* the largest sum per pixel */
+        }
+        for (size_t g = 0; g < sizeof(grids) / sizeof(grids[0]); g++) {
+            const int dw = grids[g][0], dh = grids[g][1];
+            uint64_t got[32 * 32], want[32 * 32];
+            ASSERT(ph_area_sums(img, (size_t)sw, (size_t)sh, (size_t)dw, (size_t)dh, got));
+            area_reference_sums(img, sw, sh, dw, dh, want);
+            if (memcmp(got, want, (size_t)(dw * dh) * sizeof(got[0])) != 0) {
+                fprintf(stderr, "[FAIL] area sums %dx%d -> %dx%d differ from brute force\n", sw, sh,
+                        dw, dh);
+                exit(1);
+            }
+        }
+        free(img);
+    }
+    /* A strip taller than a u32 column sum holds at 255 per pixel: the sums flush inside
+     * a band and stay exact. */
+    const int sw = 3, sh = 17000000, dw = 2, dh = 3;
+    uint8_t *strip = malloc((size_t)sw * (size_t)sh);
+    ASSERT_PTR_NOT_NULL(strip);
+    memset(strip, 255, (size_t)sw * (size_t)sh);
+    uint64_t got[2 * 3], want[2 * 3];
+    ASSERT(ph_area_sums(strip, (size_t)sw, (size_t)sh, (size_t)dw, (size_t)dh, got));
+    area_reference_sums(strip, sw, sh, dw, dh, want);
+    ASSERT(memcmp(got, want, sizeof(got)) == 0);
+    free(strip);
+    PASS("test_area_sums_match_brute_force");
+}
+
 int main(void) {
     /* Grayscale */
     test_gray_pure_red();
@@ -381,6 +437,7 @@ int main(void) {
 
     /* Box resize */
     test_area_downscale_matches_brute_force();
+    test_area_sums_match_brute_force();
     test_box_uniform();
     test_box_2x2_to_1x1_average();
     test_box_4x1_to_2x1();

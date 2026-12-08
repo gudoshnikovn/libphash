@@ -2,9 +2,16 @@
 #include "image/image.h"
 #include "safety.h"
 
+#include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__ARM_NEON)
+#    include <arm_neon.h>
+#elif defined(__SSE2__) || defined(_M_X64)
+#    include <emmintrin.h>
+#endif
 
 /* Declarations only. The stb_image_resize2 implementation is instantiated in
  * src/image/stb_resize_impl.c, which is compiled with -fno-sanitize=alignment
@@ -57,16 +64,78 @@ static ph_area_span_t ph_area_span(size_t k, size_t src_len, size_t dst_len) {
     return sp;
 }
 
-/* Area sums of a whole gray image onto a dw x dh grid: out[r * dw + c] is the sum of every
- * source pixel times its coverage weight, and the cell's mean is that over sw * sh. One
- * pass over the source; the full-weight runs inside a cell are plain byte sums. */
-static int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh,
-                        uint64_t *out) {
+/* Largest total row weight a column accumulator takes before a u32 lane could overflow:
+ * each source row adds its weight times at most 255. The weights of one output row add up
+ * to sh, so only a strip taller than ~16.8 million rows ever flushes inside a band. */
+#define PH_AREA_ACC_MAX_WEIGHT (UINT32_MAX / 255u)
+
+/* acc[x] += w * p[x] for every x < sw. */
+static void ph_area_accumulate(uint32_t *acc, const uint8_t *p, size_t sw, uint32_t w) {
+    size_t x = 0;
+#if defined(__ARM_NEON)
+    if (w <= UINT16_MAX) {
+        const uint16x4_t wv = vdup_n_u16((uint16_t)w);
+        for (; x + 16 <= sw; x += 16) {
+            const uint8x16_t b = vld1q_u8(p + x);
+            const uint16x8_t lo = vmovl_u8(vget_low_u8(b)), hi = vmovl_u8(vget_high_u8(b));
+            vst1q_u32(acc + x, vmlal_u16(vld1q_u32(acc + x), vget_low_u16(lo), wv));
+            vst1q_u32(acc + x + 4, vmlal_u16(vld1q_u32(acc + x + 4), vget_high_u16(lo), wv));
+            vst1q_u32(acc + x + 8, vmlal_u16(vld1q_u32(acc + x + 8), vget_low_u16(hi), wv));
+            vst1q_u32(acc + x + 12, vmlal_u16(vld1q_u32(acc + x + 12), vget_high_u16(hi), wv));
+        }
+    }
+#elif defined(__SSE2__) || defined(_M_X64)
+    /* _mm_madd_epi16 multiplies signed 16-bit pairs: each 32-bit lane holds (pixel, 0)
+     * against (w, 0), so the lane is pixel * w, exact while w fits an int16. */
+    if (w <= INT16_MAX) {
+        const __m128i wv = _mm_set1_epi32((int)w), zero = _mm_setzero_si128();
+        for (; x + 16 <= sw; x += 16) {
+            const void *row = p + x;
+            const __m128i b = _mm_loadu_si128(row);
+            const __m128i lo = _mm_unpacklo_epi8(b, zero), hi = _mm_unpackhi_epi8(b, zero);
+            const __m128i prod[4] = {_mm_madd_epi16(_mm_unpacklo_epi16(lo, zero), wv),
+                                     _mm_madd_epi16(_mm_unpackhi_epi16(lo, zero), wv),
+                                     _mm_madd_epi16(_mm_unpacklo_epi16(hi, zero), wv),
+                                     _mm_madd_epi16(_mm_unpackhi_epi16(hi, zero), wv)};
+            for (size_t k = 0; k < 4; k++) {
+                void *a = acc + x + 4 * k;
+                _mm_storeu_si128(a, _mm_add_epi32(_mm_loadu_si128(a), prod[k]));
+            }
+        }
+    }
+#endif
+    for (; x < sw; x++) {
+        acc[x] += w * p[x];
+    }
+}
+
+/* Adds the horizontal spans of the column sums in acc to the output row o, and clears acc. */
+static void ph_area_flush(uint32_t *acc, size_t sw, const ph_area_span_t *cols, size_t dw,
+                          uint64_t *o) {
+    for (size_t c = 0; c < dw; c++) {
+        const ph_area_span_t sp = cols[c];
+        uint64_t sum = sp.w_first * acc[sp.first];
+        if (sp.last > sp.first) {
+            uint64_t run = 0;
+            for (size_t x = sp.first + 1; x < sp.last; x++) {
+                run += acc[x];
+            }
+            sum += (uint64_t)dw * run + sp.w_last * acc[sp.last];
+        }
+        o[c] += sum;
+    }
+    memset(acc, 0, sw * sizeof(*acc));
+}
+
+int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh, uint64_t *out) {
     ph_area_span_t *cols = malloc(dw * sizeof(*cols));
-    uint64_t *row = malloc(dw * sizeof(*row));
-    if (!cols || !row) {
+    /* Four bytes per source column: 4 MB at PH_MAX_IMAGE_DIMENSION; only a strip from
+     * ph_load_from_pixels() can be wider, and then the buffer is no larger than its gray
+     * image unless the strip is fewer than four rows tall. */
+    uint32_t *acc = calloc(sw, sizeof(*acc));
+    if (!cols || !acc) {
         free(cols);
-        free(row);
+        free(acc);
         return 0;
     }
     for (size_t c = 0; c < dw; c++) {
@@ -74,35 +143,30 @@ static int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, siz
     }
     memset(out, 0, dw * dh * sizeof(*out));
 
-    for (size_t y = 0; y < sh; y++) {
-        const uint8_t *p = src + y * sw;
-        for (size_t c = 0; c < dw; c++) {
-            const ph_area_span_t sp = cols[c];
-            uint64_t sum = sp.w_first * p[sp.first];
-            if (sp.last > sp.first) {
-                uint64_t run = 0; /* a strip image can be ~2^31 pixels wide */
-                for (size_t x = sp.first + 1; x < sp.last; x++) {
-                    run += p[x];
-                }
-                sum += (uint64_t)dw * run + sp.w_last * p[sp.last];
+    /* Columns first: output row r covers [r * sh, (r + 1) * sh) of the rows' axis and
+     * source row y covers [y * dh, (y + 1) * dh). Every source row overlapping the band is
+     * added into the column sums by its overlap, and the column spans are applied once per
+     * band -- the same integer sums as applying them to every row, by linearity. */
+    for (size_t r = 0; r < dh; r++) {
+        const size_t cell_lo = r * sh, cell_hi = (r + 1) * sh;
+        uint32_t band_weight = 0;
+        for (size_t y = cell_lo / dh; y <= (cell_hi - 1) / dh; y++) {
+            const size_t lo = y * dh, hi = (y + 1) * dh;
+            /* At most dh, a hash's working size, far below the bound. */
+            const uint32_t w =
+                (uint32_t)((hi < cell_hi ? hi : cell_hi) - (lo > cell_lo ? lo : cell_lo));
+            assert(w <= PH_AREA_ACC_MAX_WEIGHT);
+            if (w > PH_AREA_ACC_MAX_WEIGHT - band_weight) {
+                ph_area_flush(acc, sw, cols, dw, out + r * dw);
+                band_weight = 0;
             }
-            row[c] = sum;
+            ph_area_accumulate(acc, src + y * sw, sw, w);
+            band_weight += w;
         }
-        /* Source row y covers [y * dh, (y + 1) * dh) of the rows' axis; add it to every
-         * output row it overlaps, by the overlap. */
-        const size_t lo = y * dh, hi = (y + 1) * dh;
-        for (size_t r = lo / sh; r <= (hi - 1) / sh; r++) {
-            const size_t cell_lo = r * sh, cell_hi = (r + 1) * sh;
-            const uint64_t w =
-                (uint64_t)((hi < cell_hi ? hi : cell_hi) - (lo > cell_lo ? lo : cell_lo));
-            uint64_t *o = out + r * dw;
-            for (size_t c = 0; c < dw; c++) {
-                o[c] += w * row[c];
-            }
-        }
+        ph_area_flush(acc, sw, cols, dw, out + r * dw);
     }
     free(cols);
-    free(row);
+    free(acc);
     return 1;
 }
 

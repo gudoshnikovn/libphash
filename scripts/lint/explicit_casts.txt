@@ -21,7 +21,7 @@
 12 src/image/color.c
 12 src/image/filters.c
 1 src/image/image.h
-4 src/image/resize.c
+6 src/image/resize.c
 5 src/loader.c
 4 src/loaders/jpeg.c
 6 src/loaders/png_libpng.c
