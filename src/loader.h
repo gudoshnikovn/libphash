@@ -17,6 +17,9 @@
 // When none are defined: stb_image handles everything (zero dependencies).
 // =====================================================================
 
+/* Check the JPEG marker sequence independently of the selected decoder. */
+int ph_jpeg_reaches_eoi(const uint8_t *data, size_t length);
+
 // Magic-byte check that stays available regardless of whether a WebP decoder is
 // compiled in — used by ph_decode_buffer() and core.c to report a recognized-
 // but-unavailable format precisely (see PH_ERR_DECODER_UNAVAILABLE), and also by

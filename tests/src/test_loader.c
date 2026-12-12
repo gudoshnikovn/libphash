@@ -833,6 +833,24 @@ static void check_truncations(const char *path, int format_available) {
     free(full);
 }
 
+/* Native decoders can reject these inputs before the common completeness
+ * check runs. Exercise that check independently of the decoder. */
+static void test_jpeg_marker_boundaries(void) {
+    static const uint8_t markers[] = {
+        0xFF, 0xD8, 0x12, 0xFF, 0xFF, 0x01, 0xFF, 0xD0, 0xFF, 0x00, 0xFF, 0xE1,
+        0,    4,    0xFF, 0xD9, /* embedded EOI inside a segment */
+        0xFF, 0xDA, 0,    2,    0x12, 0xFF, 0,    0xD9, 0xFF, 0xD4, 0xFF, 0xD9};
+    for (size_t n = 0; n < sizeof(markers); n++) {
+        ASSERT(!ph_jpeg_reaches_eoi(markers, n));
+    }
+    ASSERT(ph_jpeg_reaches_eoi(markers, sizeof(markers)));
+    static const uint8_t short_segment[] = {0xFF, 0xD8, 0xFF, 0xE0, 0, 1, 0xFF, 0xD9};
+    ASSERT(!ph_jpeg_reaches_eoi(short_segment, sizeof(short_segment)));
+    ASSERT(!ph_jpeg_reaches_eoi(markers + 1, sizeof(markers) - 1));
+    ASSERT(!ph_jpeg_reaches_eoi(markers + 3, sizeof(markers) - 3));
+    PASS("test_jpeg_marker_boundaries");
+}
+
 void test_truncated_input_rejected_in_every_build() {
     check_truncations(TEST_DATA_DIR "/photo.jpeg", 1);
     check_truncations(TEST_DATA_DIR "/photo.png", 1);
@@ -1020,6 +1038,7 @@ static void test_truncated_pixel_data_rejected(void) {
 
 int main() {
     test_stb_path_limits();
+    test_jpeg_marker_boundaries();
     test_truncated_input_rejected_in_every_build();
     test_stb_too_large_is_image_too_large();
     test_jpeg_loading();

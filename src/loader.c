@@ -389,7 +389,7 @@ static void ph_warm_decoder_dispatch(void) {
 /* Walks the JPEG marker structure: segments are skipped by their length (so an EOI inside
  * an embedded EXIF thumbnail does not count), entropy-coded data after SOS is scanned for
  * the next real marker (FF followed by anything but a stuffed 00 or a restart marker). */
-static int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
+int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
     if (n < 2 || p[0] != 0xFF || p[1] != 0xD8) {
         return 0;
     }
