@@ -123,9 +123,7 @@ how many pixels change, by how much, and on which side of the mean.
 
 - **Brightness, contrast and gamma** change the level of every pixel. Brightness
   multiplies every level by its factor and so, wherever no channel clips, all nine
-  numbers by the same factor: the distance grows with the image's own moments, tens of
-  levels for a change of 15 %. These are the edits that move ColorMoments most, in both
-  directions.
+  numbers by the same factor. The distance grows with the image’s own moments.
 - **Blur and downscaling** replace pixels by averages of their neighbors: the means stay
   where they were, and the spread and the long tails shrink, so the standard deviations
   and the skewnesses move. **Cropping** removes the pixels of the border, and moves all
@@ -196,11 +194,8 @@ middle half of its images.
 ![L2 distance from the original under fifteen transforms, median and middle half over each corpus](../assets/generated/color_moments/robustness-corpus.light.svg#only-light)
 ![L2 distance from the original under fifteen transforms, median and middle half over each corpus](../assets/generated/color_moments/robustness-corpus.dark.svg#only-dark)
 
-The corpora repeat the single photograph: the tonal edits, brightness, contrast and
-gamma, move the digest furthest, by about the same distance on both corpora, and the
-others less. The synthetic images move more under recompression: they are made of flat
-colors with sharp edges, and recompression spreads new levels around every edge, where a
-photograph's levels are spread already.
+Recompression can affect synthetic images strongly because it spreads new levels
+around sharp edges between flat colors.
 
 ### Copies and different images
 
@@ -213,14 +208,9 @@ originals in the corpus.
 ![Distribution of the L2 distance, for copies and for pairs of different images, in both corpora](../assets/generated/color_moments/separability.light.svg#only-light)
 ![Distribution of the L2 distance, for copies and for pairs of different images, in both corpora](../assets/generated/color_moments/separability.dark.svg#only-dark)
 
-Most copies land within a few levels of their original. The copies that change the tone
-do not: a brightness, contrast or gamma change of 15 to 20 % moves the digest by tens of
-levels, as far as some pairs of different photographs lie apart. The dashed line is the
-distance that accepts 95 % of the copies, and it has to reach past those tonal copies; its
-label says how many different pairs it accepts as well. *d′* sums up the gap in one
-number, the distance between the two means in units of their spread. ColorHash, on the
-same copies, separates the photographs more widely
-([its page](color-hash.md#copies-and-different-images)).
+The dashed line marks the distance that accepts 95% of copies. Its label gives
+the fraction of different pairs it also accepts. The separation statistic *d′*
+expresses the difference between the means in units of their spread.
 
 A few different synthetic images lie at 0 from each other: they are drawn in the same
 colors in the same proportions, in a different pattern.

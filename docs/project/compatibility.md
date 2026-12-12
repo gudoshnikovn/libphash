@@ -74,8 +74,8 @@ the values it computes raises it. The revisions are independent: a change to dHa
 not make pHash hashes stale.
 
 A revision describes the computation on identical pixels with identical settings.
-The same revision applies across builds. For example, changing the shared Mitchell
-resizer can change dHash and mHash even for `ph_load_from_pixels()`.
+The same revision applies across builds. For example, changing the Gaussian and Mitchell
+resampling kernel can change mHash even for `ph_load_from_pixels()`.
 
 A decoder update can instead change the pixels obtained from a file. JPEG decoders
 can round differently even within one library release. For byte-for-byte reproducibility,

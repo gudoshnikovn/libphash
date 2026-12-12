@@ -133,8 +133,8 @@ that a histogram compared with itself scores exactly 1.
 
 ## Feature vectors: L2 distance
 
-ColorMoments' 18 bytes are nine numbers, a mean, a spread and a skewness for each of red,
-green and blue ([ColorMoments](color-moments.md#digest-layout)), each a signed 16-bit
+ColorMoments' 18 bytes are nine numbers, a mean, a spread and a skewness on each of two
+opponent axes and quarter-weight intensity ([ColorMoments](color-moments.md#digest-layout)), each a signed 16-bit
 integer in units of $1/128$ of a level
 ([`PH_VECTOR16_SCALE`](../api/digests.md#PH_VECTOR16_SCALE)). Two of them are compared by
 the Euclidean distance between the decoded numbers $u$ and $v$:

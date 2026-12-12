@@ -386,7 +386,9 @@ def write_page(out, manifest):
             title = r["title"].replace("|", "\\|").replace("[", "\\[").replace("]", "\\]")
             page = r["page"].replace("(", "%28").replace(")", "%29")
             color = r["color"].replace("|", "\\|")
-            f.write(f"| {i} | [{title}]({page}) ({product.split('@')[0]}) | {r['group']} | "
+            if color:
+                color = f"“{color}”"
+            f.write(f"| {i} | [“{title}”]({page}) ({product.split('@')[0]}) | {r['group']} | "
                     f"{len(imgs)} | {color} |\n")
 
 

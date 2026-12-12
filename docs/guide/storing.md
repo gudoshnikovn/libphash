@@ -34,6 +34,9 @@ records none of them:
   recomputed. A digest states its revision, and two digests of different revisions are
   refused with `PH_ERR_REVISION_MISMATCH`; next to a 64-bit hash, store
   `ph_algorithm_revision()`.
+- **The decoder revision.** For encoded images, save the string returned by
+  [`ph_decoder_revision()`](../api/build.md#ph_decoder_revision) for the input format.
+  A change means the decoder may produce different pixels. Raw pixel inputs bypass it.
 - **The JPEG decoder.** libjpeg-turbo and stb_image decode a JPEG to slightly different
   pixels, and hashes from the two are compared by distance, never by equality
   ([Same hash on every machine](../theory/comparing.md#same-hash-on-every-machine)).

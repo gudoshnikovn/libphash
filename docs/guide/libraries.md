@@ -42,12 +42,9 @@ What the panels show, family by family:
   lose them on rotation and crop. pdqhash's PDQ, a 256-bit hash of the same idea, finds a
   few more, most of them in the bordered and screenshot copies, at several times the
   cost.
-- **aHash and dHash.** imagehash finds more copies than libphash, nearly all the
-  difference in rotation and crop. imagehash resamples the image to its grid with Pillow's
-  Lanczos filter (`resize(…, ANTIALIAS)` in `average_hash()` and `dhash()`), libphash with
-  an exact area average (see [Image preparation](../theory/preparation.md)); on these
-  photographs the Lanczos grid leaves different pictures further apart, so the cutoff at
-  the same FAR is looser and takes in more of the turned and cropped copies.
+- **aHash and dHash.** imagehash uses Pillow’s Lanczos filter for both grids.
+  libphash averages by area for aHash and follows that step with Lanczos3 for
+  dHash. Both dHash implementations find about 89% of copies.
 - **wHash.** In revision 1, 47 product photographs on white backgrounds shared
   an all-zero hash. Their 1,081 pairs exceeded the false-positive budget even at
   distance zero. Revision 2 keeps cells equal to the median together and sets
@@ -62,7 +59,7 @@ What the panels show, family by family:
   `(2 - A) * exp(-A / 2)` ([mHash](../theory/mhash.md) has the operator), which makes
   the filter a smoothing one instead of an edge detector. libphash and pHash, which follow
   the operator, find the same share.
-- **BMH and Radial.** OpenCV and libphash find about the same share with BMH.
+- **BMH and Radial.** BMH with overlapping blocks finds 87% of copies.
   Radial revision 2 finds 90.7% of the copies against OpenCV's 84.3%. OpenCV
   keeps more of the rotations (90.5% versus 85%), while libphash keeps more
   aspect changes (88.5% versus 30%). The original

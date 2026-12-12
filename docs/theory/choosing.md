@@ -40,9 +40,9 @@ Each answer rests on a chart below:
   far as an unrelated image. A half turn leaves Radial's digest unchanged, since its
   correlation looks for the profile at every shift. The two color hashes do not see the
   turn at all, and they are the only ones that survive a quarter turn or a mirror.
-- **Crops.** A 5 % crop moves Radial least of all, and on the photographs the threshold
-  that accepts 95 % of all copies keeps nearly every cropped one; the layout hashes lose
-  between one in seven and two in five of them ([Comparing hashes](comparing.md#what-counts-as-a-copy)).
+- **Crops.** On the [quality record](../benchmarks/quality.md), a 5% crop
+  leaves 99% of dHash copies and 93.5% of BMH copies within their thresholds
+  at a false-accept rate of at most 0.1%.
 - **Photographs or patterns.** For copies that are neither turned nor cropped, pHash
   separates copies from different photographs best, with no pair of different
   photographs inside its threshold, at the cost of aHash. On the synthetic images, which
@@ -129,7 +129,7 @@ another color or a fake. The same scale, every strength of each edit:
 ![A matrix of nine algorithms by ten edits on the photographs: a patch over 1 to 16 % of the frame, a hue turned by 30, 90 and 180 degrees, a quarter and a half turn and a mirror image. Turns and mirrors put the layout hashes near or above 1, except Radial at 0 for a half turn; the color hashes stay at 0 for every turn and mirror and go up to about 1 for a turned hue](../assets/generated/choosing/edits-photos.dark.svg#only-dark)
 
 - **A turned hue** is seen by ColorHash, half of the way to an unrelated image at 30°.
-  ColorMoments, which is dominated by tone, moves far less. The gray hashes barely move on
+  ColorMoments measures hue shifts on two opponent axes. The gray hashes barely move on
   the photographs; on the synthetic images, whose pure colors turn into colors of another
   lightness, they do.
 - **A turn or a mirror** takes the layout hashes to about 1, and a half turn some of them

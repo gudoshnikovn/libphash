@@ -358,7 +358,7 @@ is on its page.
 
 ### Blur and gamma
 
-mHash blurs the full grayscale image. Radial first reduces larger images to a
+mHash folds the source-pixel blur into its resize filter. Radial first reduces larger images to a
 short side of 256. The illustrations on the [mHash](mhash.md#the-steps) and
 [Radial](radial.md#sigma) pages show what the blur does. Radial alone then applies a gamma,
 [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma), which is 1, no change,
@@ -398,7 +398,7 @@ full, against the threshold that accepts 95 % of the copies on each algorithm's 
 
 - **The 64-bit hashes and BMH** average the image into a few cells, and keep nearly every
   hash at every scale, down to images a few times their grid.
-- **mHash** blurs by a σ fixed in pixels and then resamples to 512×512, so a smaller
+- **mHash** combines a blur of fixed σ in source pixels with resampling to 512×512, so a smaller
   decode changes what it reads: it moves at every scale, toward its copy threshold.
 - **Radial** reduces large images to a common scale before blur. A shorter
   decoded side below 256 pixels changes that grid.

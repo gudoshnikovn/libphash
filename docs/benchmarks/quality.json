@@ -3,13 +3,13 @@
   "run": {
     "date_utc": "2026-12-12",
     "machine": {
-      "cpu": "Apple M3 Pro",
+      "cpu": "arm",
       "cores": 11,
       "os": "macOS arm64",
       "os_version": "27.2.1"
     },
-    "library_source_commit": "efea9bf7659d2e8a9a54a5a4a78edb29798a12ac",
-    "source_inputs_sha256": "515eacc3c459258d2397b6eb2f5ddc9d8d1870d2cc58f124fbf0068ad047c3e2",
+    "library_source_commit": "fa28328f8977313c62508e0bb8136c5b2f235624",
+    "source_inputs_sha256": "f1de13f755c835f118da51d220a66d96120dc00b914fa3559d9ad180902b6848",
     "vendor_commits": {
       "vendor/libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
       "vendor/libpng": "cd952f49f95bb27154ae77dbb103032d95f6e580",
@@ -20,14 +20,14 @@
     "compiler": "Apple LLVM 21.0.0 (clang-2100.4.1.1)",
     "revisions": {
       "ahash": 1,
-      "dhash": 2,
+      "dhash": 3,
       "phash": 1,
       "whash": 2,
-      "bmh": 1,
-      "mhash": 2,
+      "bmh": 2,
+      "mhash": 3,
       "radial": 2,
       "color_hash": 1,
-      "color_moments": 1
+      "color_moments": 2
     },
     "python": "3.14.7",
     "pillow": "12.3.0",
@@ -223,31 +223,31 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 4.4244994235738275,
-          "threshold_at_95_recall": 15.0,
+          "d_prime": 5.044409747389188,
+          "threshold_at_95_recall": 16.0,
           "far_at_recall": {
-            "90": 0.005259101019666571,
-            "95": 0.02195256238024974,
-            "99": 0.09502940075318783
+            "90": 0.0016341092783051072,
+            "95": 0.006695002973109873,
+            "99": 0.0715043935957011
           },
           "collisions": {
-            "zero_distance": 6,
-            "within_two_bits": 32
+            "zero_distance": 3,
+            "within_two_bits": 10
           }
         },
         "at_fixed_far": {
-          "threshold": 6,
+          "threshold": 10,
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
-            "accepted": 185,
-            "rate": 0.000814852335542978
+            "accepted": 219,
+            "rate": 0.0009646089809941199
           },
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 2534,
-            "rate": 0.8446666666666667
+            "accepted": 2658,
+            "rate": 0.886
           },
           "recall_by_edit": {
             "JPEG quality": {
@@ -265,26 +265,26 @@
             "Rotation": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 151,
-              "rate": 0.755
+              "accepted": 197,
+              "rate": 0.985
             },
             "Brightness": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 196,
-              "rate": 0.98
+              "accepted": 199,
+              "rate": 0.995
             },
             "Contrast": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Gamma": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Gaussian blur": {
               "attempted": 200,
@@ -295,14 +295,14 @@
             "Noise": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Crop": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 158,
-              "rate": 0.79
+              "accepted": 198,
+              "rate": 0.99
             },
             "Overlay text": {
               "attempted": 200,
@@ -313,14 +313,14 @@
             "Border": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 17,
-              "rate": 0.085
+              "accepted": 32,
+              "rate": 0.16
             },
             "Screenshot": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 15,
-              "rate": 0.075
+              "accepted": 32,
+              "rate": 0.16
             },
             "Aspect change": {
               "attempted": 200,
@@ -344,8 +344,8 @@
           "same_listing_views": {
             "attempted": 350,
             "eligible": 350,
-            "accepted": 11,
-            "rate": 0.03142857142857143
+            "accepted": 10,
+            "rate": 0.02857142857142857
           }
         }
       },
@@ -637,12 +637,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 2.441818888478811,
+          "d_prime": 2.4428456798772364,
           "threshold_at_95_recall": 293.0,
           "far_at_recall": {
-            "90": 0.4087607637588918,
-            "95": 0.7749862356024402,
-            "99": 0.9814610082145925
+            "90": 0.39308917127315174,
+            "95": 0.7768714074922369,
+            "99": 0.9820644394036162
           },
           "collisions": {
             "zero_distance": 0,
@@ -650,18 +650,18 @@
           }
         },
         "at_fixed_far": {
-          "threshold": 114,
+          "threshold": 115,
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
-            "accepted": 219,
-            "rate": 0.0009646089809941199
+            "accepted": 223,
+            "rate": 0.0009822274098707248
           },
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 2156,
-            "rate": 0.7186666666666667
+            "accepted": 2158,
+            "rate": 0.7193333333333334
           },
           "recall_by_edit": {
             "JPEG quality": {
@@ -685,8 +685,8 @@
             "Brightness": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 197,
-              "rate": 0.985
+              "accepted": 198,
+              "rate": 0.99
             },
             "Contrast": {
               "attempted": 200,
@@ -697,8 +697,8 @@
             "Gamma": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 197,
-              "rate": 0.985
+              "accepted": 198,
+              "rate": 0.99
             },
             "Gaussian blur": {
               "attempted": 200,
@@ -775,38 +775,38 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 3.817055870835533,
-          "threshold_at_95_recall": 72.0,
+          "d_prime": 4.146090952450724,
+          "threshold_at_95_recall": 59.0,
           "far_at_recall": {
-            "90": 0.017675688770453894,
-            "95": 0.0695267249543022,
-            "99": 0.4484462748034444
+            "90": 0.005778844671526417,
+            "95": 0.029105644504151342,
+            "99": 0.1546413548571806
           },
           "collisions": {
-            "zero_distance": 42,
-            "within_two_bits": 60
+            "zero_distance": 7,
+            "within_two_bits": 16
           }
         },
         "at_fixed_far": {
-          "threshold": 20,
+          "threshold": 23,
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
-            "accepted": 227,
-            "rate": 0.0009998458387473297
+            "accepted": 211,
+            "rate": 0.00092937212324091
           },
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 2478,
-            "rate": 0.826
+            "accepted": 2610,
+            "rate": 0.87
           },
           "recall_by_edit": {
             "JPEG quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Downscale": {
               "attempted": 200,
@@ -817,20 +817,20 @@
             "Rotation": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 159,
-              "rate": 0.795
+              "accepted": 200,
+              "rate": 1.0
             },
             "Brightness": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 197,
-              "rate": 0.985
+              "accepted": 199,
+              "rate": 0.995
             },
             "Contrast": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Gamma": {
               "attempted": 200,
@@ -841,8 +841,8 @@
             "Gaussian blur": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Noise": {
               "attempted": 200,
@@ -853,26 +853,26 @@
             "Crop": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 121,
-              "rate": 0.605
+              "accepted": 187,
+              "rate": 0.935
             },
             "Overlay text": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "Border": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 5,
-              "rate": 0.025
+              "accepted": 20,
+              "rate": 0.1
             },
             "Screenshot": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 1,
-              "rate": 0.005
+              "accepted": 4,
+              "rate": 0.02
             },
             "Aspect change": {
               "attempted": 200,
@@ -883,8 +883,8 @@
             "WebP quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 200,
+              "rate": 1.0
             },
             "AVIF quality": {
               "attempted": 200,
@@ -896,8 +896,8 @@
           "same_listing_views": {
             "attempted": 350,
             "eligible": 350,
-            "accepted": 11,
-            "rate": 0.03142857142857143
+            "accepted": 12,
+            "rate": 0.03428571428571429
           }
         }
       },
@@ -1189,12 +1189,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 2.5251742923204694,
-          "threshold_at_95_recall": 72.83799681002269,
+          "d_prime": 3.2210299712731714,
+          "threshold_at_95_recall": 22.180019095355,
           "far_at_recall": {
-            "90": 0.04793534036602286,
-            "95": 0.11185940493756469,
-            "99": 0.2894355495848658
+            "90": 0.009734181954324224,
+            "95": 0.02996013830466668,
+            "99": 0.11335697139207611
           },
           "collisions": {
             "zero_distance": 0,
@@ -1202,7 +1202,7 @@
           }
         },
         "at_fixed_far": {
-          "threshold": 11.875390618575457,
+          "threshold": 5.668333519017074,
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
@@ -1212,81 +1212,81 @@
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 1876,
-            "rate": 0.6253333333333333
+            "accepted": 2021,
+            "rate": 0.6736666666666666
           },
           "recall_by_edit": {
             "JPEG quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 195,
-              "rate": 0.975
+              "accepted": 189,
+              "rate": 0.945
             },
             "Downscale": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 170,
-              "rate": 0.85
+              "accepted": 192,
+              "rate": 0.96
             },
             "Rotation": {
+              "attempted": 200,
+              "eligible": 200,
+              "accepted": 199,
+              "rate": 0.995
+            },
+            "Brightness": {
+              "attempted": 200,
+              "eligible": 200,
+              "accepted": 7,
+              "rate": 0.035
+            },
+            "Contrast": {
+              "attempted": 200,
+              "eligible": 200,
+              "accepted": 53,
+              "rate": 0.265
+            },
+            "Gamma": {
+              "attempted": 200,
+              "eligible": 200,
+              "accepted": 36,
+              "rate": 0.18
+            },
+            "Gaussian blur": {
+              "attempted": 200,
+              "eligible": 200,
+              "accepted": 171,
+              "rate": 0.855
+            },
+            "Noise": {
               "attempted": 200,
               "eligible": 200,
               "accepted": 197,
               "rate": 0.985
             },
-            "Brightness": {
+            "Crop": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 1,
-              "rate": 0.005
+              "accepted": 177,
+              "rate": 0.885
             },
-            "Contrast": {
+            "Overlay text": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 11,
-              "rate": 0.055
+              "accepted": 197,
+              "rate": 0.985
             },
-            "Gamma": {
+            "Border": {
               "attempted": 200,
               "eligible": 200,
               "accepted": 2,
               "rate": 0.01
             },
-            "Gaussian blur": {
-              "attempted": 200,
-              "eligible": 200,
-              "accepted": 127,
-              "rate": 0.635
-            },
-            "Noise": {
-              "attempted": 200,
-              "eligible": 200,
-              "accepted": 200,
-              "rate": 1.0
-            },
-            "Crop": {
-              "attempted": 200,
-              "eligible": 200,
-              "accepted": 178,
-              "rate": 0.89
-            },
-            "Overlay text": {
-              "attempted": 200,
-              "eligible": 200,
-              "accepted": 190,
-              "rate": 0.95
-            },
-            "Border": {
-              "attempted": 200,
-              "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
-            },
             "Screenshot": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 9,
-              "rate": 0.045
+              "accepted": 25,
+              "rate": 0.125
             },
             "Aspect change": {
               "attempted": 200,
@@ -1297,14 +1297,14 @@
             "WebP quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 199,
-              "rate": 0.995
+              "accepted": 190,
+              "rate": 0.95
             },
             "AVIF quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 197,
-              "rate": 0.985
+              "accepted": 186,
+              "rate": 0.93
             }
           },
           "same_listing_views": {
@@ -1368,22 +1368,22 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 3.343529646759249,
-          "threshold_at_95_recall": 18.0,
+          "d_prime": 3.1565037792809836,
+          "threshold_at_95_recall": 24.0,
           "far_at_recall": {
-            "90": 0.07608695652173914,
-            "95": 0.12681159420289856,
-            "99": 0.18840579710144928
+            "90": 0.07246376811594203,
+            "95": 0.14855072463768115,
+            "99": 0.48188405797101447
           },
           "collisions": {
-            "zero_distance": 2,
+            "zero_distance": 1,
             "within_two_bits": 2
           }
         },
         "empty_digests": {
           "attempted": 24,
           "eligible": 24,
-          "all_zero": 0
+          "all_zero": 1
         }
       },
       "phash": {
@@ -1458,12 +1458,12 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 2.4858986019030973,
-          "threshold_at_95_recall": 281.0,
+          "d_prime": 2.5181775257386896,
+          "threshold_at_95_recall": 278.0,
           "far_at_recall": {
-            "90": 0.06884057971014493,
-            "95": 0.26811594202898553,
-            "99": 0.9601449275362319
+            "90": 0.06159420289855073,
+            "95": 0.2391304347826087,
+            "99": 0.9492753623188406
           },
           "collisions": {
             "zero_distance": 0,
@@ -1488,16 +1488,16 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 4.249868827000126,
-          "threshold_at_95_recall": 81.0,
+          "d_prime": 3.9722393791289154,
+          "threshold_at_95_recall": 86.0,
           "far_at_recall": {
             "90": 0.025362318840579712,
-            "95": 0.03985507246376811,
-            "99": 0.7789855072463768
+            "95": 0.06884057971014493,
+            "99": 0.6847826086956522
           },
           "collisions": {
-            "zero_distance": 2,
-            "within_two_bits": 4
+            "zero_distance": 3,
+            "within_two_bits": 3
           }
         },
         "empty_digests": {
@@ -1578,12 +1578,12 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 1.9726879154200139,
-          "threshold_at_95_recall": 86.10678000875751,
+          "d_prime": 2.800018138163188,
+          "threshold_at_95_recall": 43.844998701480336,
           "far_at_recall": {
-            "90": 0.15217391304347827,
-            "95": 0.42028985507246375,
-            "99": 0.75
+            "90": 0.050724637681159424,
+            "95": 0.06521739130434782,
+            "99": 0.11956521739130435
           },
           "collisions": {
             "zero_distance": 3,
