@@ -1719,6 +1719,18 @@ PH_API int ph_can_use_png(void);
 PH_API int ph_can_use_webp(void);
 
 /**
+ * @brief Identifies the decoder and its pixel-output revision for a format in this build.
+ * @param format Lowercase format name: jpeg, png, webp, bmp, gif, tga, psd, hdr, pic or pnm.
+ * @return A static, opaque string to compare by content, or NULL for NULL, unknown or
+ * unavailable formats. Copy its contents to persistent storage alongside the loading
+ * settings and ph_algorithm_revision(). A change means decoded pixels may differ.
+ * Inputs loaded by ph_load_from_pixels() bypass decoding and need no decoder revision.
+ * @since 2.1.0
+ * @ingroup build
+ */
+PH_API const char *ph_decoder_revision(const char *format);
+
+/**
  * @brief Describes how this library binary was built, as one line of text for logs and
  * bug reports.
  *

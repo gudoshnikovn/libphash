@@ -87,6 +87,7 @@ PH_DECODE_SCALE_FULL                     2.0.0
 PH_DECODE_SCALE_HALF                     2.0.0
 PH_DECODE_SCALE_QUARTER                  2.0.0
 ph_decode_scale_t                        2.0.0
+ph_decoder_revision                      2.1.0
 ph_digest_from_hex                       2.0.0
 PH_DIGEST_HEX_BUFFER_SIZE                2.0.0
 ph_digest_info                           2.0.0

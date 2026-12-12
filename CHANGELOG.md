@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ph_decoder_revision()` identifies the decoder and its pixel-output revision for
+  each format. Store the string separately from the algorithm revision to identify
+  files affected by a decoder change without changing `ph_digest_t` (#70).
 - **The release that added each public symbol.** The API reference shows "since X.Y.Z" on
   every declaration added after 2.0.0, and "Changed in" and "Deprecated in" notes when
   its contract changes or it is deprecated. `symbols-in-versions.txt`, installed under

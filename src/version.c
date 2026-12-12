@@ -1,6 +1,8 @@
 #include "libphash.h"
 #include "phash_version.h"
 
+#include <string.h>
+
 PH_API const char *ph_version(void) { return PH_VERSION_STRING; }
 
 PH_API int ph_version_number(void) { return PH_VERSION_NUMBER; }
@@ -75,6 +77,37 @@ PH_API int ph_can_use_webp(void) {
 #else
     return 0;
 #endif
+}
+
+/* Advance only the affected format/backend pair when decoded pixels change. */
+PH_API const char *ph_decoder_revision(const char *format) {
+    if (!format) {
+        return NULL;
+    }
+    if (strcmp(format, "jpeg") == 0) {
+        return ph_can_use_jpeg() ? "jpeg/libjpeg-turbo/1" : "jpeg/stb/1";
+    }
+    if (strcmp(format, "png") == 0) {
+        return ph_can_use_png() ? "png/libpng/1" : "png/stb/1";
+    }
+    if (strcmp(format, "webp") == 0) {
+        return ph_can_use_webp() ? "webp/libwebp/1" : NULL;
+    }
+
+    static const struct {
+        const char *format;
+        const char *revision;
+    } fallback[] = {
+        {"bmp", "bmp/stb/1"}, {"gif", "gif/stb/1"}, {"tga", "tga/stb/1"}, {"psd", "psd/stb/1"},
+        {"hdr", "hdr/stb/1"}, {"pic", "pic/stb/1"}, {"pnm", "pnm/stb/1"},
+    };
+
+    for (size_t i = 0; i < sizeof(fallback) / sizeof(fallback[0]); ++i) {
+        if (strcmp(format, fallback[i].format) == 0) {
+            return fallback[i].revision;
+        }
+    }
+    return NULL;
 }
 
 PH_API const char *ph_get_build_info(void) {

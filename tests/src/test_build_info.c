@@ -160,7 +160,29 @@ static void test_build_info_matches_the_expected_build(void) {
     PASS("test_build_info_matches_the_expected_build");
 }
 
+static void test_decoder_revisions(void) {
+    ASSERT(ph_decoder_revision(NULL) == NULL);
+    ASSERT(ph_decoder_revision("JPEG") == NULL);
+    ASSERT(ph_decoder_revision("tiff") == NULL);
+    ASSERT_STR_EQ(ph_can_use_jpeg() ? "jpeg/libjpeg-turbo/1" : "jpeg/stb/1",
+                  ph_decoder_revision("jpeg"));
+    ASSERT_STR_EQ(ph_can_use_png() ? "png/libpng/1" : "png/stb/1", ph_decoder_revision("png"));
+    if (ph_can_use_webp()) {
+        ASSERT_STR_EQ("webp/libwebp/1", ph_decoder_revision("webp"));
+    } else {
+        ASSERT(ph_decoder_revision("webp") == NULL);
+    }
+    ASSERT_STR_EQ("bmp/stb/1", ph_decoder_revision("bmp"));
+    ASSERT_STR_EQ("gif/stb/1", ph_decoder_revision("gif"));
+    ASSERT_STR_EQ("tga/stb/1", ph_decoder_revision("tga"));
+    ASSERT_STR_EQ("psd/stb/1", ph_decoder_revision("psd"));
+    ASSERT_STR_EQ("hdr/stb/1", ph_decoder_revision("hdr"));
+    ASSERT_STR_EQ("pic/stb/1", ph_decoder_revision("pic"));
+    ASSERT_STR_EQ("pnm/stb/1", ph_decoder_revision("pnm"));
+}
+
 int main(void) {
+    test_decoder_revisions();
     test_capability_checks_match_the_build();
     test_build_info_matches_the_build();
     test_build_info_matches_the_expected_build();
