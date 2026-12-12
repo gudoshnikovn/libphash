@@ -98,8 +98,8 @@ PH_API const char *ph_decoder_revision(const char *format) {
         const char *format;
         const char *revision;
     } fallback[] = {
-        {"bmp", "bmp/stb/1"}, {"gif", "gif/stb/1"}, {"tga", "tga/stb/1"}, {"psd", "psd/stb/1"},
-        {"hdr", "hdr/stb/1"}, {"pic", "pic/stb/1"}, {"pnm", "pnm/stb/1"},
+        {"bmp", "bmp/stb/1"}, {"gif", "gif/stb/1"}, {"tga", "tga/stb/1"},
+        {"psd", "psd/stb/1"}, {"hdr", "hdr/stb/2"}, {"pnm", "pnm/stb/1"},
     };
 
     for (size_t i = 0; i < sizeof(fallback) / sizeof(fallback[0]); ++i) {

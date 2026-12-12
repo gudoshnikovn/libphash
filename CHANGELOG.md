@@ -43,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
+  supported** in any build because upstream removed its decoder. Convert PIC
+  files to a supported lossless format before upgrading.
+- **Recompute hashes of Radiance HDR files** in both native and portable builds.
+  Decoder `hdr/stb/2` reconstructs RGBE values at interval midpoints. The HDR
+  fixture changed mHash, Radial and ColorMoments. JPEG and PNG fixture pixels
+  and all stored golden hashes were unchanged. Algorithm revisions stay the same.
 - **The text of a digest carries its algorithm and revision.** `ph_digest_to_hex()`
   writes them in front of the kind for a digest that states them, as every computed one
   does (`radial.2:coefficients:…`), and `ph_digest_from_hex()` reads them back; the text

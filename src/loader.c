@@ -14,7 +14,7 @@
 #include <string.h>
 
 /* Last-resort fallback backend: whatever no native decoder recognized, hand to
- * stb_image. This is what actually gives us BMP/GIF/TGA/PSD/HDR/PIC/PNM support
+ * stb_image. This is what actually gives us BMP/GIF/TGA/PSD/HDR/PNM support
  * (stb_image is always linked in, via STB_IMAGE_IMPLEMENTATION in
  * src/loaders/stb_image_impl.c) --
  * and in a build with a native decoder missing for JPEG/PNG, it covers those
@@ -64,11 +64,11 @@ static uint64_t ph_abs_dim(int v) {
  * tests/src/test_loader.c pins both halves of the mapping. That test is meant to break
  * on a vendor bump: when it does, re-read the strings below out of the new header.
  *
- * Pinned to vendor/stb_image.h v2.30. These are the reasons that mean "nothing here
+ * Pinned to vendor/stb_image.h v2.34. These are the reasons that mean "nothing here
  * looked like an image I know"; every other reason means a format was recognized and
  * its bitstream was broken, which is PH_ERR_CORRUPT_DATA. */
 static const char *const ph_stb_unsupported_reasons[] = {
-    /* stbi__load_main() and stbi__info_main(), after every format test declined. */
+    /* stbi__load_main() and stbi__info2_main(), after every format test declined. */
     "unknown image type",
 };
 
@@ -136,7 +136,7 @@ static int ph_stb_reason_is_oom(const char *reason) {
  * inside stbi_info() too: a header it refuses there never reaches the pixel-limit check
  * in ph_decode_stb_mem(), and the decode that follows fails with this reason.
  *
- * Pinned to vendor/stb_image.h v2.30, like the two arrays above;
+ * Pinned to vendor/stb_image.h v2.34, like the two arrays above;
  * test_stb_too_large_is_image_too_large() in tests/src/test_loader.c pins it. */
 static const char *const ph_stb_too_large_reasons[] = {
     "too large",

@@ -176,8 +176,8 @@ static void test_decoder_revisions(void) {
     ASSERT_STR_EQ("gif/stb/1", ph_decoder_revision("gif"));
     ASSERT_STR_EQ("tga/stb/1", ph_decoder_revision("tga"));
     ASSERT_STR_EQ("psd/stb/1", ph_decoder_revision("psd"));
-    ASSERT_STR_EQ("hdr/stb/1", ph_decoder_revision("hdr"));
-    ASSERT_STR_EQ("pic/stb/1", ph_decoder_revision("pic"));
+    ASSERT_STR_EQ("hdr/stb/2", ph_decoder_revision("hdr"));
+    ASSERT(ph_decoder_revision("pic") == NULL);
     ASSERT_STR_EQ("pnm/stb/1", ph_decoder_revision("pnm"));
 }
 

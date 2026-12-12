@@ -68,7 +68,7 @@
 "\x9d\x01\x2a"
 "\x2f"
 
-# Formats stb_image decodes: BMP, GIF, TGA (no magic; the footer), PSD, HDR, PNM, PIC.
+# Formats stb_image decodes: BMP, GIF, TGA (no magic; the footer), PSD, HDR, PNM.
 "BM"
 "GIF87a"
 "GIF89a"

@@ -66,7 +66,7 @@ and [Algorithm provenance](https://gudoshnikovn.github.io/libphash/algorithm-pro
 
 * **Multiple Algorithms**: `aHash`, `dHash`, `pHash` (DCT-based), `wHash` (Wavelet), `mHash`, `BMH`, `Radial`, `ColorHash`, and `ColorMoments`. Every one of them is traced to its source in the [references](https://gudoshnikovn.github.io/libphash/references/), and every known divergence from that source is written down in [Algorithm provenance](https://gudoshnikovn.github.io/libphash/algorithm-provenance/).
 * **High-Performance Decoders**: Built-in support for `libjpeg-turbo`, `libpng`, and `libwebp` with SIMD acceleration (NEON/SSE) and `mmap` optimization.
-* **Broad Format Fallback**: JPEG/PNG/WebP are decoded by the SIMD-accelerated native backends above; anything else — BMP, GIF, TGA, PSD, HDR, PIC, PNM — falls back to the bundled `stb_image` decoder automatically, no configuration needed. Not covered: TIFF (unsupported by `stb_image`) and animated GIF beyond the first frame (only the first frame is hashed). Animated WebP is rejected outright (not decoded to a frame) when the native WebP backend is in use.
+* **Broad Format Fallback**: JPEG/PNG/WebP are decoded by the SIMD-accelerated native backends above; anything else — BMP, GIF, TGA, PSD, HDR, PNM — falls back to the bundled `stb_image` decoder automatically, no configuration needed. Not covered: TIFF (unsupported by `stb_image`) and animated GIF beyond the first frame (only the first frame is hashed). Animated WebP is rejected outright (not decoded to a frame) when the native WebP backend is in use.
 * **Fast Grayscale Loading**: Native decoders can perform grayscale conversion during decompression: 47 ms instead of 54 ms for a 20-megapixel JPEG, and one byte per pixel instead of three.
 * **Zero-Fragmentation Arena**: Optimized context-based **Arena Allocator** for internal operations, ensuring predictable performance in high-load environments.
 * **Decompression-Bomb Protection**: Images are rejected with `PH_ERR_IMAGE_TOO_LARGE` before any pixel buffer is allocated if they exceed a configurable pixel-count limit (256 Mi = 268,435,456 pixels by default; tune or disable via `ph_context_set_max_pixels()`).
@@ -259,7 +259,7 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 * **[libpng](https://github.com/pnggroup/libpng) (v1.6.59)**: libpng License 2.0.
 * **[libwebp](https://github.com/webmproject/libwebp) (v1.6.0)**: WebP License (BSD 3-Clause).
 * **[zlib-ng](https://github.com/zlib-ng/zlib-ng) (v2.3.3)**: zlib License.
-* **[stb_image](https://github.com/nothings/stb) (v2.30)**: Public Domain / MIT.
+* **[stb_image](https://github.com/nothings/stb) (v2.34)**: Public Domain / MIT.
 * **[stb_image_resize2](https://github.com/nothings/stb_image_resize) (v2.51)**: Public Domain / MIT.
 
 For detailed licensing information regarding these components, please refer to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

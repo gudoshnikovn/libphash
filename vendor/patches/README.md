@@ -4,7 +4,7 @@ The upstream paths, commits, hashes and patch status are pinned in `THIRD-PARTY-
 
 | File | Upstream | Patch | What it changes |
 |---|---|---|---|
-| `stb_image.h` | nothings/stb v2.30, `013ac3b` | `stb_image.h.patch` | An allocation failure in the zlib entry points and in the allocating format probes is reported through `stbi_failure_reason()` as `"outofmem"` instead of being lost or overwritten; a TGA or HDR whose pixel data ends early is a decode error instead of an image with uninitialized pixels. |
+| `stb_image.h` | nothings/stb v2.34, `2186693` | `stb_image.h.patch` | An allocation failure in the zlib entry points and in the allocating format probes is reported through `stbi_failure_reason()` as `"outofmem"` instead of being lost or overwritten; truncated flat HDR pixels fail decoding and signed BMP height checks accept top-down images. |
 | `stb_image_resize2.h` | nothings/stb_image_resize v2.51, `a4f303e` | none | Upstream handles partial allocations. |
 
 Every change is also marked in the file itself with

@@ -93,7 +93,7 @@ The formats a build reads depend on which decoders it was built with
 | JPEG | libjpeg-turbo | stb_image |
 | PNG | libpng | stb_image |
 | WebP | libwebp | refused: [`PH_ERR_DECODER_UNAVAILABLE`](../api/errors.md#PH_ERR_DECODER_UNAVAILABLE) |
-| BMP, GIF, TGA, PSD, HDR, PIC, PNM | stb_image | stb_image |
+| BMP, GIF, TGA, PSD, HDR, PNM | stb_image | stb_image |
 | TIFF and anything else | refused: [`PH_ERR_UNSUPPORTED_FORMAT`](../api/errors.md#PH_ERR_UNSUPPORTED_FORMAT) | the same |
 
 Two kinds of file load other than a reader might expect:

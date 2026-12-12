@@ -95,7 +95,7 @@ every build and takes whatever none of them claimed. That is why the two builds 
 different sets of formats:
 
 - **The Full build** decodes JPEG, PNG and WebP with the native decoders, and BMP, GIF,
-  TGA, PSD, HDR, PIC and PNM with stb_image.
+  TGA, PSD, HDR and PNM with stb_image.
 - **The Minimal build** has only stb_image, which also reads JPEG and PNG, but not WebP: a
   WebP file is refused with `PH_ERR_DECODER_UNAVAILABLE` rather than as an unknown format.
 

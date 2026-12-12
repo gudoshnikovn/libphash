@@ -1720,7 +1720,7 @@ PH_API int ph_can_use_webp(void);
 
 /**
  * @brief Identifies the decoder and its pixel-output revision for a format in this build.
- * @param format Lowercase format name: jpeg, png, webp, bmp, gif, tga, psd, hdr, pic or pnm.
+ * @param format Lowercase format name: jpeg, png, webp, bmp, gif, tga, psd, hdr or pnm.
  * @return A static, opaque string to compare by content, or NULL for NULL, unknown or
  * unavailable formats. Copy its contents to persistent storage alongside the loading
  * settings and ph_algorithm_revision(). A change means decoded pixels may differ.

@@ -44,7 +44,7 @@ What the Full build adds:
   decodes a JPEG at 1/2, 1/4 or 1/8 of its size through libjpeg-turbo; stb_image always
   decodes at full size.
 
-Both builds read BMP, GIF (the first frame), TGA, PSD, HDR, PIC and PNM through stb_image.
+Both builds read BMP, GIF (the first frame), TGA, PSD, HDR and PNM through stb_image.
 Neither reads TIFF.
 
 The two builds round JPEG's inverse DCT differently, so a JPEG reaches the hash as

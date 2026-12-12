@@ -1,13 +1,13 @@
 --- a/stb_image.h
 +++ b/stb_image.h
-@@ -982,6 +982,21 @@
+@@ -1043,6 +1043,21 @@
  }
  #endif
  
 +/* libphash local patch (not upstream): a format probe (stbi__*_test /
 + * stbi__*_info) that fails because an allocation failed reports that the same
 + * way it reports "this isn't my format" -- by returning 0. The dispatch in
-+ * stbi__load_main()/stbi__info_main() cannot tell the two apart, moves on to
++ * stbi__load_main()/stbi__info2_main() cannot tell the two apart, moves on to
 + * the next format, and the next probe overwrites the out-of-memory reason with
 + * its own; the caller then reads "unknown image type" and calls a valid image
 + * unrecognized. Record the allocation failure separately so the dispatch can
@@ -22,7 +22,7 @@
  static void *stbi__malloc(size_t size)
  {
      return STBI_MALLOC(size);
-@@ -1097,7 +1112,20 @@
+@@ -1160,7 +1175,20 @@
  
  #define stbi__errpf(x,y)   ((float *)(size_t) (stbi__err(x,y)?NULL:NULL))
  #define stbi__errpuc(x,y)  ((unsigned char *)(size_t) (stbi__err(x,y)?NULL:NULL))
@@ -43,15 +43,15 @@
  STBIDEF void stbi_image_free(void *retval_from_stbi_load)
  {
     STBI_FREE(retval_from_stbi_load);
-@@ -1140,6 +1168,7 @@
+@@ -1203,6 +1231,7 @@
     ri->bits_per_channel = 8; // default is 8 so most paths don't have to be changed
     ri->channel_order = STBI_ORDER_RGB; // all current input & output are this, but this is here so we can add BGR order
     ri->num_channels = 0;
 +   stbi__g_probe_outofmem = 0; /* libphash local patch (not upstream) */
  
-    // test the formats with a very explicit header first (at least a FOURCC
-    // or distinctive magic number first)
-@@ -1184,6 +1213,12 @@
+    if (req_comp < 0 || req_comp > 4) return stbi__errpuc("bad req_comp", "Invalid value for required components");
+ 
+@@ -1246,6 +1275,12 @@
        return stbi__tga_load(s,x,y,comp,req_comp, ri);
     #endif
  
@@ -64,7 +64,7 @@
     return stbi__errpuc("unknown image type", "Image not of any known type, or corrupt");
  }
  
-@@ -4043,7 +4078,8 @@
+@@ -4119,7 +4154,8 @@
  {
     int r;
     stbi__jpeg* j = (stbi__jpeg*)stbi__malloc(sizeof(stbi__jpeg));
@@ -74,7 +74,7 @@
     memset(j, 0, sizeof(stbi__jpeg));
     j->s = s;
     stbi__setup_jpeg(j);
-@@ -4069,7 +4105,8 @@
+@@ -4145,7 +4181,8 @@
  {
     int result;
     stbi__jpeg* j = (stbi__jpeg*) (stbi__malloc(sizeof(stbi__jpeg)));
@@ -83,8 +83,8 @@
 +   if (!j) return stbi__err_probe_outofmem();
     memset(j, 0, sizeof(stbi__jpeg));
     j->s = s;
-    result = stbi__jpeg_info_raw(j, x, y, comp);
-@@ -4521,7 +4558,12 @@
+    result = stbi__jpeg_info_raw(j, &res->x, &res->y, &res->comp);
+@@ -4601,7 +4638,12 @@
  {
     stbi__zbuf a;
     char *p = (char *) stbi__malloc(initial_size);
@@ -98,7 +98,7 @@
     a.zbuffer = (stbi_uc *) buffer;
     a.zbuffer_end = (stbi_uc *) buffer + len;
     if (stbi__do_zlib(&a, p, initial_size, 1, 1)) {
-@@ -4542,7 +4584,12 @@
+@@ -4622,7 +4664,12 @@
  {
     stbi__zbuf a;
     char *p = (char *) stbi__malloc(initial_size);
@@ -112,7 +112,7 @@
     a.zbuffer = (stbi_uc *) buffer;
     a.zbuffer_end = (stbi_uc *) buffer + len;
     if (stbi__do_zlib(&a, p, initial_size, 1, parse_header)) {
-@@ -4569,7 +4616,12 @@
+@@ -4649,7 +4696,12 @@
  {
     stbi__zbuf a;
     char *p = (char *) stbi__malloc(16384);
@@ -126,22 +126,17 @@
     a.zbuffer = (stbi_uc *) buffer;
     a.zbuffer_end = (stbi_uc *) buffer+len;
     if (stbi__do_zlib(&a, p, 16384, 1, 0)) {
-@@ -5934,7 +5986,13 @@
-       for (i=0; i < tga_height; ++i) {
-          int row = tga_inverted ? tga_height -i - 1 : i;
-          stbi_uc *tga_row = tga_data + row*tga_width*tga_comp;
--         stbi__getn(s, tga_row, tga_width * tga_comp);
-+         /* libphash local patch (not upstream): upstream ignores a short read here, and
-+          * stbi__getn() copies nothing when the input ends first, so the rest of the
-+          * image is left as whatever malloc() returned. */
-+         if (!stbi__getn(s, tga_row, tga_width * tga_comp)) {
-+            STBI_FREE(tga_data);
-+            return stbi__errpuc("outofdata", "Corrupt TGA");
-+         }
-       }
-    } else  {
-       //   do I need to load a palette?
-@@ -6639,7 +6697,8 @@
+@@ -5603,7 +5655,8 @@
+    if (stbi__bmp_parse_header(s, &info) == NULL)
+       return NULL; // error code already set
+ 
+-   if (s->img_y > STBI_MAX_DIMENSIONS || (int)s->img_y < -STBI_MAX_DIMENSIONS || !s->img_y ||
++   /* libphash local patch (not upstream): top-down BMP height is signed at both bounds. */
++   if ((int)s->img_y > STBI_MAX_DIMENSIONS || (int)s->img_y < -STBI_MAX_DIMENSIONS || !s->img_y ||
+        s->img_x > STBI_MAX_DIMENSIONS || s->img_x <= 0) {
+       return stbi__errpuc("bad size","Invalid image dimensions (corrupt?)");
+    }
+@@ -6434,7 +6487,8 @@
  static int stbi__gif_info_raw(stbi__context *s, int *x, int *y, int *comp)
  {
     stbi__gif* g = (stbi__gif*) stbi__malloc(sizeof(stbi__gif));
@@ -151,38 +146,49 @@
     if (!stbi__gif_header(s, g, comp, 1)) {
        STBI_FREE(g);
        stbi__rewind( s );
-@@ -7219,7 +7278,13 @@
-          for (i=0; i < width; ++i) {
-             stbi_uc rgbe[4];
-            main_decode_loop:
--            stbi__getn(s, rgbe, 4);
-+            /* libphash local patch (not upstream): upstream ignores a short read here,
-+             * and stbi__getn() copies nothing when the input ends first, so the pixel
-+             * would be converted from an uninitialized stack buffer. */
-+            if (!stbi__getn(s, rgbe, 4)) {
-+               STBI_FREE(hdr_data);
-+               return stbi__errpf("outofdata", "Corrupt HDR");
-+            }
-             stbi__hdr_convert(hdr_data + j * width * req_comp + i * req_comp, rgbe, req_comp);
+@@ -6959,10 +7013,8 @@
+ 
+    // image data is stored as some number of scanlines
+    for (y = 0; y < height; ++y) {
+-      rgbe[0] = stbi__get8(s);
+-      rgbe[1] = stbi__get8(s);
+-      rgbe[2] = stbi__get8(s);
+-      rgbe[3] = stbi__get8(s);
++      /* libphash local patch (not upstream): reject a truncated flat HDR pixel. */
++      if (!stbi__getn(s, rgbe, 4)) return stbi__err("outofdata", "Corrupt HDR");
+       if (!isrle || rgbe[0] != 2 || rgbe[1] != 2 || (rgbe[2] & 0x80)) {
+          // data is not RLE, this was the first pixel
+          isrle = 0;
+@@ -6971,10 +7023,8 @@
+             stbi__hdr_convert(hdr_data+(y*width + x)*req_comp, rgbe, req_comp, explut);
+             ++x;
+             if (x >= width) break;
+-            rgbe[0] = stbi__get8(s);
+-            rgbe[1] = stbi__get8(s);
+-            rgbe[2] = stbi__get8(s);
+-            rgbe[3] = stbi__get8(s);
++            /* libphash local patch (not upstream): reject a truncated flat HDR pixel. */
++            if (!stbi__getn(s, rgbe, 4)) return stbi__err("outofdata", "Corrupt HDR");
           }
+          continue;
        }
-@@ -7631,6 +7696,8 @@
- 
- static int stbi__info_main(stbi__context *s, int *x, int *y, int *comp)
+@@ -7395,6 +7445,7 @@
+ static stbi_info_res stbi__info2_main(stbi__context *s)
  {
+    stbi_info_res res;
 +   stbi__g_probe_outofmem = 0; /* libphash local patch (not upstream) */
-+
-    #ifndef STBI_NO_JPEG
-    if (stbi__jpeg_info(s, x, y, comp)) return 1;
-    #endif
-@@ -7668,6 +7735,10 @@
-    if (stbi__tga_info(s, x, y, comp))
-        return 1;
-    #endif
-+   /* libphash local patch (not upstream): see stbi__load_main(). */
-+   if (stbi__g_probe_outofmem)
-+      return stbi__err("outofmem", "Out of memory");
-+
-    return stbi__err("unknown image type", "Image not of any known type, or corrupt");
- }
+    memset(&res, 0, sizeof(res));
  
+    #ifndef STBI_NO_JPEG
+@@ -7431,6 +7482,11 @@
+    #endif
+ 
+    res.type = STBI_type_unsupported;
++   /* libphash local patch (not upstream): preserve probe allocation failures. */
++   if (stbi__g_probe_outofmem) {
++      stbi__err("outofmem", "Out of memory");
++      return res;
++   }
+    stbi__err("unknown image type", "Image not of any known type, or corrupt");
+    return res;
+ }

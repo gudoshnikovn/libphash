@@ -998,22 +998,20 @@ that reason in two independent places, so a decode that failed purely because
 - The format probes that allocate (`stbi__jpeg_test`, `stbi__jpeg_info`,
   `stbi__gif_info_raw`) report an allocation failure by returning 0 — the same
   value that means "this is not my format". `stbi__load_main()`/
-  `stbi__info_main()` cannot tell the two apart, move on to the next format, and
+  `stbi__info2_main()` cannot tell the two apart, move on to the next format, and
   the dispatch's own `"unknown image type"` overwrites `"outofmem"`; a perfectly
   valid JPEG arrives as `PH_ERR_UNSUPPORTED_FORMAT`. Fixed with a thread-local
   `stbi__g_probe_outofmem` flag, set by those three probes, cleared at the top of
   each dispatch and read only where the dispatch is about to give up — the
   success path is untouched.
 
-**Known vendor patch — short reads in TGA and HDR in `vendor/stb_image.h`.**
-`stbi__getn()` copies nothing when the input ends before the requested length and
-returns 0, and two callers ignore that: the row read of an uncompressed TGA (into the
-`malloc()`ed image) and the flat pixel read of an HDR narrower than 8 pixels (into a
-4-byte stack buffer). Upstream, a truncated file of either kind decodes successfully
-with uninitialized memory in the image, so the same bytes hash differently from load to
-load. Both reads fail the decode with `"outofdata"` instead, which `src/loader.c`
-reports as `PH_ERR_CORRUPT_DATA`; `test_loader` loads every cut of a TGA and an HDR
-fixture that ends inside the pixel data.
+**Known vendor patch — HDR and BMP in `vendor/stb_image.h`.**
+In v2.34, upstream rejects short TGA rows. Its flat HDR reader uses four
+`stbi__get8()` calls, which silently substitute zero at EOF. The patch reads
+each RGBE pixel with one checked `stbi__getn()` so truncated input still reports
+`PH_ERR_CORRUPT_DATA`. The BMP reader stores signed heights in an unsigned field.
+The patch compares both bounds as signed values before taking the magnitude,
+so valid top-down BMPs pass. Both cases are covered by `test_loader`.
 
 Each change carries the `/* libphash local patch (not upstream): ... */`
 marker. The full patch is

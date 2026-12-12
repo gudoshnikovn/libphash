@@ -1,3 +1,4 @@
+#include "context.h"
 #include "image/image.h"
 #include "libphash.h"
 #include "loader.h"
@@ -171,7 +172,7 @@ void test_loader_edge_cases() {
 }
 
 // stb_image is the registered last-resort backend in ph_decode_buffer()
-// (src/loader.c), giving BMP/GIF/TGA/PSD/HDR/PIC/PNM support for free. These are
+// (src/loader.c), giving BMP/GIF/TGA/PSD/HDR/PNM support for free. These are
 // hand-crafted minimal fixtures (not committed binary files) so the test doesn't
 // depend on any external tool to regenerate them.
 
@@ -225,10 +226,9 @@ void test_stb_fallback_formats() {
     printf("test_stb_fallback_formats: PASSED\n");
 }
 
-// The remaining formats stb_image provides: TGA, PNM/PPM (P5 and P6), HDR, PSD, PIC.
+// The remaining formats stb_image provides: TGA, PNM/PPM (P5 and P6), HDR, PSD.
 // Each fixture below is hand-built against the exact parsing stb_image.h does for that
-// format (stbi__tga_info/stbi__tga_test, stbi__hdr_load, stbi__psd_load,
-// stbi__pic_load_core).
+// format (stbi__tga_info/stbi__tga_test, stbi__hdr_load, stbi__psd_load).
 
 // Minimal 2x2 uncompressed 24bpp TGA (image type 2, no colormap, no RLE). BGR pixel
 // order, origin bottom-left (the TGA default -- image descriptor byte is 0).
@@ -266,7 +266,7 @@ static const uint8_t psd_2x2[] = {0x38, 0x42, 0x50, 0x53, 0x00, 0x01, 0x00, 0x00
                                   0x00, 0xFF, 0x80, 0x40, 0x00, 0x00, 0x80, 0x40};
 
 // Minimal 2x2 uncompressed RGB Softimage PIC: magic + 84-byte filler + "PICT" marker
-// (that's the 92-byte block stbi__pic_test_core()/stbi__pic_load() both skip), 2x2
+// (92 bytes in total), 2x2
 // resolution, then a single non-chained uncompressed packet covering the R/G/B
 // channels (channel mask 0xE0 -- no alpha, so comp comes back 3).
 static const uint8_t pic_2x2[] = {
@@ -280,6 +280,13 @@ static const uint8_t pic_2x2[] = {
     0x08, 0x00, 0xE0, 0xFF, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF};
 
 void test_stb_extended_fallback_formats() {
+    /* stb_image removed Softimage PIC support by 2.34. */
+    ph_context_t *pic_ctx = NULL;
+    ASSERT_OK(ph_create(&pic_ctx));
+    ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT,
+                  ph_load_from_memory(pic_ctx, pic_2x2, sizeof(pic_2x2)));
+    ph_free(pic_ctx);
+
     struct {
         const char *name;
         const uint8_t *data;
@@ -291,7 +298,6 @@ void test_stb_extended_fallback_formats() {
         {"ppm (P6)", ppm_p6_2x2, sizeof(ppm_p6_2x2), 2, 2, 3},
         {"hdr", hdr_2x2, sizeof(hdr_2x2), 2, 2, 3},
         {"psd", psd_2x2, sizeof(psd_2x2), 2, 2, 3},
-        {"pic", pic_2x2, sizeof(pic_2x2), 2, 2, 3},
     };
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
@@ -316,6 +322,14 @@ void test_stb_extended_fallback_formats() {
             exit(1);
         }
         ASSERT_INT_EQ(1, ph_is_loaded(ctx));
+
+        if (cases[i].data == hdr_2x2) {
+            /* hdr/stb/2 reconstructs the midpoint of each RGBE interval. */
+            static const uint8_t expected[] = {186, 15, 15,  15,  186, 15,
+                                               15,  15, 186, 186, 186, 186};
+            ASSERT_INT_EQ(3, ch);
+            ASSERT_INT_EQ(0, memcmp(ctx->image.raw_rgb, expected, sizeof(expected)));
+        }
 
         // Every one of these is a real color image, so a hash that needs color data
         // must succeed on it, the same contract exercised for BMP/GIF above.
