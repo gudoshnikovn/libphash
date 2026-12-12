@@ -94,6 +94,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The area resizer now computes tile boundaries in 64 bits on 32-bit targets,
+  including panoramas whose scaled width exceeds 32 bits.
+- Concurrent resizes no longer write a shared diagnostic variable. SIMD output
+  rows can start at any byte alignment.
+
 - **Radial gives the same digest for the same pixels on every platform.** It took its
   cosines from the platform's math library, which is not correctly rounded: macOS on
   arm64 and on x86-64, and macOS and Linux, return values an ulp apart, and that moved a

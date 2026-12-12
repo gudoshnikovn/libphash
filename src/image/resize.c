@@ -171,7 +171,8 @@ static void ph_area_accumulate(uint32_t *acc, const uint8_t *p, size_t sw, uint3
 static void ph_area_flush(uint32_t *acc, size_t x0, size_t n, const ph_area_span_t *cols, size_t sw,
                           size_t dw, uint64_t *o) {
     const size_t x1 = x0 + n;
-    for (size_t c = x0 * dw / sw; c < dw && cols[c].first < x1; c++) {
+    /* Scale in 64 bits before rounding down to the first cell in this tile. */
+    for (size_t c = (size_t)((uint64_t)x0 * dw / sw); c < dw && cols[c].first < x1; c++) {
         const ph_area_span_t sp = cols[c];
         if (sp.first == sp.last) {
             o[c] += sp.w_first * acc[sp.first - x0];
