@@ -99,6 +99,47 @@ typedef struct {
     uint64_t s1, s2, s3;
 } raw_sums_t;
 
+#if defined(__ARM_NEON)
+#    include <arm_neon.h>
+
+/* Two cubes of at most 1020 fit a uint32_t lane. Widen before
+ * accumulating across iterations, so the same bounds as scalar apply. */
+static void sums_neon(const uint8_t *data, size_t count, int channels, raw_sums_t sums[]) {
+    uint64x2_t linear[3] = {0}, squares[3] = {0}, cubes[3] = {0};
+    for (size_t i = 0; i < count; i += 8) {
+        uint8x8_t r, g, b;
+        if (channels == 3) {
+            uint8x8x3_t p = vld3_u8(data);
+            r = p.val[0];
+            g = p.val[1];
+            b = p.val[2];
+        } else {
+            uint8x8x4_t p = vld4_u8(data);
+            r = p.val[0];
+            g = p.val[1];
+            b = p.val[2];
+        }
+        data += 8 * channels;
+        const uint16x8_t rg = vaddl_u8(r, g);
+        const uint16x8_t axis[] = {vaddl_u8(r, vmvn_u8(g)),
+                                   vaddq_u16(rg, vshll_n_u8(vmvn_u8(b), 1)), vaddw_u8(rg, b)};
+        for (int c = 0; c < 3; c++) {
+            const uint32x4_t a = vmovl_u16(vget_low_u16(axis[c]));
+            const uint32x4_t b_hi = vmovl_u16(vget_high_u16(axis[c]));
+            const uint32x4_t aa = vmulq_u32(a, a), bb = vmulq_u32(b_hi, b_hi);
+            linear[c] = vpadalq_u32(linear[c], vpaddlq_u16(axis[c]));
+            squares[c] = vpadalq_u32(squares[c], vaddq_u32(aa, bb));
+            cubes[c] = vpadalq_u32(cubes[c], vmlaq_u32(vmulq_u32(a, aa), b_hi, bb));
+        }
+    }
+    for (int c = 0; c < 3; c++) {
+        sums[c].s1 = vgetq_lane_u64(linear[c], 0) + vgetq_lane_u64(linear[c], 1);
+        sums[c].s2 = vgetq_lane_u64(squares[c], 0) + vgetq_lane_u64(squares[c], 1);
+        sums[c].s3 = vgetq_lane_u64(cubes[c], 0) + vgetq_lane_u64(cubes[c], 1);
+    }
+}
+#endif
+
 /* Unsigned 128-bit arithmetic modulo 2^128, for the exact central moments below. A struct
  * rather than __int128, which MSVC lacks: one implementation in every build keeps every
  * build's digest the same. */
@@ -166,7 +207,14 @@ void ph_compute_moments(const uint8_t *data, size_t num_pixels, int channels,
     raw_sums_t s[PH_COLOR_CHANNELS] = {0};
     const int bias[] = {255, 510, 0};
     const double scale[] = {1.0 / sqrt(2.0), 1.0 / sqrt(6.0), 0.25 / sqrt(3.0)};
-    for (size_t i = 0; i < num_pixels; i++) {
+    size_t done = 0;
+#if defined(__ARM_NEON)
+    if (channels == 3 || channels == 4) {
+        done = num_pixels - num_pixels % 8;
+        sums_neon(data, done, channels, s);
+    }
+#endif
+    for (size_t i = done; i < num_pixels; i++) {
         const uint8_t *p = data + i * ph_size(channels);
         const int rg = p[0] + p[1];
         const int axes[] = {p[0] - p[1] + bias[0], rg - 2 * p[2] + bias[1], rg + p[2]};

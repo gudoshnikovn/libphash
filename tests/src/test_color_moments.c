@@ -241,7 +241,37 @@ void test_moments_match_the_definitions() {
     PASS("test_moments_match_the_definitions");
 }
 
+/* Five-byte stride always uses the scalar path. Include the maximum
+ * second-axis cube (yellow) and every possible tail length. */
+static void test_moment_layout_parity(void) {
+    uint8_t packed[33 * 4], reference[33 * 5] = {0};
+    ph_test_rng_t rng = ph_test_rng(42);
+    for (size_t i = 0; i < 33; i++) {
+        for (size_t c = 0; c < 3; c++) {
+            reference[5 * i + c] = i < 16 ? (c == 2 ? 0 : 255) : ph_test_rng_byte(&rng);
+        }
+    }
+    for (int ch = 3; ch <= 4; ch++) {
+        memset(packed, 0xFF, sizeof(packed));
+        for (size_t i = 0; i < 33; i++) {
+            memcpy(packed + i * (size_t)ch, reference + 5 * i, 3);
+        }
+        for (size_t n = 8; n <= 33; n++) {
+            ph_channel_moments_t a[3], b[3];
+            ph_compute_moments(packed, n, ch, a);
+            ph_compute_moments(reference, n, 5, b);
+            for (int c = 0; c < 3; c++) {
+                ASSERT(a[c].mean == b[c].mean);
+                ASSERT(a[c].std_dev == b[c].std_dev);
+                ASSERT(a[c].skew == b[c].skew);
+            }
+        }
+    }
+    PASS("test_moment_layout_parity");
+}
+
 int main() {
+    test_moment_layout_parity();
     test_moments_unit();
     test_moments_match_the_definitions();
     test_color_moments_e2e();
