@@ -260,6 +260,6 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 * **[libwebp](https://github.com/webmproject/libwebp) (v1.6.0)**: WebP License (BSD 3-Clause).
 * **[zlib-ng](https://github.com/zlib-ng/zlib-ng) (v2.3.3)**: zlib License.
 * **[stb_image](https://github.com/nothings/stb) (v2.30)**: Public Domain / MIT.
-* **[stb_image_resize2](https://github.com/nothings/stb) (v2.18)**: Public Domain / MIT.
+* **[stb_image_resize2](https://github.com/nothings/stb_image_resize) (v2.51)**: Public Domain / MIT.
 
 For detailed licensing information regarding these components, please refer to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

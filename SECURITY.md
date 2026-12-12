@@ -110,9 +110,8 @@ suite).
 This library bundles four decoder libraries as git submodules
 (`libjpeg-turbo`, `libpng`, `libwebp`, `zlib-ng`) plus two files copied
 directly into the tree rather than submoduled (`vendor/stb_image.h`,
-`vendor/stb_image_resize2.h` — both locally patched; see `THIRD-PARTY-NOTICES.md`
-for their exact pinned versions and hashes, `vendor/patches/` for the local patches they
-carry, and the [development guide](https://gudoshnikovn.github.io/libphash/development/) for the reasons).
+`vendor/stb_image_resize2.h` — only `stb_image.h` is patched; see `THIRD-PARTY-NOTICES.md`
+for their exact pinned versions and hashes, `vendor/patches/` for the local patch, and the [development guide](https://gudoshnikovn.github.io/libphash/development/) for the reasons).
 
 - **Submoduled dependencies** are each pinned to an upstream release tag, never to a
   commit between releases: a release is what upstream tested and announced, and the
@@ -122,15 +121,12 @@ carry, and the [development guide](https://gudoshnikovn.github.io/libphash/devel
   and opens a tracking issue if not. Dependabot's submodule updates are not used: they
   follow a branch's newest commit, not its tags. A bump still needs a human to review it
   against this project's own test suite — a newer decoder version is not merged blindly.
-- **The two copied-in stb headers** are not submodules and have no release tags. A
-  monthly scheduled workflow
-  (`.github/workflows/stb-freshness-check.yml`, `scripts/vendor/check_stb_freshness.sh`)
-  compares each file's pinned upstream hash (recorded in `THIRD-PARTY-NOTICES.md`)
-  against the current upstream file and opens a tracking issue if they differ — the
-  bump itself is still a manual, reviewed task, since it has to reapply the local
-  patches in `vendor/patches/` and re-verify against `tests/src/test_alloc_failure.c` rather
-  than being a drop-in file replacement. On every push, `scripts/vendor/check_stb_patches.sh`
-  checks that each header is exactly its recorded upstream commit plus its patch.
+- **The two copied-in stb headers** come from [stb](https://github.com/nothings/stb)
+  and [stb_image_resize](https://github.com/nothings/stb_image_resize).
+  Each month, `scripts/vendor/check_stb_freshness.sh` compares their upstream SHA-256
+  hashes with the files on the respective default branches. The workflow opens a
+  tracking issue for changes. On push, `scripts/vendor/check_stb_patches.sh` verifies
+  both pinned downloads and the result of any patch listed in the notices.
 
 ## Fuzzing
 

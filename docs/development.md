@@ -971,77 +971,13 @@ make test -j8     # ...so always run the suite afterwards
 CI runs the same pair through CMake in the `sanitizers` job, with
 `-fno-sanitize-recover=all` so the first report aborts the test.
 
-**Known vendor exemption — `-fno-sanitize=alignment` on `src/image/stb_resize_impl.c`.**
-The vendored `vendor/stb_image_resize2.h` packs its filter coefficients with
-deliberately unaligned 64-bit moves: `STBIR_MOVE_2` in `stbir__pack_coefficients`
-casts a `float*` to `stbir_uint64*`, and the coefficient stride is frequently odd
-(`coeffs += coefficient_width`, `pc += 7`), so every other move lands on a
-4-mod-8 address. The buffer is stb's *own* internal bump allocation — 16-byte
-aligned at its base — and the buffers we hand to `stbir_resize*` are always
-16-byte aligned, so nothing about our call sites is at fault. The pattern is
-present verbatim in current upstream master (v2.18), i.e. a version bump does not
-help. Untreated it produces 5 `runtime error: load/store of misaligned address
-... for type 'stbir_uint64'` per test-suite run, which is exactly the kind of
-constant noise that lets a real finding of ours slip through.
-
-The vendored implementation therefore lives in its own translation unit,
-`src/image/stb_resize_impl.c`, which contains nothing but the
-`#define STB_IMAGE_RESIZE_IMPLEMENTATION` / `#include` pair, and *only that file*
-is compiled with `-fno-sanitize=alignment` (`STB_NOSAN_CFLAGS` in the `Makefile`,
-`set_source_files_properties(...)` in `CMakeLists.txt`). Because the exempt TU has
-no code of ours in it, alignment violations in `libphash` itself are still
-reported normally — as are all other UBSan checks, including in that file.
-
-A runtime `UBSAN_OPTIONS=suppressions=...` file does not work here: the suppression is
-silently ignored under `-fno-sanitize-recover=all`, so the report still fires and the
-process still aborts.
-
-If you add another file that includes a vendored header with known UB, prefer the
-same shape (isolated TU + narrowest possible `-fno-sanitize=<check>`) over a
-blanket suppression, and document it here.
-
-**Known vendor patch — OOM handling in `vendor/stb_image_resize2.h`.**
-Under ASan/UBSan (and generally whenever `assert()`-style debug allocators are
-in play) `stbir__alloc_internal_mem_and_build_samplers()` switches to
-`STBIR__SEPARATE_ALLOCATIONS`, where every internal buffer is `malloc()`'d one
-at a time instead of via one merged block. Upstream's out-of-memory handling
-in that mode has three independent bugs, each patched in place in the vendored
-header with a `/* libphash local patch (not upstream): ... */` comment
-explaining the reasoning at the point of the change (search the file for that
-marker — there are five call sites):
-
-- `stbir__info` (and, one level down, its `split_info` array and each split's
-  `ring_buffers` pointer array) is raw, unzeroed memory right after its own
-  allocation. If a *later* allocation in the same call fails,
-  `stbir__free_internal_mem()` walks these structures by count
-  (`info->splits`, `info->alloc_ring_buffer_num_entries`) and frees whatever
-  garbage pointers it finds in not-yet-populated fields — a segfault. Fixed by
-  zeroing each of these blocks immediately after its own successful
-  allocation, so an unpopulated field is a real `NULL` the free path can skip.
-- `stbir__free_internal_mem()` itself indexes into a split's `ring_buffers`
-  array without checking whether that array's own allocation succeeded,
-  dereferencing a null `float**` when it did not. Fixed by guarding that loop.
-- A handful of intermediate buffers (`vertical`'s gather/prescatter
-  contributors and coefficients, `horizontal`/`vertical` contributors and
-  coefficients, and a small internal 15-byte sentinel block used only to keep
-  the two-pass allocation loop's bookkeeping truthy) are recorded onto the
-  persistent `info` struct — the thing `stbir__free_internal_mem()` actually
-  knows how to free — only long after they are allocated. If a *subsequent*
-  allocation fails in between, the block is unreachable from `info` and
-  leaks. Fixed by mirroring each of these onto `info` immediately after its
-  own successful allocation, instead of waiting for the later bulk copy.
-
-The allocation-failure harness (`tests/src/alloc_shim.h` +
-`tests/src/test_alloc_failure.c`), which fails a chosen allocation ordinal and checks
-for crashes/leaks, exercises all five of its scenarios, including under sanitizers;
-without the patch two of them crash or leak.
-
-This diverges from upstream `stb_image_resize2` (present verbatim in current
-upstream master). The whole change is `vendor/patches/stb_image_resize2.h.patch`; a bump
-of this vendored file applies it to the new upstream file and re-verifies it against
-`test_alloc_failure` under `make debug && make test` — the steps are in
-`vendor/patches/README.md`. A version bump without the patch reopens the crash and the
-leaks, and `scripts/vendor/check_stb_patches.sh` fails on it in CI.
+**Resizer checks.** The unmodified `stb_image_resize2.h` from
+[nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) v2.51
+initializes cleanup pointers under `STBIR__SEPARATE_ALLOCATIONS` and frees the
+placeholder if the first allocation fails. It also replaces the unaligned
+`STBIR_MOVE_2` coefficient moves. Keep UBSan enabled for the whole implementation
+and rerun `test_alloc_failure` under ASan after updates. Check both Box and Mitchell
+results against the golden corpus before updating revisions.
 
 **Known vendor patch — the reason reported for an allocation failure in
 `vendor/stb_image.h`.** `src/loader.c` classifies a failed `stbi_load*()` by
@@ -1079,10 +1015,10 @@ load. Both reads fail the decode with `"outofdata"` instead, which `src/loader.c
 reports as `PH_ERR_CORRUPT_DATA`; `test_loader` loads every cut of a TGA and an HDR
 fixture that ends inside the pixel data.
 
-Each change carries the same `/* libphash local patch (not upstream): ... */`
-marker as the resize patch above (search the file for it), and the whole change is
+Each change carries the `/* libphash local patch (not upstream): ... */`
+marker. The full patch is
 `vendor/patches/stb_image.h.patch`. Without the allocation-failure part, 5 of `test_alloc_failure`'s 83
-failure points misreport. As with the resize patch, a bump of this vendored file applies
+failure points misreport. A bump of this vendored file applies
 it to the new upstream file, re-verifies it against `test_alloc_failure`, and records the
 commit and the new pair of hashes in `THIRD-PARTY-NOTICES.md` (`vendor/patches/README.md`). `src/loader.c` classifies a
 decode failure by comparing against error strings that live inside `stb_image.h`, so a

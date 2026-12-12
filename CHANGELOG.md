@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hash changes
 
+- **dHash and mHash revision 1 → 2. Recompute stored hashes for both algorithms.**
+  stb_image_resize2 v2.51 computes Mitchell coefficients more precisely and can
+  change the order of the two resize passes. This can change bits on nonuniform
+  images. On the 192 synthetic inputs, 19 dHash and 3 mHash values changed (#69).
 - **Radial revision 1 → 2. Recompute stored Radial digests.** The grayscale image is
   reduced by exact area average to a short side of 256 pixels when larger. The
   default blur has σ = 1 on this grid. Lines reach both edges of the frame, with

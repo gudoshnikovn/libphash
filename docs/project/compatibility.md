@@ -73,6 +73,16 @@ cover them. They have a version of their own: every algorithm has a **revision**
 the values it computes raises it. The revisions are independent: a change to dHash does
 not make pHash hashes stale.
 
+A revision describes the computation on identical pixels with identical settings.
+The same revision applies across builds. For example, changing the shared Mitchell
+resizer can change dHash and mHash even for `ph_load_from_pixels()`.
+
+A decoder update can instead change the pixels obtained from a file. JPEG decoders
+can round differently even within one library release. For byte-for-byte reproducibility,
+record the decoder and its version for each format alongside the loading settings.
+When only decoding changes, recheck files that went through the affected decoder.
+Even a build with native JPEG and PNG support uses stb_image for formats such as BMP.
+
 - A patch release never changes a revision.
 - A minor or major release that changes an algorithm's values raises its revision and
   lists the change in the changelog under "Hash changes", with the algorithm and the old

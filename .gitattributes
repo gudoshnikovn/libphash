@@ -4,6 +4,8 @@
 
 # Byte-exact inputs. Auto-detection would usually get these right, but a small crafted
 # fuzz input can look like text, and a converted line ending would silently change it.
+# Preserve upstream CRLF for the pinned SHA-256.
+vendor/stb_image_resize2.h -text whitespace=-trailing-space
 *.jpg  binary
 *.jpeg binary
 *.png  binary
