@@ -138,6 +138,115 @@ static void sums_neon(const uint8_t *data, size_t count, int channels, raw_sums_
         sums[c].s3 = vgetq_lane_u64(cubes[c], 0) + vgetq_lane_u64(cubes[c], 1);
     }
 }
+#elif defined(__SSE2__) || defined(_M_X64)
+#    include <emmintrin.h>
+
+/* An unaligned load; memcpy() rather than a pointer cast, which would claim an alignment
+ * the pixel buffer does not have. Compilers emit one movdqu for it. */
+static inline __m128i load16(const uint8_t *p) {
+    __m128i v;
+    memcpy(&v, p, sizeof(v));
+    return v;
+}
+
+/* 16 RGB pixels, one vector per channel. Each round interleaves the low half of one
+ * vector with the high half of the next; four rounds of this 48-byte shuffle leave the
+ * bytes sorted by channel, in pixel order. */
+static inline void deinterleave3(const uint8_t *p, __m128i out[3]) {
+    __m128i a = load16(p);
+    __m128i b = load16(p + 16);
+    __m128i c = load16(p + 32);
+    for (int round = 0; round < 4; round++) {
+        __m128i x = _mm_unpacklo_epi8(a, _mm_unpackhi_epi64(b, b));
+        __m128i y = _mm_unpacklo_epi8(_mm_unpackhi_epi64(a, a), c);
+        __m128i z = _mm_unpacklo_epi8(b, _mm_unpackhi_epi64(c, c));
+        a = x;
+        b = y;
+        c = z;
+    }
+    out[0] = a;
+    out[1] = b;
+    out[2] = c;
+}
+
+/* 16 RGBA pixels: channel c is byte c of every 32-bit lane, masked and packed down. */
+static inline void deinterleave4(const uint8_t *p, __m128i out[3]) {
+    const __m128i low_byte = _mm_set1_epi32(0xFF);
+    __m128i v[4];
+    for (int k = 0; k < 4; k++) {
+        v[k] = load16(p + 16 * k);
+    }
+    for (int c = 0; c < PH_COLOR_CHANNELS; c++) {
+        __m128i b[4];
+        for (int k = 0; k < 4; k++) {
+            b[k] = _mm_and_si128(_mm_srli_epi32(v[k], 8 * c), low_byte);
+        }
+        out[c] = _mm_packus_epi16(_mm_packs_epi32(b[0], b[1]), _mm_packs_epi32(b[2], b[3]));
+    }
+}
+
+/* Each pair of cubes is at most 2*1020^3. Split the square at bit 16
+ * and correct the high half for madd's signed low half. The two products
+ * are recombined modulo 2^32 before widening the exact result. */
+static inline __m128i cube_pairs(__m128i v) {
+    const __m128i lo = _mm_mullo_epi16(v, v);
+    const __m128i hi = _mm_sub_epi16(_mm_mulhi_epu16(v, v), _mm_srai_epi16(lo, 15));
+    return _mm_add_epi32(_mm_madd_epi16(v, lo), _mm_slli_epi32(_mm_madd_epi16(v, hi), 16));
+}
+
+static inline __m128i widen_sum(__m128i v) {
+    const __m128i mask = _mm_set_epi32(0, -1, 0, -1);
+    return _mm_add_epi64(_mm_and_si128(v, mask), _mm_srli_epi64(v, 32));
+}
+
+static uint64_t sum_lanes(__m128i v) {
+    uint64_t lane[2];
+    memcpy(lane, &v, sizeof(v));
+    return lane[0] + lane[1];
+}
+
+static void sums_sse2(const uint8_t *p, size_t count, int channels, raw_sums_t sums[]) {
+    __m128i linear[3] = {0}, squares[3] = {0}, cubes[3] = {0};
+    const __m128i zero = _mm_setzero_si128();
+    for (size_t i = 0; i < count; i += 16) {
+        __m128i px[3];
+        if (channels == 3) {
+            deinterleave3(p, px);
+        } else {
+            deinterleave4(p, px);
+        }
+        p += 16 * channels;
+        __m128i axis[2][3];
+        for (int half = 0; half < 2; half++) {
+            const __m128i r =
+                half ? _mm_unpackhi_epi8(px[0], zero) : _mm_unpacklo_epi8(px[0], zero);
+            const __m128i g =
+                half ? _mm_unpackhi_epi8(px[1], zero) : _mm_unpacklo_epi8(px[1], zero);
+            const __m128i b =
+                half ? _mm_unpackhi_epi8(px[2], zero) : _mm_unpacklo_epi8(px[2], zero);
+            const __m128i rg = _mm_add_epi16(r, g);
+            axis[half][0] = _mm_add_epi16(_mm_sub_epi16(r, g), _mm_set1_epi16(255));
+            axis[half][1] =
+                _mm_add_epi16(_mm_sub_epi16(rg, _mm_add_epi16(b, b)), _mm_set1_epi16(510));
+            axis[half][2] = _mm_add_epi16(rg, b);
+        }
+        for (int c = 0; c < 3; c++) {
+            const __m128i a = axis[0][c], b = axis[1][c];
+            const __m128i sum = _mm_madd_epi16(_mm_add_epi16(a, b), _mm_set1_epi16(1));
+            const __m128i sq = _mm_add_epi32(_mm_madd_epi16(a, a), _mm_madd_epi16(b, b));
+            /* Four cubes still fit an unsigned lane: 4*1020^3 < 2^32. */
+            const __m128i cube = _mm_add_epi32(cube_pairs(a), cube_pairs(b));
+            linear[c] = _mm_add_epi64(linear[c], widen_sum(sum));
+            squares[c] = _mm_add_epi64(squares[c], widen_sum(sq));
+            cubes[c] = _mm_add_epi64(cubes[c], widen_sum(cube));
+        }
+    }
+    for (int c = 0; c < 3; c++) {
+        sums[c].s1 = sum_lanes(linear[c]);
+        sums[c].s2 = sum_lanes(squares[c]);
+        sums[c].s3 = sum_lanes(cubes[c]);
+    }
+}
 #endif
 
 /* Unsigned 128-bit arithmetic modulo 2^128, for the exact central moments below. A struct
@@ -212,6 +321,11 @@ void ph_compute_moments(const uint8_t *data, size_t num_pixels, int channels,
     if (channels == 3 || channels == 4) {
         done = num_pixels - num_pixels % 8;
         sums_neon(data, done, channels, s);
+    }
+#elif defined(__SSE2__) || defined(_M_X64)
+    if (channels == 3 || channels == 4) {
+        done = num_pixels - num_pixels % 16;
+        sums_sse2(data, done, channels, s);
     }
 #endif
     for (size_t i = done; i < num_pixels; i++) {

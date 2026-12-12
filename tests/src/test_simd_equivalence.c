@@ -1,7 +1,7 @@
 /*
  * test_simd_equivalence.c
  *
- * Checks color.c's NEON grayscale paths -- the context's conversion and the decoders'
+ * Checks color.c's SIMD grayscale paths -- the context's conversion and the decoders'
  * fold -- against their scalar fallbacks, and compare.c's word-at-a-time Hamming distance
  * against its byte-at-a-time twin. A mismatch here means two different hashes (or
  * distances) for the same input depending on which architecture ran it -- exactly the
@@ -12,11 +12,9 @@
  * only. This test calls both on the same inputs and compares the outputs exactly: both
  * are integer arithmetic.
  *
- * Without NEON (__ARM_NEON undefined) each grayscale pair is literally the same code path,
- * so that comparison is tautological there -- the test still passes, it just isn't
- * exercising it; the fold is checked against its formula on every target. The Hamming
- * pair differs on every target. There is no floating-point
- * SIMD path in the library to compare: the one place it would matter, pHash's DCT, is a
+ * RGB uses NEON or SSSE3 where available. The decoder fold uses NEON.
+ * Both also run on targets where the scalar implementation is the only one.
+ * The Hamming pair differs on every target. The DCT is a
  * single plain loop on every architecture.
  */
 
@@ -83,6 +81,27 @@ static void run_grayscale_case(const char *label, int w, int h, int channels,
     free(src);
     free(dst_simd);
     free(dst_scalar);
+}
+
+/* The SSSE3 byte multiply takes signed weights. Exercise the boundary
+ * at 127/128, including a scalar tail after two full vector blocks. */
+static void test_grayscale_weight_limits(void) {
+    static const int weights[][3] = {{127, 1, 0}, {0, 127, 1}, {1, 0, 127}, {128, 0, 0},
+                                     {0, 128, 0}, {0, 0, 128}, {1, 1, 1}};
+    uint8_t src[33 * 3], got[33], want[33];
+    ph_context_t *ctx = NULL;
+    ASSERT_OK(ph_create(&ctx));
+    g_rng = ph_test_rng(0xABBAu);
+    fill_random(src, sizeof(src));
+    memset(src, 255, 3);
+    for (size_t i = 0; i < sizeof(weights) / sizeof(weights[0]); i++) {
+        ASSERT_OK(ph_context_set_gray_weights(ctx, weights[i][0], weights[i][1], weights[i][2]));
+        ph_to_grayscale(ctx, src, 33, 1, 3, got);
+        ph_to_grayscale_scalar(ctx, src, 33, 1, 3, want);
+        ASSERT(memcmp(got, want, sizeof(got)) == 0);
+    }
+    ph_free(ctx);
+    PASS("test_grayscale_weight_limits");
 }
 
 static void test_grayscale_equivalence(void) {
@@ -229,6 +248,7 @@ static void test_hamming_distance_equivalence(void) {
 
 int main(void) {
     test_grayscale_equivalence();
+    test_grayscale_weight_limits();
     test_fold_equivalence();
     test_hamming_distance_equivalence();
 

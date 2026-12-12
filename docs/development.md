@@ -577,7 +577,7 @@ mock decoder when `PHASH_ENABLE_MOCK_BACKEND` is on, then stb_image.
 
 | File | Holds |
 |---|---|
-| `color.c` | transparency (`ph_resolve_alpha()`), grayscale conversion (NEON on Arm) and its cache (`ph_get_gray()`), gamma |
+| `color.c` | transparency (`ph_resolve_alpha()`), grayscale conversion (NEON on Arm and SSSE3 for RGB on x86) and its cache (`ph_get_gray()`), gamma |
 | `orient.c` | the EXIF orientation reader for JPEG, PNG and WebP, and the eight-case pixel transform |
 | `resize.c` | the exact area average over the cached 32×32 grid of area sums (`ph_area_downscale()`), and the box and Mitchell filters |
 | `stb_resize_impl.c` | the translation unit that compiles `vendor/stb_image_resize2.h`, behind the box and Mitchell filters |
@@ -971,11 +971,13 @@ make test -j8     # ...so always run the suite afterwards
 CI runs the same pair through CMake in the `sanitizers` job, with
 `-fno-sanitize-recover=all` so the first report aborts the test.
 
-**Resizer checks.** The unmodified `stb_image_resize2.h` from
+**Resizer checks.** The upstream `stb_image_resize2.h` from
 [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) v2.51
 initializes cleanup pointers under `STBIR__SEPARATE_ALLOCATIONS` and frees the
 placeholder if the first allocation fails. It also replaces the unaligned
-`STBIR_MOVE_2` coefficient moves. Keep UBSan enabled for the whole implementation
+`STBIR_MOVE_2` coefficient moves. Our patch removes a shared write used only by
+upstream tests and copies four packed bytes to unaligned output rows with memcpy.
+Keep UBSan enabled for the whole implementation
 and rerun `test_alloc_failure` under ASan after updates. Check both Box and Mitchell
 results against the golden corpus before updating revisions.
 

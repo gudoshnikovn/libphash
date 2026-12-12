@@ -11,6 +11,15 @@
 
 #if defined(__ARM_NEON)
 #    include <arm_neon.h>
+#elif defined(__SSSE3__)
+#    include <tmmintrin.h>
+
+/* Four RGB pixels in the low twelve bytes become four RGBA groups with
+ * zero alpha. maddubs then computes (r*wr + g*wg, b*wb) per pixel. */
+static inline __m128i gray_pairs(__m128i pixels, __m128i weights) {
+    const __m128i expand = _mm_setr_epi8(0, 1, 2, -1, 3, 4, 5, -1, 6, 7, 8, -1, 9, 10, 11, -1);
+    return _mm_maddubs_epi16(_mm_shuffle_epi8(pixels, expand), weights);
+}
 #endif
 
 uint8_t *ph_get_gray(ph_context_t *ctx) {
@@ -180,6 +189,27 @@ void ph_to_grayscale(const ph_context_t *ctx, const uint8_t *src, int w, int h, 
             vst1_u8(d, res);
             s += 4 * 8;
             d += 8;
+        }
+    }
+#elif defined(__SSSE3__)
+    /* The signed byte weights sum to 128, so each sum fits int16_t.
+     * An individual weight of 128 needs the scalar path. */
+    if (channels == 3 && r_w < 128 && g_w < 128 && b_w < 128) {
+        const __m128i weights = _mm_set1_epi32(r_w | (g_w << 8) | (b_w << 16));
+        for (; i + 16 <= num_pixels; i += 16) {
+            __m128i a, b, c;
+            memcpy(&a, s, 16);
+            memcpy(&b, s + 16, 16);
+            memcpy(&c, s + 32, 16);
+            const __m128i lo = _mm_hadd_epi16(gray_pairs(a, weights),
+                                              gray_pairs(_mm_alignr_epi8(b, a, 12), weights));
+            const __m128i hi = _mm_hadd_epi16(gray_pairs(_mm_alignr_epi8(c, b, 8), weights),
+                                              gray_pairs(_mm_srli_si128(c, 4), weights));
+            const __m128i gray = _mm_packus_epi16(_mm_srli_epi16(lo, PH_GRAY_WEIGHT_SHIFT),
+                                                  _mm_srli_epi16(hi, PH_GRAY_WEIGHT_SHIFT));
+            memcpy(d, &gray, 16);
+            s += 48;
+            d += 16;
         }
     }
 #endif
