@@ -21,8 +21,7 @@ organized around its center, not where its light and dark parts lie.
 
 ## The steps
 
-The steps below are those of the default settings: 180 lines of 128 points each, a blur
-of σ 3.5 and a gamma of 1;
+The defaults are 180 lines, a blur of σ = 1 and a gamma of 1.
 [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) and
 [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma) set others,
 [below](#parameters). Every picture on this page is computed by the library from the same
@@ -40,22 +39,23 @@ $$
 the same integer approximation of the ITU-R BT.601 weights as for every grayscale hash.
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) changes them; [image preparation](preparation.md#grayscale) has why these weights.
 
-**2. Blur.** The grayscale image is blurred at full resolution by a Gaussian of standard
-deviation σ = 3.5 pixels, applied along the rows and then the columns, with a kernel
-reaching $\lceil 3\sigma \rceil = 11$ pixels each side; edge pixels are repeated past the
-border, and the result is rounded to whole gray levels. The blur takes out the pixel-level
-detail that a resampled or recompressed copy would not keep.
+**2. Reduce and blur.** When the shorter side exceeds 256 pixels, each output
+pixel is the exact area-weighted mean of its source rectangle, rounded to the
+nearest gray level. The shorter side becomes 256 and the longer side is scaled
+by the same ratio and rounded to the nearest pixel. Smaller images keep their
+size. A Gaussian blur with σ = 1 then runs along rows and columns, reaching
+three pixels on either side. Edge pixels repeat beyond the frame.
 
 **3. Gamma.** Each value $v$ becomes $\left(v / v_{\max}\right)^{\gamma} \cdot v_{\max}$,
 where $v_{\max}$ is the brightest value of the blurred image, truncated to a whole level.
 At the default $\gamma = 1$ this is the identity, and the library skips it.
 
 **4. Lines through the center.** For each angle $\theta_i = i \cdot 180° / 180$,
-$i = 0 \dots 179$, a line runs through the center $(w/2,\, h/2)$ of the image, and 128
-points are read on it, spaced $r / 64$ apart from $-r$ to $r - r/64$, where
-$r = \min(w, h) / 2$. A point between pixels takes the bilinear blend of its four
-neighbors; a point outside the image is skipped. The lines all stay inside the disc of
-radius $r$, so the corners of a square image, and the ends of a long one, are never read.
+$i = 0 \dots 179$, the line crosses the center $((w-1)/2,(h-1)/2)$ of the
+working grid. It runs from one edge to the opposite edge, including both
+endpoints. Each line has $\min(4096,\max(w,h))$ evenly spaced samples by
+default. Between pixel centers the value is bilinearly interpolated.
+A horizontal line across a banner therefore includes both ends of the banner.
 
 ![The blurred photograph with every tenth line, two of them highlighted, and the gray levels along those two lines](../assets/generated/radial/projections.light.svg#only-light)
 ![The blurred photograph with every tenth line, two of them highlighted, and the gray levels along those two lines](../assets/generated/radial/projections.dark.svg#only-dark)
@@ -129,14 +129,12 @@ zero bytes, and [`ph_radial_similarity()`](../api/compare.md#ph_radial_similarit
 refuses to compare it with anything, with
 [`PH_ERR_NO_STRUCTURE`](../api/errors.md#PH_ERR_NO_STRUCTURE).
 
-![Two synthetic images of concentric rings and the example photograph, each with its profile divided by its mean, against a band of 1 % around the mean](../assets/generated/radial/structure.light.svg#only-light)
-![Two synthetic images of concentric rings and the example photograph, each with its profile divided by its mean, against a band of 1 % around the mean](../assets/generated/radial/structure.dark.svg#only-dark)
+![Two synthetic images and the example photograph, each with its profile divided by its mean, against a band of 1 % around the mean](../assets/generated/radial/structure.light.svg#only-light)
+![Two synthetic images and the example photograph, each with its profile divided by its mean, against a band of 1 % around the mean](../assets/generated/radial/structure.dark.svg#only-dark)
 
-Concentric rings are the typical case: every line through their center crosses the same
-rings, and the variance is the same at every angle. A blank image is the other: it has no
-variance at all. The bound is relative, so a faint pattern of a gray level or two still
-gets a digest of its own, and so does an image with a little angular structure, like the
-disc beside the rings, off the center.
+A blank image has zero variance. A centered disc can have angular structure
+because a diagonal crosses more background than a horizontal line through
+the same square frame. The relative bound also preserves faint stripes.
 
 --8<-- "docs/assets/generated/radial/structure.md"
 
@@ -178,9 +176,9 @@ changes what lies near the center moves it.
   the light parts to white, or a strong gamma bends dark and light differently, the score
   approaches 0.9.
 - **Recompression, noise and blur** change single pixels, which the blur of step 2 and
-  the 128 points of each line average away.
-- **Downscaling and cropping** change the scale of the disc the lines read, a little:
-  the same lines cross the same structures, nearer to or further from the ends.
+  the samples of each line average away.
+- **Downscaling and cropping** change which parts of the image the lines cross.
+  Area reduction brings large copies back to a common scale. Cropping moves the endpoints.
 - **Rotation** turns every line onto another angle, and the score falls by a few
   hundredths per degree, below 0.9 within a few degrees. The section
   [Turning the image](#turning-the-image) explains why.
@@ -244,12 +242,10 @@ middle half of its images.
 ![Peak correlation with the original under fifteen transforms, median and middle half over each corpus](../assets/generated/radial/robustness-corpus.light.svg#only-light)
 ![Peak correlation with the original under fifteen transforms, median and middle half over each corpus](../assets/generated/radial/robustness-corpus.dark.svg#only-dark)
 
-The corpora repeat the single photograph: rotation is the one edit that takes the median
-below 0.9 at a moderate strength, at a few degrees, and the strongest downscale and crop
-come next. On the synthetic images the strongest downscale goes much further, and strong
-noise and blur move a quarter of them: their narrow stripes and small checks are the
-structure those edits erase. Two of them, the concentric rings, have no angular structure
-and take no part ([the table](#copies-and-different-images) counts them).
+The short side of the synthetic images is 160 pixels. Halving them leaves
+only 80 pixels across, so the blur covers twice as much of the picture.
+Narrow stripes and checks can disappear. Both sets of rings now have
+measurable angular structure because the lines extend into the corners.
 
 ### Copies and different images
 
@@ -269,10 +265,10 @@ accepts 95 % of the copies, and its label says how many different pairs it would
 as well. *d′* sums up the gap in one number, the distance between the two means in units
 of their spread.
 
-On the photographs the copies that set the threshold are mostly the rotated ones: a turn
-of 2 degrees is the moderate edit that moves the digest furthest. Different synthetic
-images often score high against each other: their simple patterns give a few profiles of
-the same broad shape, and the threshold lets a large share of their pairs through.
+In the [quality record](../benchmarks/quality.md), at a false-accept rate of
+0.1%, Radial finds all 200 half-size copies and 199 of 200 cropped copies.
+A border changes the ends of every line. Only 110 of 200 bordered copies
+and 69 of 200 screenshots pass at that cutoff.
 
 ??? info "The numbers behind the charts"
 
@@ -338,8 +334,8 @@ copies, in each corpus's color: an edited image above it would be taken for a co
 ![Peak correlation with the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/radial/edits.light.svg#only-light)
 ![Peak correlation with the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/radial/edits.dark.svg#only-dark)
 
-- **A patch** at the center is crossed by every one of the 180 lines, and the points of
-  each line lie closest together there. Radial notices it more than any part of the
+- **A patch** at the center is crossed by every one of the 180 lines, so it affects the whole
+  variance profile. Radial notices it more than any part of the
   frame of the same size: on the photographs a patch over a few percent of the frame
   already takes most edited images past the threshold.
 - **Turning the hue** hardly moves the digest: the variances change little when the
@@ -366,33 +362,30 @@ copies, in each corpus's color: an edited image above it would be taken for a co
 
 ### Turning the image
 
-The source credits the radial variance with robustness to rotation, and the profile has
-it. Turning the image turns every line with it: the line that was at $\theta$ is now at
-$\theta + \alpha$, so the profile of the turned image is the original profile moved
-along by $\alpha$, wrapping around at 180°.
+A half turn exchanges the endpoints of every line. The variance of those
+samples stays the same. A quarter turn of a square moves the profile by 90
+places. At other angles the profile only approximately shifts. Cropping and
+the fill in newly exposed corners change what the ends of the lines see.
 
 ![The variance profile of the example photograph and of the photograph turned 15 degrees, and the second moved back into place](../assets/generated/radial/rotation-profile.light.svg#only-light)
 ![The variance profile of the example photograph and of the photograph turned 15 degrees, and the second moved back into place](../assets/generated/radial/rotation-profile.dark.svg#only-dark)
 
-The digest does not keep it. A shift of the profile is not a shift of its DCT
+A shift of the profile is not a shift of its DCT
 coefficients: moving a wave along changes how much of it each coefficient's cosine
 catches, coefficient by coefficient. `ph_radial_similarity()` tries every cyclic shift of
 the 40 bytes, as the source does, but shifting coefficient $k$ into the place of
 coefficient $k + 1$ does not undo a turn. What remains is the tolerance of the
 coefficients to a small change in the profile:
 
-![Peak correlation of the rotated photograph with the original, for every whole degree from 0 to 180: computed on the digests, it falls below 0.9 within a few degrees and rises back at 180; computed on the profiles, it stays near 1](../assets/generated/radial/rotation.light.svg#only-light)
-![Peak correlation of the rotated photograph with the original, for every whole degree from 0 to 180: computed on the digests, it falls below 0.9 within a few degrees and rises back at 180; computed on the profiles, it stays near 1](../assets/generated/radial/rotation.dark.svg#only-dark)
+![Peak correlation of the rotated photograph with the original, for every whole degree from 0 to 180: computed on the digests, it falls below 0.9 within a few degrees and rises back at 180; the second curve compares the profiles](../assets/generated/radial/rotation.light.svg#only-light)
+![Peak correlation of the rotated photograph with the original, for every whole degree from 0 to 180: computed on the digests, it falls below 0.9 within a few degrees and rises back at 180; the second curve compares the profiles](../assets/generated/radial/rotation.dark.svg#only-dark)
 
 --8<-- "docs/assets/generated/radial/rotation-numbers.md"
 
-- **A few degrees** match. That is the turn a scan or a straightened photograph comes
-  with, and the threshold holds for it.
-- **A half turn** matches exactly: each line maps onto itself, and the profile does not
-  move at all.
-- **Anything between** scores as an unrelated image would. Recognizing a picture turned
-  by an arbitrary angle would take a comparison of the profiles, which the digest does
-  not store.
+On the [quality corpus](../benchmarks/quality.md), 85% of copies rotated by
+2° pass at a false-accept rate of 0.1%. The cutoff for that result is about
+0.925. The plots here use the reference threshold of 0.9. A larger turn can
+move the coefficients enough to miss even when the profiles line up.
 
 A mirror image is the same story: the line at $\theta$ becomes the line at
 $180° - \theta$, so the profile runs backwards, and a profile read backwards has the same
@@ -436,15 +429,10 @@ How the nine algorithms compare is on
 
 ## Cost
 
-Radial reads every pixel twice before it reads a line: the grayscale conversion, which
-is cached and shared with the other grayscale hashes, and the blur, which is its own. The
-blur is most of the time at every image size. Its kernel has
-$2\lceil 3\sigma \rceil + 1$ taps, 23 at the default, along each axis, so its cost grows
-with the image's pixel count and with σ, and on a large photograph Radial costs about as
-much as decoding the JPEG. The lines are $180 \times 128$ bilinear reads whatever the
-image's size, a fraction of a millisecond, and the transform is 40 sums over 180
-numbers. The table under [projections and samples](#projections-and-samples) and the
-cases `radial_sigma_*` below separate the two parts.
+Grayscale conversion and area averaging read the source pixels. Blur runs on
+the working grid with seven taps per axis at σ = 1. A 5472×3648 photograph
+therefore needs a 384×256 blur and 180 × 384 bilinear samples. The transform
+takes 40 sums of 180 terms. Very wide panoramas still cost more to blur.
 
 ??? info "How this was measured"
 
@@ -474,8 +462,8 @@ the gamma, which no other hash reads.
 | Setting | Values | Default | Meaning |
 |---|---|---|---|
 | `projections` | 40 … 4096 | 180 | the number of lines, spread over 180° |
-| `samples` | 2 … 4096 | 128 | the points read on each line |
-| `sigma` | above 0, up to 64/3 | 3.5 | the blur of step 2 |
+| `samples` | 2 … 4096 | longer working side, capped at 4096 | the points read on each line |
+| `sigma` | above 0, up to 64/3 | 1 | the blur of step 2 |
 | `gamma` | above 0.001, up to 1000 | 1 | the gamma of step 3 |
 
 Digests are comparable only when computed with the same settings. All of them give the
@@ -493,10 +481,12 @@ with the copies of [the chart above](#copies-and-different-images).
 
 ### sigma
 
-The blur sets the finest structure the lines see:
+Sigma is measured after area averaging. A 512×512 image and a 2048×2048
+copy both reach the blur at 256×256. A wider kernel smooths away more of the
+fine structure that distinguishes nearby lines.
 
-![The example photograph blurred at sigma 1, 3.5 and 8, and the three standardized profiles](../assets/generated/radial/sigma.light.svg#only-light)
-![The example photograph blurred at sigma 1, 3.5 and 8, and the three standardized profiles](../assets/generated/radial/sigma.dark.svg#only-dark)
+![The example photograph blurred at sigma 3.5, 1 and 8, and the three standardized profiles](../assets/generated/radial/sigma.light.svg#only-light)
+![The example photograph blurred at sigma 3.5, 1 and 8, and the three standardized profiles](../assets/generated/radial/sigma.dark.svg#only-dark)
 
 The profile keeps its broad shape at every σ: the lines cross the same large structures,
 and step 6 takes out the overall drop in variance a wider blur brings. Its details move,
@@ -504,10 +494,11 @@ and with them the digest. Over the corpora:
 
 --8<-- "docs/assets/generated/radial/sigma-corpus.md"
 
-On the photographs the three blurs separate copies from different images about equally.
-On the synthetic images a lighter blur separates better: their narrow stripes and small
-checks are structure the default blur erases. A wider blur costs more, in proportion to
-its kernel, and separates no better on either corpus.
+Of these three settings, σ = 1 separates copies from different images best
+on both corpora. The difference is easiest to see on synthetic images. At
+95% recall, widening the blur from 1 to 3.5 raises the share of different
+pairs that pass from 34% to 49%. Narrow stripes and checks lose contrast
+when the blur extends across several of them.
 
 ### projections and samples
 
@@ -517,11 +508,8 @@ digest settles quickly; the time grows with the product of the two:
 ![Time against the number of lines and points, on a 400×400 and a 20 Mpx image, and how close the example's digest comes to that of the finest grid](../assets/generated/radial/grid.light.svg#only-light)
 ![Time against the number of lines and points, on a 400×400 and a 20 Mpx image, and how close the example's digest comes to that of the finest grid](../assets/generated/radial/grid.dark.svg#only-dark)
 
-The dashed line is the default. Below it the digest is a coarser estimate of the same
-profile; above it the digest hardly changes, and past a few hundred lines the time grows
-with the grid, on a small image first. Over the corpora, the default separates the
-photographs as well as any finer grid, and a finer grid lets a little fewer of the
-different synthetic pairs through:
+The dashed line marks the automatic sample count. Calling the parameter setter
+selects a fixed point count. The other settings in the table use that mode.
 
 --8<-- "docs/assets/generated/radial/grid-table.md"
 
@@ -574,9 +562,9 @@ Five context settings change the pixels Radial reads, besides its own parameters
 | [`ph_context_set_load_grayscale()`](../api/loading.md#ph_context_set_load_grayscale) | a JPEG decoder converts to grayscale itself ([measured](preparation.md#the-decoders-grayscale)), which can move a value by one level |
 | [`ph_context_set_auto_orient()`](../api/loading.md#ph_context_set_auto_orient) | on by default: the digest describes the image as displayed, after its EXIF rotation; a photograph stored on its side and read without it scores as an unrelated image |
 | [`ph_context_set_alpha_mode()`](../api/loading.md#ph_context_set_alpha_mode) | how transparent pixels are composited before grayscale ([which background](preparation.md#which-background)) |
-| [`ph_context_set_decode_scale()`](../api/loading.md#ph_context_set_decode_scale) | a JPEG read by libjpeg-turbo is decoded at ½, ¼ or ⅛ of its size ([measured](preparation.md#decoding-at-a-reduced-scale)); the blur is fixed in pixels, so a smaller decode changes what the lines sample; Radial moves the most of the nine hashes, and at an eighth of a 1280-pixel photograph most digests fall outside the threshold for copies |
+| [`ph_context_set_decode_scale()`](../api/loading.md#ph_context_set_decode_scale) | a JPEG read by libjpeg-turbo is decoded at ½, ¼ or ⅛ of its size ([measured](preparation.md#decoding-at-a-reduced-scale)); the working grid can change when the shorter decoded side falls below 256 pixels |
 
-A level here and there is averaged away by the blur and the 128 points of a line.
+A level here and there is averaged away by the blur and the samples of a line.
 
 --8<-- "docs/assets/generated/radial/load-grayscale.md"
 
@@ -604,18 +592,10 @@ Lefèbvre and Benoît Macq (ICIP 2005), which improved the authors' earlier RASH
 is paywalled; its steps are known from Christoph Zauner's thesis (2010), which restates
 the method as pHash implements it: the variance along 180 lines, a DCT of that profile,
 the first 40 coefficients, and comparison by the peak of the cross-correlation with a
-threshold of 0.9. pHash is the reference implementation, and the library follows it for
-what the paper leaves open: the blur's σ of 3.5 and the gamma of 1 (the thesis reports
-the authors suggesting 1 for both), the standardization before the transform, and the
-quantization by the coefficients' own range.
-
-The library differs in three places, each recorded in
-[provenance § 7](../algorithm-provenance.md#7-radial--radial-variance-hash). Each line is
-read at a fixed number of points with bilinear interpolation, where the source sums the
-pixels of a one-pixel strip, whose length depends on the angle and the image's size. The
-lines stop at the inscribed disc, so they stay inside the image at every angle. And the
-peak correlation is symmetric in its two digests, where pHash divides by the first
-digest's variance alone. The bound on angular structure is the library's own: the source
-does not discuss images without it.
+threshold of 0.9. pHash supplies the standardization, gamma convention and quantization.
+The library uses the whole line as pHash does, with bilinear samples in place
+of a one-pixel strip. It also normalizes large images and uses the σ of 1
+reported by Zauner, while pHash defaults to 3.5. The comparison uses symmetric
+Pearson correlation. See [provenance § 7](../algorithm-provenance.md#7-radial--radial-variance-hash).
 
 --8<-- "docs/assets/generated/timing/footnote.md"

@@ -170,7 +170,7 @@ static const time_case_t time_cases[] = {
     {"phash_dct_8", time_phash_dct, 8},
     {"phash_dct_16", time_phash_dct, 16},
     {"phash_dct_24", time_phash_dct, 24},
-    {"radial_sigma_1", time_radial, RADIAL_SIGMA_1},
+    {"radial_sigma_35", time_radial, RADIAL_SIGMA_35},
     {"radial_sigma_8", time_radial, RADIAL_SIGMA_8},
     {"radial_gamma_2", time_radial, RADIAL_GAMMA_2},
     {"radial_grid_40x32", time_radial, RADIAL_GRID_40X32},

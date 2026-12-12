@@ -404,6 +404,29 @@ void test_area_sums_match_brute_force(void) {
         }
         free(img);
     }
+
+    /* A panorama's scaled axis can exceed 32 bits even for a one-row image.
+     * Every constant cell must retain the entire weight in both orientations. */
+    enum {
+        LONG_SIDE = 70001,
+        TARGET = 66001,
+    };
+
+    uint8_t *line = malloc(LONG_SIDE);
+    uint64_t *cells = malloc(TARGET * sizeof(*cells));
+    ASSERT_PTR_NOT_NULL(line);
+    ASSERT_PTR_NOT_NULL(cells);
+    memset(line, 73, LONG_SIDE);
+    for (int vertical = 0; vertical < 2; vertical++) {
+        ASSERT(ph_area_sums(line, vertical ? 1 : LONG_SIDE, vertical ? LONG_SIDE : 1,
+                            vertical ? 1 : TARGET, vertical ? TARGET : 1, cells));
+        for (int i = 0; i < TARGET; i++) {
+            ASSERT(cells[i] == 73 * LONG_SIDE);
+        }
+    }
+    free(cells);
+    free(line);
+
     /* A strip taller than a u32 column sum holds at 255 per pixel: the sums flush inside
      * a band and stay exact. */
     const int sw = 3, sh = 17000000, dw = 2, dh = 3;

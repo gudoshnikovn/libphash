@@ -309,7 +309,7 @@ one method, the exact area average; the others filter.
 | [wHash](whash.md) | a 16×16 area average; in the full mode, a box filter to the largest power of two that fits the shorter side |
 | [BMH](bmh.md) | a 16×16 area average (the `block_size`) |
 | [mHash](mhash.md) | a Gaussian blur of σ = 1 at full size, then 512×512 by the Mitchell filter |
-| [Radial](radial.md) | a Gaussian blur of σ = 3.5 at full size; its lines are sampled from the whole image |
+| [Radial](radial.md) | area average to a short side of at most 256, then a Gaussian blur of σ = 1 and lines through the whole frame |
 
 ColorHash and ColorMoments reduce nothing: they count every pixel of the color image.
 
@@ -358,8 +358,8 @@ is on its page.
 
 ### Blur and gamma
 
-mHash and Radial blur the grayscale image at full size before they reduce or sample it,
-so that what they read are shapes rather than pixels; the [mHash](mhash.md#the-steps) and
+mHash blurs the full grayscale image. Radial first reduces larger images to a
+short side of 256. The illustrations on the [mHash](mhash.md#the-steps) and
 [Radial](radial.md#sigma) pages show what the blur does. Radial alone then applies a gamma,
 [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma), which is 1, no change,
 by default; it lives on the context but no other algorithm reads it.
@@ -400,9 +400,8 @@ full, against the threshold that accepts 95 % of the copies on each algorithm's 
   hash at every scale, down to images a few times their grid.
 - **mHash** blurs by a σ fixed in pixels and then resamples to 512×512, so a smaller
   decode changes what it reads: it moves at every scale, toward its copy threshold.
-- **Radial** samples its lines from the blurred image at full size, with a blur fixed in
-  pixels, and it moves the most: at an eighth of a 1280-pixel photograph, most digests
-  fall outside the threshold for copies.
+- **Radial** reduces large images to a common scale before blur. A shorter
+  decoded side below 256 pixels changes that grid.
 - **ColorHash and ColorMoments** count colors, and a smaller decode keeps their
   proportions: they stay within their thresholds for nearly every image.
 

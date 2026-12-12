@@ -49,9 +49,8 @@ Each answer rests on a chart below:
   are checkerboards, stripes, rings and discs, pHash is among the worst and BMH is the
   best. The synthetic set has 24 images, and its numbers are the coarser of the two.
 
-Time does not enter the choice above: aHash, pHash, wHash and BMH share one pass over the
-image and cost the same, and they are the cheapest four. Radial, the answer to two of the
-questions, is the most expensive on a large image ([cost](#cost)).
+aHash, pHash, wHash and BMH share one area-average pass. Radial builds
+a separate grid that keeps the aspect ratio ([cost](#cost)).
 
 ## What each edit does
 
@@ -76,9 +75,8 @@ page charts, one moderate strength of each of fifteen edits.
   other, with a mean, a median or a neighbor, and these edits keep their order.
 
 A median says where the middle copy lands, not how many copies fall outside a threshold.
-Radial's median for a 2° rotation is as small as aHash's, yet its threshold misses a third
-of the rotated photographs: on this scale, the threshold that accepts 95 % of Radial's
-copies lies closer to 0 than any other algorithm's, and a small move crosses it.
+For example, on the quality corpus at 0.1% false accepts, 170 of the 200
+photographs rotated by 2° pass Radial's threshold.
 [Comparing hashes](comparing.md#what-counts-as-a-copy) counts the copies of each edit that
 a threshold keeps.
 
@@ -203,8 +201,8 @@ pixel. The chart shows the first hash on a freshly loaded image, so that pass is
 with the time to decode the same JPEG marked for scale, as measured on the machine that
 built this site.[^cost]
 
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, ColorHash, mHash and Radial several times above them, Radial the highest on the large image](../assets/generated/choosing/cost.light.svg#only-light)
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, ColorHash, mHash and Radial several times above them, Radial the highest on the large image](../assets/generated/choosing/cost.dark.svg#only-dark)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.light.svg#only-light)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.dark.svg#only-dark)
 
 - **aHash, pHash, wHash and BMH cost the same**, because the work that grows with the
   image is one area-average pass over the grayscale image, which they share and the
@@ -213,10 +211,8 @@ built this site.[^cost]
   about two and a half times the shared pass.
 - **ColorMoments costs a little less than they do**: one pass over the color pixels adding
   up integer powers of each level, with no grayscale image and nothing to resample.
-- **ColorHash, mHash and Radial** read every pixel in color, blur the image or build a
-  profile around its center: from a few times the cheap four on the small image to twenty
-  times on the large one. On the large image Radial and mHash take most of the time that
-  decoding the JPEG does.
+- **Radial** averages the grayscale image onto its own grid before blurring.
+  ColorHash counts colors at full resolution and mHash blurs at full resolution.
 
 Computed together, through [`ph_compute_multi()`](../api/hash64.md#ph_compute_multi) or one
 after another on the same context, aHash, pHash, wHash and BMH share the pass, and the
@@ -245,8 +241,8 @@ decoding and the hash together ([measured](preparation.md#decoding-at-a-reduced-
 
 ## Cost against separation
 
-![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial far right at middle height; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.light.svg#only-light)
-![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial far right at middle height; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.dark.svg#only-dark)
+![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial near the area hashes on cost; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.light.svg#only-light)
+![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial near the area hashes on cost; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.dark.svg#only-dark)
 
 On the photographs, one of the cheapest hashes is also the best separated: pHash is at the
 top left, and nothing to the right of it separates better; ColorMoments, a little cheaper,

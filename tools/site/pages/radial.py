@@ -29,9 +29,9 @@ REFUSED = "an image with no angular structure"
 
 
 # The settings of `site_stages radial-variants`, grouped as the page shows them.
-SIGMAS = [("sigma_1", "σ 1"), ("default", "σ 3.5 (default)"), ("sigma_8", "σ 8")]
+SIGMAS = [("sigma_3.5", "σ 3.5"), ("default", "σ 1 (default)"), ("sigma_8", "σ 8")]
 GAMMAS = [("gamma_0.5", "γ 0.5"), ("default", "γ 1 (default)"), ("gamma_2", "γ 2")]
-GRIDS = [("grid_40x32", 40, 32), ("grid_90x64", 90, 64), ("default", 180, 128),
+GRIDS = [("grid_40x32", 40, 32), ("grid_90x64", 90, 64), ("default", 180, "auto"),
          ("grid_360x256", 360, 256), ("grid_1440x1024", 1440, 1024),
          ("grid_4096x4096", 4096, 4096)]
 
@@ -70,30 +70,34 @@ def _profiles(tool, reference, images):
 
 def figures(tool, image, out_dir):
     st, px = run_stages(tool, ALGO, image, ("original.ppm", "gray.pgm", "blurred.pgm",
-                                            "sigma-1.pgm", "sigma-8.pgm", "gamma-0.5.pgm",
+                                            "sigma-3.5.pgm", "sigma-8.pgm", "gamma-0.5.pgm",
                                             "gamma-2.pgm"))
     d = st["default"]
     out = os.path.join(out_dir, ALGO)
     var = np.array(d["variance"])
     lines = np.array(st["lines"]).reshape(d["projections"], d["samples"])
-    cx, cy, radius = st["center_x"], st["center_y"], st["radius"]
+    cx, cy = st["center_x"], st["center_y"]
+
+    def extent(t):
+        return 1 / max(abs(np.cos(t)) / cx, abs(np.sin(t)) / cy)
+
     hi, lo = int(np.argmax(var)), int(np.argmin(var))
 
     def fan(ax, c, every=10, picked=()):
-        """The blurred image with every `every`-th line and the disc the lines cover."""
+        """The blurred image with every `every`-th line."""
         ax.imshow(px["blurred.pgm"], cmap="gray", vmin=0, vmax=255)
         for i in range(0, d["projections"], every):
             t = np.pi * i / d["projections"]
+            radius = extent(t)
             ax.plot([cx - radius * np.cos(t), cx + radius * np.cos(t)],
                     [cy - radius * np.sin(t), cy + radius * np.sin(t)], color=c["accent"],
                     linewidth=0.8, alpha=0.75)
         for i, color in picked:
             t = np.pi * i / d["projections"]
+            radius = extent(t)
             ax.plot([cx - radius * np.cos(t), cx + radius * np.cos(t)],
                     [cy - radius * np.sin(t), cy + radius * np.sin(t)], color=color,
                     linewidth=2.4)
-        ax.add_patch(plt.Circle((cx, cy), radius, fill=False, color=c["accent"],
-                                linewidth=1, linestyle=(0, (4, 3))))
         ax.set_xlim(-0.5, st["width"] - 0.5)
         ax.set_ylim(st["height"] - 0.5, -0.5)
         hide_axes(ax)
@@ -119,17 +123,19 @@ def figures(tool, image, out_dir):
         fan(ax_im, c, every=10, picked=((hi, c["accent2"]), (lo, c["ink"])))
         for deg in (0, 30, 60, 90, 120, 150):
             t = np.pi * deg / 180
+            radius = extent(t)
             ax_im.annotate(f"{deg}°", (cx + radius * np.cos(t), cy + radius * np.sin(t)),
                            xytext=(4 * np.cos(t), 4 * np.sin(t)), textcoords="offset points",
                            ha="left" if np.cos(t) > 0.3 else "center",
                            va="top" if np.sin(t) > 0.3 else "center", color=c["ink"],
                            fontsize=8.5,
                            bbox={"facecolor": c["surface"], "edgecolor": "none", "pad": 0.5})
-        ax_im.set_title("every 10th of the 180 lines; the dashed disc\nis all the lines read",
+        ax_im.set_title("every tenth line through the frame",
                         color=c["ink"], fontsize=9.5)
         ax = fig.add_axes([0.44, 0.16, 0.55, 0.68])
-        pos = (np.arange(d["samples"]) - d["samples"] / 2) * radius / (d["samples"] / 2)
         for i, color in ((hi, c["accent2"]), (lo, c["ink"])):
+            radius = extent(np.pi * i / d["projections"])
+            pos = np.linspace(-radius, radius, d["samples"])
             v = lines[i]
             ok = v >= 0
             ax.plot(pos[ok], v[ok], color=color, linewidth=1.6,
@@ -256,8 +262,8 @@ def _write_stage_numbers(st, out):
     b = digest_bytes(d["digest"])
     coef = np.array(d["coefficients"])
     write_text(out, "stage-numbers.md",
-               f"On the example photograph, {st['width']}×{st['height']}, the lines run "
-               f"{st['radius']:g} pixels each side of the center; the variance ranges from "
+               f"On the {st['width']}×{st['height']} working grid each line has "
+               f"{d['samples']} points. The variance ranges from "
                f"{min(d['variance']):,.0f} to {max(d['variance']):,.0f} gray levels², the "
                f"largest coefficient is number {int(np.argmax(coef))} and the smallest "
                f"number {int(np.argmin(coef))}, and the zero of coefficient 0 lands at byte "
@@ -277,8 +283,8 @@ def _write_load_grayscale(st, out):
 def _settings_figure(st, px, out):
     """The blurred image and its profile at each sigma, and at each gamma."""
     for group, key, files, labels in (
-            ("sigmas", "sigma", ("sigma-1.pgm", "blurred.pgm", "sigma-8.pgm"),
-             ("σ 1", "σ 3.5, the default", "σ 8")),
+            ("sigmas", "sigma", ("sigma-3.5.pgm", "blurred.pgm", "sigma-8.pgm"),
+             ("σ 3.5", "σ 1, the default", "σ 8")),
             ("gammas", "gamma", ("gamma-0.5.pgm", "blurred.pgm", "gamma-2.pgm"),
              ("γ 0.5", "γ 1, the default", "γ 2"))):
         found = {f"{r[key]:g}": r for r in st[group]}
@@ -317,7 +323,7 @@ def _structure_figure(tool, base, out):
     spread = [r["radial"]["relative_spread"] for r in synth_rows]
     flat = [i for i, r in enumerate(synth_rows) if not r["radial"]["structure"]]
     above = [i for i, r in enumerate(synth_rows) if r["radial"]["structure"]]
-    picks = [flat[0] if flat else int(np.argmin(spread)),
+    picks = [flat[0] if flat else int(np.argmax(spread)),
              min(above, key=lambda i: spread[i])]
     shown = [(f"synthetic image {i}", Image.open(synth[i]).convert("RGB"), synth_rows[i])
              for i in picks] + [("the example photograph", base, rows[0])]
@@ -374,7 +380,7 @@ def _min_photo_spread(tool):
 # --8<-- [start:rotation]
 def _rotate(im, degrees):
     """The rotation of transforms.py: about the center, bicubic, the corners filled with
-    the image's mean color (the lines never read them: they stay inside the disc)."""
+    the image's mean color."""
     fill = tuple(int(v) for v in np.asarray(im).reshape(-1, 3).mean(axis=0))
     return im.rotate(degrees, resample=Image.BICUBIC, fillcolor=fill)
 

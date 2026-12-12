@@ -47,16 +47,8 @@
  * the invariance lives in the variance vector, and the DCT does not survive a shift. The
  * measured profile is in docs/algorithm-provenance.md section 7.
  *
- * Gamma and blur sigma follow pHash's own header defaults (ph_compare_images(),
- * aetilius/pHash): gamma 1.0 (identity) and sigma 3.5, applied through
- * ph_gaussian_blur_sigma(). Why pHash's code rather than Zauner's Diplomarbeit (which
- * reports the authors "suggest 1 for both") is the reference for these two parameters is
- * in docs/algorithm-provenance.md section 7.
- *
- * Deliberate differences: a fixed sample count per projection with bilinear
- * interpolation, rather than summing the pixels of a one-pixel-wide strip whose length
- * varies with angle and resolution; and a radius capped at min(w,h)/2 to keep every
- * projection inside the image.
+ * Revision 2 uses the whole chord through the frame. Blur and gamma operate
+ * on the area-averaged working image, with sigma measured in grid pixels.
  */
 #include "context.h"
 #include "hashes/hashes.h"
@@ -70,14 +62,14 @@
 #include <string.h>
 
 float ph_get_pixel_bilinear(const uint8_t *img, int w, int h, float x, float y) {
-    if (x < 0.0f || x >= (float)(w - 1) || y < 0.0f || y >= (float)(h - 1)) {
+    if (x < 0.0f || x > (float)(w - 1) || y < 0.0f || y > (float)(h - 1)) {
         return -1.0f;
     }
 
     int x1 = (int)x;
     int y1 = (int)y;
-    int x2 = x1 + 1;
-    int y2 = y1 + 1;
+    int x2 = x1 + 1 < w ? x1 + 1 : x1;
+    int y2 = y1 + 1 < h ? y1 + 1 : y1;
 
     float dx = x - (float)x1;
     float dy = y - (float)y1;
@@ -99,16 +91,20 @@ double ph_projection_variance(const uint8_t *img, int w, int h, double cx, doubl
 
     float f_cx = (float)cx;
     float f_cy = (float)cy;
-    float f_max_radius = (float)max_radius;
-    float f_samples_half = (float)samples / 2.0f;
-    float scale = f_max_radius / f_samples_half;
-
+    /* Symmetric endpoints, including both outer pixel centres. Clamp the
+     * half-chord against roundoff at the intersected edge. */
+    float dx = fminf(f_cx, (float)max_radius * fabsf(cos_t));
+    float dy = fminf(f_cy, (float)max_radius * fabsf(sin_t));
+    if (cos_t < 0) {
+        dx = -dx;
+    }
+    if (sin_t < 0) {
+        dy = -dy;
+    }
     for (int r = 0; r < samples; r++) {
-        float f_r = (float)r - f_samples_half;
-        float dist = f_r * scale;
-        float px = f_cx + dist * cos_t;
-        float py = f_cy + dist * sin_t;
-
+        float t = (float)(2 * r - samples + 1) / (float)(samples - 1);
+        float px = f_cx + t * dx;
+        float py = f_cy + t * dy;
         float val = ph_get_pixel_bilinear(img, w, h, px, py);
         if (val >= 0.0f) {
             /* Squared in double: a float square of a value near 255 carries a rounding
@@ -157,6 +153,67 @@ ph_error_t ph_dct1d_partial(const double *in, int n, int coeffs, double *out) {
     return PH_SUCCESS;
 }
 
+/* Round the long side to the nearest pixel. The product fits in int
+ * because PH_MAX_IMAGE_DIMENSION is one million. */
+void ph_radial_size(int *w, int *h) {
+    int *shorter = *w < *h ? w : h;
+    int *longer = *w < *h ? h : w;
+    if (*shorter > PH_RADIAL_SHORT_SIDE) {
+        *longer = (*longer * PH_RADIAL_SHORT_SIDE + *shorter / 2) / *shorter;
+        *shorter = PH_RADIAL_SHORT_SIDE;
+    }
+}
+
+/* Match the longer side, subject to the same work bound as explicit grids. */
+int ph_radial_samples(int w, int h) {
+    int n = w > h ? w : h;
+    if (n < PH_RADIAL_MIN_SAMPLES) {
+        return PH_RADIAL_MIN_SAMPLES;
+    }
+    return n > PH_RADIAL_MAX_SAMPLES ? PH_RADIAL_MAX_SAMPLES : n;
+}
+
+/* Distance from the centre to the first edge hit by this ray. */
+double ph_radial_radius(int w, int h, float c, float sn) {
+    if (w < 2 || h < 2) {
+        return 0;
+    }
+    double x = (w - 1) * 0.5, y = (h - 1) * 0.5;
+    return x * fabs((double)sn) < y * fabs((double)c) ? x / fabs((double)c) : y / fabs((double)sn);
+}
+
+uint8_t *ph_radial_prepare(ph_context_t *ctx, int w, int h) {
+    size_t n = ph_size(w) * ph_size(h);
+    if (n > SIZE_MAX / sizeof(float)) {
+        return NULL;
+    }
+    uint8_t *scaled = NULL;
+    uint8_t *gray = ph_get_gray(ctx);
+    if (!gray) {
+        return NULL;
+    }
+    if (w != ctx->image.width || h != ctx->image.height) {
+        scaled = malloc(n);
+        if (!scaled || !ph_area_downscale(ctx, w, h, scaled)) {
+            free(scaled);
+            return NULL;
+        }
+        gray = scaled;
+    }
+    uint8_t *blurred = malloc(n);
+    float *scratch = malloc(n * sizeof(float));
+    if (blurred && scratch) {
+        ph_gaussian_blur_sigma(gray, w, h, ctx->config.radial_sigma, scratch, blurred);
+        ph_apply_gamma(ctx, blurred, w, h);
+    } else {
+        free(blurred);
+        blurred = NULL;
+    }
+    free(scratch);
+    free(scaled);
+    return blurred;
+}
+
 PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_digest) {
     if (!ctx || !out_digest) {
         return PH_ERR_INVALID_ARGUMENT;
@@ -170,7 +227,8 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     /* Fewer angles than coefficients is not a coarser hash, it is no hash: a DCT of an
      * n-element vector has n coefficients. The setter rejects it; refuse here too rather
      * than hand back a digest quietly shorter than the caller configured. */
-    if (projections < PH_RADIAL_COEFFS || samples <= 0) {
+    if (projections < PH_RADIAL_COEFFS ||
+        (samples != PH_RADIAL_AUTO_SAMPLES && samples < PH_RADIAL_MIN_SAMPLES)) {
         return PH_ERR_INVALID_ARGUMENT;
     }
     const size_t n_projections = ph_size(projections);
@@ -185,27 +243,19 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     }
     /* LCOV_EXCL_STOP */
 
-    size_t img_size = ph_size(ctx->image.width) * ph_size(ctx->image.height);
-
-    uint8_t *gray = ph_get_gray(ctx);
-    if (!gray) {
+    int w = ctx->image.width, h = ctx->image.height;
+    ph_radial_size(&w, &h);
+    if (w < 2 || h < 2) {
+        ph_digest_begin(out_digest, ctx, PH_ALGO_RADIAL);
+        return PH_SUCCESS;
+    }
+    if (samples == PH_RADIAL_AUTO_SAMPLES) {
+        samples = ph_radial_samples(w, h);
+    }
+    uint8_t *blurred = ph_radial_prepare(ctx, w, h);
+    if (!blurred) {
         return PH_ERR_ALLOCATION_FAILED;
     }
-
-    /* `blurred` and `blur_scratch` -- five bytes per source pixel -- are plain heap
-     * allocations, not arena blocks, for the reason given in mhash.c: the arena would keep
-     * them for the life of the context and the call would be no faster. */
-    uint8_t *blurred = malloc(img_size);
-    float *blur_scratch = malloc(img_size * sizeof(float));
-    if (!blurred || !blur_scratch) {
-        free(blurred);
-        free(blur_scratch);
-        return PH_ERR_ALLOCATION_FAILED;
-    }
-    ph_gaussian_blur_sigma(gray, ctx->image.width, ctx->image.height, ctx->config.radial_sigma,
-                           blur_scratch, blurred);
-    free(blur_scratch);
-    ph_apply_gamma(ctx, blurred, ctx->image.width, ctx->image.height);
 
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *block = ph_get_scratchpad(ctx, n_projections * sizeof(double));
@@ -215,19 +265,13 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     }
     double *projection_variances = ph_arena_at(block, 0);
 
-    double centerX = (double)ctx->image.width / 2.0;
-    double centerY = (double)ctx->image.height / 2.0;
-    double min_side = (ctx->image.width < ctx->image.height) ? (double)ctx->image.width
-                                                             : (double)ctx->image.height;
-    double max_radius = min_side / 2.0;
-
     for (int i = 0; i < projections; i++) {
         float cos_t = (float)ph_cospi(i, projections);
         float sin_t = (float)ph_sinpi(i, projections);
 
         projection_variances[i] =
-            ph_projection_variance(blurred, ctx->image.width, ctx->image.height, centerX, centerY,
-                                   max_radius, cos_t, sin_t, samples);
+            ph_projection_variance(blurred, w, h, (w - 1) * 0.5, (h - 1) * 0.5,
+                                   ph_radial_radius(w, h, cos_t, sin_t), cos_t, sin_t, samples);
     }
 
     /* Standardise the vector to zero mean and unit variance before transforming it, as
@@ -307,7 +351,7 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
         return PH_SUCCESS;
     }
     for (int k = 0; k < PH_RADIAL_COEFFS; k++) {
-        double q = 255.0 * (coefficients[k] - min_c) / span;
+        double q = coefficients[k] >= max_c ? 255.0 : 255.0 * (coefficients[k] - min_c) / span;
         out_digest->data[k] = (uint8_t)(q < 0.0 ? 0.0 : q > 255.0 ? 255.0 : q);
     }
 

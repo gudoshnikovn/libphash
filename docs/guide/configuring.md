@@ -24,7 +24,7 @@ Eight settings are read by the hash, and only the algorithms they name read them
 | [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll) | wHash's [removal of the coarsest LL band](../theory/whash.md#remove_max_haar_ll) | any `int`; non-zero is on | off |
 | [`ph_context_set_mhash_params()`](../api/params.md#ph_context_set_mhash_params) | mHash's [kernel scale and normalized size](../theory/mhash.md#parameters) | `alpha` > 1, `level` ≥ 0, a kernel of at most 65 on a side; `size` 62 … 4096 | 2, 1, 512 |
 | [`ph_context_set_block_params()`](../api/params.md#ph_context_set_block_params) | BMH's [grid](../theory/bmh.md#block_size), and with it the digest's size | 2 … 32 | 16 |
-| [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) | Radial's [projections, samples and blur](../theory/radial.md#parameters) | 40 … 4096, 2 … 4096, σ in (0, 64/3] | 180, 128, 3.5 |
+| [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) | Radial's [projections, samples and blur](../theory/radial.md#parameters) | 40 … 4096, 2 … 4096, σ in (0, 64/3] | 180, longer working side (up to 4096), 1 |
 
 Five are read by the load, and reach every algorithm through the image they load.
 

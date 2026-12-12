@@ -135,11 +135,7 @@ ring periods, disc radii — is a fraction of the corpus resolution (`IMG_W`/`IM
 160×160, deliberately not equal to any algorithm's normalization preset (8 for
 aHash/dHash, 16 for BMH's default `block_size`, 32 for pHash's default `dct_size`, 512 for
 mHash). mHash still upsamples it 3.2× to reach 512, which understates it somewhat — a
-corpus at or above 512 would not, but `tests/src/test_hash_properties.c`'s
-radial-rotation assertions set a practical ceiling on how large this corpus can go before
-an unrelated property (`ph_compute_radial_hash()`'s default `PH_RADIAL_SAMPLES` sampling a
-larger disc more coarsely) starts failing; see the comment on `IMG_W` in
-`tests/src/synthetic_corpus.h`. Numbers measured on this corpus are comparable within one
+corpus at or above 512 would avoid that enlargement. Numbers measured on this corpus are comparable within one
 run of that file at one resolution, and nowhere else.
 
 ### The documentation site's photographs

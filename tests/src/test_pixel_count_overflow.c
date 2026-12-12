@@ -138,19 +138,19 @@ void test_setter_bounds_reject_out_of_range(void) {
             PH_ERR_INVALID_ARGUMENT,
             ph_context_set_radial_params(ctx, bad_projections[i], 64, PH_RADIAL_DEFAULT_SIGMA));
         ASSERT_INT_EQ(PH_RADIAL_PROJECTIONS, ctx->config.radial_projections);
-        ASSERT_INT_EQ(PH_RADIAL_SAMPLES, ctx->config.radial_samples);
+        ASSERT_INT_EQ(PH_RADIAL_AUTO_SAMPLES, ctx->config.radial_samples);
     }
     ASSERT_INT_EQ(
         PH_ERR_INVALID_ARGUMENT,
         ph_context_set_radial_params(ctx, 180, PH_RADIAL_MAX_SAMPLES + 1, PH_RADIAL_DEFAULT_SIGMA));
-    ASSERT_INT_EQ(PH_RADIAL_SAMPLES, ctx->config.radial_samples);
+    ASSERT_INT_EQ(PH_RADIAL_AUTO_SAMPLES, ctx->config.radial_samples);
     /* samples == 1: the variance of one observation
      * is zero by definition, so every projection is flat and the digest is all-zero for
      * every image -- rejected, config untouched. */
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
                   ph_context_set_radial_params(ctx, 180, 1, PH_RADIAL_DEFAULT_SIGMA));
     ASSERT_INT_EQ(PH_RADIAL_PROJECTIONS, ctx->config.radial_projections);
-    ASSERT_INT_EQ(PH_RADIAL_SAMPLES, ctx->config.radial_samples);
+    ASSERT_INT_EQ(PH_RADIAL_AUTO_SAMPLES, ctx->config.radial_samples);
     ASSERT_OK(ph_context_set_radial_params(ctx, PH_RADIAL_MAX_PROJECTIONS, PH_RADIAL_MAX_SAMPLES,
                                            PH_RADIAL_DEFAULT_SIGMA));
     ASSERT_INT_EQ(PH_RADIAL_MAX_PROJECTIONS, ctx->config.radial_projections);

@@ -111,7 +111,7 @@ static double distance(algo_t a, const hash_set_t *x, const hash_set_t *y) {
         ASSERT_OK(ph_histogram_intersection(&x[a].dig, &y[a].dig, &inter));
         return 1.0 - inter;
     }
-    /* A radial digest with no angular structure (a radially symmetric base) has no score
+    /* A radial digest with no angular structure (a flat base) has no score
      * against anything: the pair is left out of both distributions, and counted. */
     if (a == A_RADIAL) {
         double pcc = 0.0;
@@ -185,7 +185,7 @@ static double separability(const stats_t *intra, const stats_t *inter) {
  * Observations and the bounds derived from them
  *
  * OBSERVED holds what this test measures on this corpus (24 bases x 7 transforms = 168
- * intra-pairs, 276 inter-pairs; for Radial, less the pairs with a radially symmetric
+ * intra-pairs, 276 inter-pairs; for Radial, less the pairs with a flat
  * base, which have no score) at IMG_W=160. It is the only place the numbers are written
  * down, and it is checked: the test fails when a measurement does not round to its
  * entry, and prints the table to paste in its place. The corpus is generated and every
@@ -221,7 +221,7 @@ static const observed_t OBSERVED[A_COUNT] = {
     [A_MHASH] = {2.62, 0.151, 0.490},
     [A_BMH] = {5.43, 0.034, 0.480},
     [A_COLOR] = {4.01, 0.081, 0.841},
-    [A_RADIAL] = {2.72, 0.021, 0.261},
+    [A_RADIAL] = {3.40, 0.009, 0.261},
 };
 // clang-format on
 
@@ -236,8 +236,7 @@ static const observed_t OBSERVED[A_COUNT] = {
 /* This corpus still understates any algorithm that normalises to a fixed size larger than
  * IMG_W. Feature sizes scale with IMG_W (via BASE_RES), so the bias is only about how far
  * a resize has to travel, not also about what it is resizing. mHash upsamples this
- * 160x160 corpus 3.2x to reach its 512 default, and it separates the least here, with
- * Radial close enough (OBSERVED) that the two are not meaningfully ordered. Absolute
+ * 160x160 corpus 3.2x to reach its 512 default and separates the least here. Absolute
  * numbers are only comparable within one run of this file with one corpus resolution;
  * docs/algorithm-provenance.md's per-algorithm notes cite OBSERVED where they describe
  * current behaviour.
@@ -432,12 +431,12 @@ static void variance_vector(const image_t *im, double *out, int n) {
         const uint8_t *p = &im->px[(size_t)i * 3];
         gray[i] = (uint8_t)((38 * p[0] + 75 * p[1] + 15 * p[2]) >> 7);
     }
-    double cx = im->w / 2.0, cy = im->h / 2.0;
-    double mr = (im->w < im->h ? im->w : im->h) / 2.0;
+    double cx = (im->w - 1) / 2.0, cy = (im->h - 1) / 2.0;
     for (int i = 0; i < n; i++) {
         double t = i * M_PI / n;
+        double mr = ph_radial_radius(im->w, im->h, (float)cos(t), (float)sin(t));
         out[i] = ph_projection_variance(gray, im->w, im->h, cx, cy, mr, (float)cos(t),
-                                        (float)sin(t), 128);
+                                        (float)sin(t), im->w);
     }
     free(gray);
     ph_free(ctx);
@@ -471,12 +470,19 @@ static double best_cyclic_correlation(const double *a, const double *b, int n, i
     return best;
 }
 
-/* Rotation about the centre with bilinear resampling. The radial hash only samples
- * within min(w,h)/2 of the centre, so every point it reads comes from inside the source's
- * own inscribed disc and the corners the rotation leaves empty are never looked at. */
+/* Arbitrary angles leave black corners in the fixed frame. */
 static image_t rotate_by(const image_t *s, double deg) {
     image_t o = image_new(s->w, s->h);
     memset(o.px, 0, (size_t)s->w * s->h * 3);
+    /* Exact turns preserve the outermost rows and columns too. */
+    if (deg == 0.0 || deg == 180.0) {
+        size_t n = (size_t)s->w * s->h;
+        for (size_t i = 0; i < n; i++) {
+            size_t j = deg == 0.0 ? i : n - 1 - i;
+            memcpy(o.px + 3 * i, s->px + 3 * j, 3);
+        }
+        return o;
+    }
     double a = deg * M_PI / 180.0, ca = cos(a), sa = sin(a);
     double cx = (s->w - 1) / 2.0, cy = (s->h - 1) / 2.0;
     for (int y = 0; y < s->h; y++) {
@@ -508,12 +514,8 @@ static image_t rotate_by(const image_t *s, double deg) {
  * stripes, small checkerboards, additive noise -- and on that content a one-degree
  * resampling changes the pixels enough to move the variance profile on its own. The same
  * measurement on the real photographs in tests/data (tests/src/test_radial.c) gives 0.99
- * at 1 degree and 0.94 at 3. Both are worth having: this one says what happens when the
- * content is all detail, that one says what happens on a picture.
- *
- * This profile is also why IMG_W has a practical ceiling, not just a floor: see the note
- * on PH_RADIAL_SAMPLES next to IMG_W's definition above. Raising it further than the current
- * 160x160 would erode the half-turn margin this test asserts on. */
+ * at 1 degree and 0.95 at 3. Both are worth having: this one says what happens when the
+ * content is all detail, that one says what happens on a picture. */
 static void test_radial_rotation_profile(void) {
     static const double ANGLES[] = {1, 2, 5, 10, 15, 30, 45, 90, 180};
     const int NA = (int)(sizeof(ANGLES) / sizeof(ANGLES[0]));
@@ -556,6 +558,9 @@ static void test_radial_rotation_profile(void) {
             radial_of(&r, &d);
             double p = 0.0;
             ASSERT_OK(ph_radial_similarity(&ref[i], &d, &p));
+            if (ANGLES[a] == 180.0) {
+                ASSERT(p >= PH_RADIAL_PCC_THRESHOLD);
+            }
             stats_add(&st, p);
             if (p >= PH_RADIAL_PCC_THRESHOLD) {
                 matched++;
@@ -573,14 +578,14 @@ static void test_radial_rotation_profile(void) {
 
     /* A half turn is the identity on the projections -- the line at alpha and at
      * alpha+180 is the same line -- so it must match on every image, whatever the
-     * content. Measured @ 160x160: mean 0.965, worst 0.913. */
+     * content. The exact turn preserves the full frame. */
     if (mean_at[NA - 1] < PH_RADIAL_PCC_THRESHOLD) {
         fprintf(stderr, "[FAIL] a half turn averages %.3f, below the threshold %.2f\n",
                 mean_at[NA - 1], PH_RADIAL_PCC_THRESHOLD);
         exit(1);
     }
     /* And a small rotation still has to beat an unrelated image even here. Measured
-     * @ 160x160: 0.765 at one degree against 0.557 for an unrelated pair. */
+     * @ 160x160: 0.749 at one degree against 0.478 for an unrelated pair. */
     if (mean_at[0] <= stats_mean(&unrel)) {
         fprintf(stderr,
                 "[FAIL] a one-degree rotation averages %.3f, no better than the %.3f an "
@@ -661,13 +666,14 @@ static void test_radial_rotation_survives_the_projections_not_the_transform(void
     ASSERT_OK(ph_radial_similarity(&a, &c, &punrel));
     printf("    digest: 90 %.4f  180 %.4f  270 %.4f   unrelated %.4f\n", p90, p180, p270, punrel);
 
-    /* A half turn is the identity on the projections, so it must match. Measured 0.9951. */
+    /* A half turn is the identity on the projections, so it must match. Both endpoints are sampled.
+     */
     if (p180 < PH_RADIAL_PCC_THRESHOLD) {
         fprintf(stderr, "[FAIL] a half turn scores %.4f, below the source's threshold %.2f\n", p180,
                 PH_RADIAL_PCC_THRESHOLD);
         exit(1);
     }
-    /* And the quarter turns do not. Measured 0.19 and 0.13 against 0.34 for an unrelated
+    /* And the quarter turns do not. Measured 0.18 and 0.18 against 0.47 for an unrelated
      * image (the "other" comparison image comes from the corpus, so this one number
      * moves with it; the rest of this function's fixed 128x128 stripe pattern does not).
      * Asserted as a known limit: if a representation that survives a

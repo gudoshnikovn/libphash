@@ -598,7 +598,7 @@ static void test_stored_digests_keep_their_protection() {
  * hand-built one or one saved by a 2.0 release holds) is compared by its kind alone. */
 static void test_digest_revisions() {
     for (int a = 0; a < PH_ALGORITHM_COUNT; a++) {
-        ASSERT_INT_EQ(1, ph_algorithm_revision((ph_algorithm_t)a));
+        ASSERT_INT_EQ(a == PH_ALGO_RADIAL ? 2 : 1, ph_algorithm_revision((ph_algorithm_t)a));
     }
     ASSERT_INT_EQ(0, ph_algorithm_revision((ph_algorithm_t)-1));
     ASSERT_INT_EQ(0, ph_algorithm_revision((ph_algorithm_t)PH_ALGORITHM_COUNT));
@@ -622,7 +622,8 @@ static void test_digest_revisions() {
     /* A different revision of the same algorithm: refused by every comparison, with
      * PH_ERR_REVISION_MISMATCH where the function returns a ph_error_t. */
     ph_digest_t mh2 = mh, radial2 = radial, hist2 = hist, moments2 = moments;
-    mh2.revision = radial2.revision = hist2.revision = moments2.revision = 2;
+    radial2.revision = 1;
+    mh2.revision = hist2.revision = moments2.revision = 2;
     ASSERT_INT_EQ(-1, ph_hamming_distance_digest(&mh, &mh2));
     ASSERT_FLOAT_EQ(-1.0, ph_similarity_digest(&mh2, &mh), 1e-9);
     ASSERT_FLOAT_EQ(-1.0, ph_l2_distance(&moments, &moments2), 1e-9);

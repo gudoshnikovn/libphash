@@ -50,16 +50,18 @@ typedef struct {
 } ph_area_span_t;
 
 static ph_area_span_t ph_area_span(size_t k, size_t src_len, size_t dst_len) {
-    const size_t lo = k * src_len, hi = (k + 1) * src_len;
+    /* A long panorama can have src_len * dst_len > SIZE_MAX on i686,
+     * even though both images fit comfortably. Only pixel indices fit size_t. */
+    const uint64_t lo = (uint64_t)k * src_len, hi = lo + src_len;
     ph_area_span_t sp;
-    sp.first = lo / dst_len;
-    sp.last = (hi - 1) / dst_len;
+    sp.first = (size_t)(lo / dst_len);
+    sp.last = (size_t)((hi - 1) / dst_len);
     if (sp.first == sp.last) {
         sp.w_first = src_len;
         sp.w_last = 0;
     } else {
-        sp.w_first = (sp.first + 1) * dst_len - lo;
-        sp.w_last = hi - sp.last * dst_len;
+        sp.w_first = (uint64_t)(sp.first + 1) * dst_len - lo;
+        sp.w_last = hi - (uint64_t)sp.last * dst_len;
     }
     return sp;
 }
@@ -164,13 +166,13 @@ int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh,
      * added into the column sums by its overlap, and the column spans are applied once per
      * band and tile -- the same integer sums as applying them to every row, by linearity. */
     for (size_t r = 0; r < dh; r++) {
-        const size_t cell_lo = r * sh, cell_hi = (r + 1) * sh;
+        const uint64_t cell_lo = (uint64_t)r * sh, cell_hi = cell_lo + sh;
         uint64_t *o = out + r * dw;
         for (size_t x0 = 0; x0 < sw; x0 += tile) {
             const size_t n = sw - x0 < tile ? sw - x0 : tile;
             uint32_t band_weight = 0;
-            for (size_t y = cell_lo / dh; y <= (cell_hi - 1) / dh; y++) {
-                const size_t lo = y * dh, hi = (y + 1) * dh;
+            for (size_t y = (size_t)(cell_lo / dh); y <= (cell_hi - 1) / dh; y++) {
+                const uint64_t lo = (uint64_t)y * dh, hi = lo + dh;
                 /* At most dh, a hash's working size, far below the bound. */
                 const uint32_t w =
                     (uint32_t)((hi < cell_hi ? hi : cell_hi) - (lo > cell_lo ? lo : cell_lo));
@@ -230,6 +232,9 @@ int ph_area_downscale(ph_context_t *ctx, int dw, int dh, uint8_t *dst) {
         return 1;
     }
 
+    if (w > SIZE_MAX / sizeof(uint64_t) / h) {
+        return 0;
+    }
     uint64_t *sums = malloc(w * h * sizeof(*sums));
     if (!sums || !ph_area_sums(gray, sw, sh, w, h, sums)) {
         free(sums);

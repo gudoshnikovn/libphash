@@ -544,19 +544,20 @@ PH_API ph_error_t ph_context_set_phash_params(ph_context_t *ctx, int dct_size, i
  * @brief Sets Radial Hash parameters.
  *
  * The digest is 40 bytes whatever the settings, so digests computed with different ones
- * cannot be told apart by size; compare only digests computed alike. The cost of the
- * projections is projections * samples, whatever the image size, and the digest converges
- * long before the upper bounds, which keep a configuration from an untrusted source from
- * costing seconds per call. See docs/theory/radial.md.
+ * cannot be told apart by size. Compare only digests computed alike.
+ *
+ * @changed{2.1.0} Radial revision 2 defaults to sigma 1 and samples each line
+ * once per pixel of the longer working side (up to 4096 points). Calling
+ * this setter selects a fixed sample count for subsequent images.
  *
  * @param ctx The context.
  * @param projections Number of lines through the center, spread over [0, pi), 40..4096
  *        (default 180). Fewer than 40 would give fewer than the 40 DCT coefficients the
  *        digest holds.
- * @param samples Points read on each line, 2..4096 (default 128). One point has no
+ * @param samples Points read on each line, 2..4096. One point has no
  *        variance, so every image would have no angular structure.
  * @param sigma Gaussian blur sigma applied before the projections, in (0, 64/3]
- *        (default 3.5, pHash's). Above 64/3 the blur's kernel would be silently
+ *        (default 1, in working pixels). Above 64/3 the blur's kernel would be silently
  *        narrower than requested.
  * @return @c PH_SUCCESS, or @c PH_ERR_INVALID_ARGUMENT for NULL @p ctx or an
  *         out-of-range value; the configuration is unchanged on error.
@@ -1407,13 +1408,16 @@ PH_NODISCARD PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *
 /**
  * @brief Computes the Radial variance hash. Returns a 40-byte digest.
  *
+ * @changed{2.1.0} Revision 2 reduces grayscale by area average to a short side of
+ * 256 pixels, keeping the aspect ratio and never enlarging. Each line spans the frame.
+ *
  * The variance of the pixels along each of `radial_projections` lines through the image
  * center (default 180, one per degree), reduced by a 1-D DCT to its first 40
  * coefficients, which are quantized into the digest. Uses the context gamma, and nothing
  * else does.
  *
  * An image with no angular structure -- blank, or with nearly the same variance along
- * every line, as a radially symmetric one has -- gets an all-zero digest and
+ * every line -- gets an all-zero digest and
  * @c PH_SUCCESS; ph_radial_similarity() answers any comparison with it by
  * @c PH_ERR_NO_STRUCTURE.
  *

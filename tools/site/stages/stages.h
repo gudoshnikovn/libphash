@@ -122,7 +122,7 @@ typedef struct {
 
 enum {
     RADIAL_DEFAULT,
-    RADIAL_SIGMA_1,
+    RADIAL_SIGMA_35,
     RADIAL_SIGMA_8,
     RADIAL_GAMMA_05,
     RADIAL_GAMMA_2,

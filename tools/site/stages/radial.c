@@ -1,4 +1,5 @@
 /* site_stages: Radial. */
+#include "detmath.h"
 #include "stages.h"
 
 #include <math.h>
@@ -7,13 +8,13 @@
 
 /* --8<-- [start:radial-variants-list] */
 const radial_variant_t radial_variants[RADIAL_VARIANTS] = {
-    [RADIAL_DEFAULT] = {"default", PH_RADIAL_PROJECTIONS, PH_RADIAL_SAMPLES,
+    [RADIAL_DEFAULT] = {"default", PH_RADIAL_PROJECTIONS, PH_RADIAL_AUTO_SAMPLES,
                         PH_RADIAL_DEFAULT_SIGMA, 1.0f},
-    [RADIAL_SIGMA_1] = {"sigma_1", PH_RADIAL_PROJECTIONS, PH_RADIAL_SAMPLES, 1.0f, 1.0f},
-    [RADIAL_SIGMA_8] = {"sigma_8", PH_RADIAL_PROJECTIONS, PH_RADIAL_SAMPLES, 8.0f, 1.0f},
-    [RADIAL_GAMMA_05] = {"gamma_0.5", PH_RADIAL_PROJECTIONS, PH_RADIAL_SAMPLES,
+    [RADIAL_SIGMA_35] = {"sigma_3.5", PH_RADIAL_PROJECTIONS, PH_RADIAL_AUTO_SAMPLES, 3.5f, 1.0f},
+    [RADIAL_SIGMA_8] = {"sigma_8", PH_RADIAL_PROJECTIONS, PH_RADIAL_AUTO_SAMPLES, 8.0f, 1.0f},
+    [RADIAL_GAMMA_05] = {"gamma_0.5", PH_RADIAL_PROJECTIONS, PH_RADIAL_AUTO_SAMPLES,
                          PH_RADIAL_DEFAULT_SIGMA, 0.5f},
-    [RADIAL_GAMMA_2] = {"gamma_2", PH_RADIAL_PROJECTIONS, PH_RADIAL_SAMPLES,
+    [RADIAL_GAMMA_2] = {"gamma_2", PH_RADIAL_PROJECTIONS, PH_RADIAL_AUTO_SAMPLES,
                         PH_RADIAL_DEFAULT_SIGMA, 2.0f},
     [RADIAL_GRID_40X32] = {"grid_40x32", 40, 32, PH_RADIAL_DEFAULT_SIGMA, 1.0f},
     [RADIAL_GRID_90X64] = {"grid_90x64", 90, 64, PH_RADIAL_DEFAULT_SIGMA, 1.0f},
@@ -25,8 +26,16 @@ const radial_variant_t radial_variants[RADIAL_VARIANTS] = {
 /* --8<-- [end:radial-variants-list] */
 
 int radial_settings(ph_context_t *ctx, const radial_variant_t *v) {
-    return ph_context_set_radial_params(ctx, v->projections, v->samples, v->sigma) == PH_SUCCESS &&
-           ph_context_set_gamma(ctx, v->gamma) == PH_SUCCESS;
+    if (ph_context_set_gamma(ctx, v->gamma) != PH_SUCCESS) {
+        return 0;
+    }
+    if (v->samples == PH_RADIAL_AUTO_SAMPLES) {
+        ctx->config.radial_projections = v->projections;
+        ctx->config.radial_samples = PH_RADIAL_AUTO_SAMPLES;
+        ctx->config.radial_sigma = v->sigma;
+        return 1;
+    }
+    return ph_context_set_radial_params(ctx, v->projections, v->samples, v->sigma) == PH_SUCCESS;
 }
 
 /* --8<-- [start:radial] */
@@ -39,7 +48,7 @@ int radial_settings(ph_context_t *ctx, const radial_variant_t *v) {
  * profile has no spread worth the name). The context is left at the default settings. */
 typedef struct {
     radial_variant_t settings;
-    double center_x, center_y, radius;
+    double center_x, center_y;
     double *variance, *standardized; /* projections each */
     double mean, spread_sq;
     int structure;
@@ -57,33 +66,30 @@ static void radial_free(radial_stages_t *s) {
 }
 
 static int radial_run(ph_context_t *ctx, const radial_variant_t *v, radial_stages_t *s) {
-    const int w = ctx->image.width, h = ctx->image.height, projections = v->projections;
-    const size_t npix = (size_t)w * (size_t)h;
+    int w = ctx->image.width, h = ctx->image.height, projections = v->projections;
+    ph_radial_size(&w, &h);
     memset(s, 0, sizeof(*s));
     s->settings = *v;
     s->variance = malloc((size_t)projections * sizeof(double));
     s->standardized = calloc((size_t)projections, sizeof(double));
-    s->blurred = malloc(npix);
-    float *scratch = malloc(npix * sizeof(float));
-    const uint8_t *gray = ph_get_gray(ctx);
-    if (!s->variance || !s->standardized || !s->blurred || !scratch || !gray ||
-        !radial_settings(ctx, v)) {
-        free(scratch);
+    if (!s->variance || !s->standardized || !radial_settings(ctx, v)) {
         return fail("cannot set up Radial", NULL);
     }
-    ph_gaussian_blur_sigma(gray, w, h, v->sigma, scratch, s->blurred);
-    free(scratch);
-    ph_apply_gamma(ctx, s->blurred, w, h);
-
-    s->center_x = w / 2.0;
-    s->center_y = h / 2.0;
-    s->radius = (w < h ? w : h) / 2.0;
+    s->blurred = ph_radial_prepare(ctx, w, h);
+    if (!s->blurred) {
+        return fail("cannot prepare Radial", NULL);
+    }
+    s->center_x = (w - 1) * 0.5;
+    s->center_y = (h - 1) * 0.5;
+    if (!v->samples) {
+        s->settings.samples = ph_radial_samples(w, h);
+    }
     double sum = 0.0, sum_sq = 0.0;
     for (int i = 0; i < projections; i++) {
-        double theta = i * M_PI / projections;
+        float c = (float)ph_cospi(i, projections), sn = (float)ph_sinpi(i, projections);
         s->variance[i] =
-            ph_projection_variance(s->blurred, w, h, s->center_x, s->center_y, s->radius,
-                                   (float)cos(theta), (float)sin(theta), v->samples);
+            ph_projection_variance(s->blurred, w, h, s->center_x, s->center_y,
+                                   ph_radial_radius(w, h, c, sn), c, sn, s->settings.samples);
         sum += s->variance[i];
         sum_sq += s->variance[i] * s->variance[i];
     }
@@ -105,7 +111,9 @@ static int radial_run(ph_context_t *ctx, const radial_variant_t *v, radial_stage
             hi = s->coefficients[k] > hi ? s->coefficients[k] : hi;
         }
         for (int k = 0; k < PH_RADIAL_COEFFS; k++) {
-            s->digest[k] = (uint8_t)(255.0 * (s->coefficients[k] - lo) / (hi - lo));
+            s->digest[k] = s->coefficients[k] >= hi
+                               ? 255
+                               : (uint8_t)(255.0 * (s->coefficients[k] - lo) / (hi - lo));
         }
     }
 
@@ -115,8 +123,8 @@ static int radial_run(ph_context_t *ctx, const radial_variant_t *v, radial_stage
         return fail("ph_compute_radial_hash failed", NULL);
     }
     char what[64];
-    snprintf(what, sizeof(what), "Radial (%d x %d, sigma %g, gamma %g)", projections, v->samples,
-             (double)v->sigma, (double)v->gamma);
+    snprintf(what, sizeof(what), "Radial (%d x %d, sigma %g, gamma %g)", projections,
+             s->settings.samples, (double)v->sigma, (double)v->gamma);
     return check_digest(what, s->digest, PH_RADIAL_COEFFS, &lib);
 }
 
@@ -142,28 +150,29 @@ static void radial_json(json_t *j, const char *key, const radial_stages_t *s, in
     json_close_object(&o);
 }
 
-/* The points one projection reads, as ph_projection_variance() places them: `samples`
- * points spaced radius / (samples / 2) apart from -radius on, each value bilinear, -1
- * where the point falls outside the image. */
+/* Show both endpoints of the clipped line, in sampling order. */
 static void radial_line(const radial_stages_t *s, int w, int h, int i, float *out) {
-    double theta = i * M_PI / s->settings.projections;
-    float c = (float)cos(theta), sn = (float)sin(theta);
-    float half = (float)s->settings.samples / 2.0f, scale = (float)s->radius / half;
-    for (int r = 0; r < s->settings.samples; r++) {
-        float dist = ((float)r - half) * scale;
-        out[r] = ph_get_pixel_bilinear(s->blurred, w, h, (float)s->center_x + dist * c,
-                                       (float)s->center_y + dist * sn);
+    float c = (float)ph_cospi(i, s->settings.projections),
+          sn = (float)ph_sinpi(i, s->settings.projections);
+    float radius = (float)ph_radial_radius(w, h, c, sn);
+    float dx = copysignf(fminf((float)s->center_x, radius * fabsf(c)), c);
+    float dy = copysignf(fminf((float)s->center_y, radius * fabsf(sn)), sn);
+    int samples = s->settings.samples;
+    for (int r = 0; r < samples; r++) {
+        float t = (float)(2 * r - samples + 1) / (float)(samples - 1);
+        out[r] = ph_get_pixel_bilinear(s->blurred, w, h, (float)s->center_x + t * dx,
+                                       (float)s->center_y + t * dy);
     }
 }
 
 /* The settings `site_stages radial` shows besides the default, one at a time. */
-static const int radial_sigmas[] = {RADIAL_SIGMA_1, RADIAL_SIGMA_8};
+static const int radial_sigmas[] = {RADIAL_SIGMA_35, RADIAL_SIGMA_8};
 static const int radial_gammas[] = {RADIAL_GAMMA_05, RADIAL_GAMMA_2};
 
 /* site_stages radial <image> <outdir>
  *     original.ppm, gray.pgm, blurred.pgm (the blur, and the gamma, which is the identity
  *     at its default), sigma-<s>.pgm and gamma-<g>.pgm for the other settings shown, and
- *     radial.json: the center and radius; for the default, the variance along every
+ *     radial.json: the working grid and center; for the default, the variance along every
  *     line, the profile standardized, the 40 DCT coefficients and the digest, and the
  *     points each line reads; the same without the points for the other sigmas and
  *     gammas; every digest checked against ph_compute_radial_hash() with those
@@ -177,6 +186,7 @@ int mode_radial(int argc, char **argv) {
         return 1;
     }
     int w = ctx->image.width, h = ctx->image.height;
+    ph_radial_size(&w, &h);
     int status = 0;
     radial_stages_t def = {0}, sig[COUNT(radial_sigmas)] = {{0}}, gam[COUNT(radial_gammas)] = {{0}},
                     dec = {0};
@@ -221,7 +231,6 @@ int mode_radial(int argc, char **argv) {
         json_int(&j, "height", h);
         json_double(&j, "center_x", def.center_x);
         json_double(&j, "center_y", def.center_y);
-        json_double(&j, "radius", def.radius);
         json_double(&j, "min_mean_variance", PH_RADIAL_MIN_MEAN_VARIANCE);
         json_double(&j, "min_relative_spread", PH_RADIAL_MIN_RELATIVE_SPREAD);
         radial_json(&j, "default", &def, 1);

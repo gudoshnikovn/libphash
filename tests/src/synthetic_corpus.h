@@ -30,16 +30,7 @@
  * reach its 512 default, which understates algorithms that normalise larger than the
  * corpus -- see the note on BASE_RES below for why the absolute resolution matters.
  *
- * 160 is also close to the largest this corpus can be raised without retuning anything
- * else: the pinned half-turn floor of test_radial_rotation_profile() in
- * test_hash_properties.c (PH_RADIAL_PCC_THRESHOLD,
- * an independent threshold) is a fixed-sample-count property of
- * ph_compute_radial_hash() (PH_RADIAL_SAMPLES = 128 samples per projection, not scaled to
- * image size), so a bigger corpus radius means coarser sampling relative to its own
- * content and a noisier half-turn match: measured mean peak correlation at a half turn
- * across the corpus, same generator, only IMG_W varied -- 144: 0.984, 160: 0.965, 176:
- * 0.928, 192: 0.867 (fails the 0.90 floor), 200: 0.849 (fails). 160 keeps a real margin
- * (0.965) without changing that threshold. */
+ * Radial uses these images at their native resolution. */
 #define IMG_W    160
 #define IMG_H    160
 #define NUM_BASE 24

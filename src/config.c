@@ -270,7 +270,7 @@ void ph_config_init_defaults(struct ph_context_config *config) {
     config->mhash_level = PH_MH_LEVEL;
     config->mhash_size = PH_MH_IMAGE_SIZE;
     config->radial_projections = PH_RADIAL_PROJECTIONS;
-    config->radial_samples = PH_RADIAL_SAMPLES;
+    config->radial_samples = PH_RADIAL_AUTO_SAMPLES;
     config->radial_sigma = PH_RADIAL_DEFAULT_SIGMA;
     config->block_size = PH_BLOCK_SIZE;
     config->whash_mode = PH_WHASH_FAST;

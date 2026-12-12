@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and enum on Linux, macOS and Windows, and the shared library with `abidiff` on
   Linux (#17).
 - **Hash revisions: a stored hash tells which values of its algorithm it holds.**
-  `ph_algorithm_revision()` returns an algorithm's revision, 1 for every algorithm. A
+  `ph_algorithm_revision()` returns an algorithm's revision, 2 for Radial and 1 for the others. A
   patch release never changes the values an algorithm computes; a minor release that does
   raises that algorithm's revision and lists the change in this changelog under "Hash
   changes", so only that algorithm's stored hashes are recomputed. Every computed
@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The text of a digest carries its algorithm and revision.** `ph_digest_to_hex()`
   writes them in front of the kind for a digest that states them, as every computed one
-  does (`radial.1:coefficients:…`), and `ph_digest_from_hex()` reads them back; the text
+  does (`radial.2:coefficients:…`), and `ph_digest_from_hex()` reads them back; the text
   of a digest with `revision` 0 is unchanged. 2.0's `ph_digest_from_hex()` refuses the
   longer text. `PH_DIGEST_HEX_BUFFER_SIZE` is 288 instead of 270, for a hand-built digest
   of the full 128 bytes; the text of every computed digest fits in 270 (#18).
@@ -52,6 +52,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Apple M3 Pro) the hash takes 2.3 ms instead of 31 ms. The digests are the same on every
   image of both quality corpora and the test data (#64).
 
+### Hash changes
+
+- **Radial revision 1 → 2. Recompute stored Radial digests.** The grayscale image is
+  reduced by exact area average to a short side of 256 pixels when larger. The
+  default blur has σ = 1 on this grid. Lines reach both edges of the frame, with
+  one sample per pixel of the longer side by default (up to 4096). The maximum
+  DCT coefficient always maps to 255. This revision includes the deterministic
+  math fix below. The digest stays at 40 bytes and comparison is unchanged (#39, #62).
+
 ### Fixed
 
 - **Radial gives the same digest for the same pixels on every platform.** It took its
@@ -59,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   arm64 and on x86-64, and macOS and Linux, return values an ulp apart, and that moved a
   byte of a few digests in a thousand by one level. The hashes evaluate cos, sin, exp,
   log and cube roots with the library's own functions, from FDLIBM, which give the same
-  bits on every platform. On the quality corpora 28 of 3,513 Radial digests change, each
+  bits on every platform. In isolation this fix changes 28 of 3,513 Radial digests, each
   in one byte by one level; pHash, mHash and ColorMoments give the same values as before
   on every image measured. The golden-hash test holds all nine algorithms to the same
   values on 192 synthetic images in every CI job (#62).

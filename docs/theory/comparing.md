@@ -270,7 +270,7 @@ A hash stored in a database or sent to another process goes as text.
 - [`ph_digest_to_hex()`](../api/text.md#ph_digest_to_hex) writes a digest as its
   algorithm and [revision](../api/algorithms.md#ph_algorithm_revision), its kind, and
   its bytes, byte 0 first, each part ending in a colon: `mhash.1:bits:…`,
-  `radial.1:coefficients:…`, `color_hash.1:histogram:…`,
+  `radial.2:coefficients:…`, `color_hash.1:histogram:…`,
   `color_moments.1:vector16:…`. [`ph_digest_from_hex()`](../api/text.md#ph_digest_from_hex)
   requires the kind and restores it, the algorithm and the revision with the bytes, so two
   digests read back from storage are refused the wrong comparison exactly as two fresh

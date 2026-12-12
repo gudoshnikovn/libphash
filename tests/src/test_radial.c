@@ -15,7 +15,7 @@ void test_bilinear_unit() {
     // (0,1)=50, (1,1)=150, (2,1)=250
     // (0,2)=100, (1,2)=200, (2,2)=255
 
-    // In a 3x3 image, max valid x/y for bilinear is < 2.0
+    // Outer pixel centres belong to the line.
     ASSERT_FLOAT_EQ(0.0, ph_get_pixel_bilinear(img, 3, 3, 0.0f, 0.0f), 0.1);
     ASSERT_FLOAT_EQ(150.0, ph_get_pixel_bilinear(img, 3, 3, 1.0f, 1.0f), 0.1);
 
@@ -27,8 +27,7 @@ void test_bilinear_unit() {
 
     // Out of bounds
     ASSERT_FLOAT_EQ(-1.0, ph_get_pixel_bilinear(img, 3, 3, -0.1f, 0.0f), 0.1);
-    ASSERT_FLOAT_EQ(-1.0, ph_get_pixel_bilinear(img, 3, 3, 2.0f, 0.0f),
-                    0.1); // Edge point is OOB for bilinear
+    ASSERT_FLOAT_EQ(200.0, ph_get_pixel_bilinear(img, 3, 3, 2.0f, 0.0f), 0.1);
 
     PASS("test_bilinear_unit");
 }
@@ -150,23 +149,22 @@ void test_radial_with_real_rotation() {
     printf("test_radial_with_real_rotation: PASSED (copy %.4f, unrelated %.4f)\n", same, unrelated);
 }
 
-/* Rotation on real photographs, which is where the algorithm's claim has to hold.
- *
- * The source is credited with robustness to rotation, and this measures what that
- * amounts to. Measured on tests/data/photo.jpeg, against 0.8639 for photo_complex.png:
- * 1 degree 0.9948, 2 degrees 0.9797, 3 degrees 0.9572, 15 degrees 0.5256, 90 degrees
- * 0.3518, 180 degrees 0.9984. On the smoother photo_complex.png the same sweep holds to
- * 10 degrees (0.94).
- *
- * So: a few degrees of rotation, which is the kind a rescan or a re-encode introduces and
- * the kind the perceptual-hashing literature evaluates, and an exact half turn. Not
- * arbitrary rotation -- see the reasoning in tests/src/test_hash_properties.c. */
+/* Fixed-frame rotation on a photograph. Exact half turns preserve every pixel. */
 static image_t_rot rotate_about_centre(const uint8_t *src, int w, int h, double deg) {
     image_t_rot o;
     o.w = w;
     o.h = h;
     o.px = (uint8_t *)calloc((size_t)w * h * 3, 1);
     ASSERT_PTR_NOT_NULL(o.px);
+    /* Exact turns preserve the outermost rows and columns too. */
+    if (deg == 0.0 || deg == 180.0) {
+        size_t n = (size_t)w * h;
+        for (size_t i = 0; i < n; i++) {
+            size_t j = deg == 0.0 ? i : n - 1 - i;
+            memcpy(o.px + 3 * i, src + 3 * j, 3);
+        }
+        return o;
+    }
     double a = deg * M_PI / 180.0, ca = cos(a), sa = sin(a);
     double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0;
     for (int y = 0; y < h; y++) {
@@ -271,20 +269,7 @@ void test_radial_rotation_on_a_photograph() {
     PASS("test_radial_rotation_on_a_photograph");
 }
 
-/* Non-square images, and the consequence of capping the radius at min(w,h)/2.
- *
- * Every projection is a line of `samples` points through the centre, and the radius is
- * capped so that the line stays inside the image whatever its angle. On a square image
- * that costs the corners; on a strip it costs almost everything -- a 200x30 image is
- * described entirely by the 30-pixel-wide disc at its centre, and the 85 columns at each
- * end contribute nothing at all.
- *
- * That is a deliberate divergence from the source (which sums a strip whose length varies
- * with the angle), and it is a real limitation rather than a rounding detail: two banner
- * images that differ only outside the centre are the same picture to this hash. It is
- * asserted here so that the trade is on record and so that a future change to the radius
- * rule shows up as a failing test rather than as a silent change in behaviour. */
-void test_radial_ignores_everything_outside_the_central_disc() {
+void test_radial_sees_banner_ends() {
     enum {
         W = 200,
         H = 30,
@@ -298,9 +283,6 @@ void test_radial_ignores_everything_outside_the_central_disc() {
     }
     memcpy(edited, base, sizeof(base));
 
-    /* The sampled disc is x in [100 - 15, 100 + 15]; the sigma-3.5 blur reaches
-     * ceil(3 * 3.5) = 11 pixels further (to column 74). Everything left of column 60 is
-     * outside both. */
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < 60; x++) {
             edited[y * W + x] = (uint8_t)(255 - base[y * W + x]);
@@ -319,17 +301,11 @@ void test_radial_ignores_everything_outside_the_central_disc() {
     ph_free(ctx);
 
     ASSERT_INT_EQ(PH_RADIAL_COEFFS, a.size);
-    ASSERT(memcmp(a.data, b.data, a.size) == 0);
+    ASSERT(memcmp(a.data, b.data, a.size) != 0);
 
-    /* The image is not flat, so the digest must not be the flat-image answer -- otherwise
-     * the equality above would be passing for the wrong reason. */
-    int nonzero = 0;
-    for (int i = 0; i < a.size; i++) {
-        if (a.data[i]) {
-            nonzero++;
-        }
-    }
-    ASSERT(nonzero > 30);
+    ASSERT_INT_EQ(2, a.revision);
+    ASSERT(memchr(a.data, 255, a.size) != NULL);
+    ASSERT(memchr(a.data, 0, a.size) != NULL);
 
     /* The transposed strip is a different picture and must hash differently. */
     static uint8_t transposed[W * H];
@@ -345,7 +321,7 @@ void test_radial_ignores_everything_outside_the_central_disc() {
     ph_free(ctx);
     ASSERT(memcmp(a.data, t.data, a.size) != 0);
 
-    PASS("test_radial_ignores_everything_outside_the_central_disc");
+    PASS("test_radial_sees_banner_ends");
 }
 
 /* The projection count at both ends of its accepted range.
@@ -375,8 +351,7 @@ void test_radial_projection_count_bounds() {
     for (unsigned i = 0; i < sizeof(counts) / sizeof(counts[0]); i++) {
         ph_context_t *ctx = NULL;
         ASSERT_OK(ph_create(&ctx));
-        ASSERT_OK(ph_context_set_radial_params(ctx, counts[i], PH_RADIAL_SAMPLES,
-                                               PH_RADIAL_DEFAULT_SIGMA));
+        ASSERT_OK(ph_context_set_radial_params(ctx, counts[i], SIDE, PH_RADIAL_DEFAULT_SIGMA));
         ASSERT_OK(ph_load_from_pixels(ctx, px, SIDE, SIDE, 1, 0));
         memset(&d[i], 0xAA, sizeof(d[i]));
         ASSERT_OK(ph_compute_radial_hash(ctx, &d[i]));
@@ -390,8 +365,8 @@ void test_radial_projection_count_bounds() {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
-                  ph_context_set_radial_params(ctx, PH_RADIAL_MIN_PROJECTIONS - 1,
-                                               PH_RADIAL_SAMPLES, PH_RADIAL_DEFAULT_SIGMA));
+                  ph_context_set_radial_params(ctx, PH_RADIAL_MIN_PROJECTIONS - 1, 128,
+                                               PH_RADIAL_DEFAULT_SIGMA));
     ASSERT_OK(ph_load_from_pixels(ctx, px, SIDE, SIDE, 1, 0));
     ph_digest_t after_refusal;
     ASSERT_OK(ph_compute_radial_hash(ctx, &after_refusal));
@@ -461,7 +436,8 @@ void test_radial_structure_is_relative_to_contrast() {
     ASSERT(pcc < PH_RADIAL_PCC_THRESHOLD);
 
     ASSERT(digest_is_all_zero(&df));
-    ASSERT(digest_is_all_zero(&dd));
+    /* Diagonals have more background beyond the disc than axes do. */
+    ASSERT(!digest_is_all_zero(&dd));
     ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_radial_similarity(&df, &dd, &pcc));
     ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_radial_similarity(&df, &dv, &pcc));
 
@@ -544,9 +520,52 @@ static void test_radial_similarity_matches_definition(void) {
     printf("test_radial_similarity_matches_definition: PASSED (largest difference %.3Lg)\n", worst);
 }
 
+/* Replicating each pixel into a 2x2 block must be undone exactly before blur.
+ * A fixed 128-point grid or a full-resolution blur breaks this equivalence
+ * with the explicitly configured reference. */
+static void test_radial_working_grid(void) {
+    enum {
+        W = 321,
+        H = 256,
+    };
+
+    static uint8_t src[W * H], large[4 * W * H];
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+            uint8_t v = (uint8_t)((x * y + 7 * x + 13 * y) % 256);
+            src[y * W + x] = v;
+            int j = 4 * y * W + 2 * x;
+            large[j] = large[j + 1] = large[j + 2 * W] = large[j + 2 * W + 1] = v;
+        }
+    }
+    ph_context_t *ctx = NULL;
+    ph_digest_t a, b;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_load_from_pixels(ctx, large, 2 * W, 2 * H, 1, 0));
+    ASSERT_OK(ph_compute_radial_hash(ctx, &a));
+    ASSERT_OK(ph_load_from_pixels(ctx, src, W, H, 1, 0));
+    ASSERT_OK(ph_context_set_radial_params(ctx, 180, W, 1.0f));
+    ASSERT_OK(ph_compute_radial_hash(ctx, &b));
+    ASSERT(!digest_is_all_zero(&b));
+    ASSERT(memcmp(a.data, b.data, a.size) == 0);
+    ph_free(ctx);
+    int w = 512, h = 701;
+    ph_radial_size(&w, &h);
+    ASSERT_INT_EQ(256, w);
+    ASSERT_INT_EQ(351, h);
+    w = 127;
+    h = 5000;
+    ph_radial_size(&w, &h);
+    ASSERT_INT_EQ(127, w);
+    ASSERT_INT_EQ(5000, h);
+    ASSERT_INT_EQ(PH_RADIAL_MAX_SAMPLES, ph_radial_samples(w, h));
+    PASS("test_radial_working_grid");
+}
+
 int main() {
+    test_radial_working_grid();
     test_bilinear_unit();
-    test_radial_ignores_everything_outside_the_central_disc();
+    test_radial_sees_banner_ends();
     test_radial_projection_count_bounds();
     test_projection_variance_unit();
     test_radial_similarity_contract();

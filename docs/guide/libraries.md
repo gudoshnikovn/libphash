@@ -62,8 +62,10 @@ What the panels show, family by family:
   `(2 - A) * exp(-A / 2)` ([mHash](../theory/mhash.md) has the operator), which makes
   the filter a smoothing one instead of an edge detector. libphash and pHash, which follow
   the operator, find the same share.
-- **BMH and Radial.** OpenCV's and libphash's find about the same share; OpenCV's Radial
-  keeps more of the rotated copies, libphash's more of the squeezed ones. The original
+- **BMH and Radial.** OpenCV and libphash find about the same share with BMH.
+  Radial revision 2 finds 90.7% of the copies against OpenCV's 84.3%. OpenCV
+  keeps more of the rotations (90.5% versus 85%), while libphash keeps more
+  aspect changes (88.5% versus 30%). The original
   pHash's Radial finds almost none: its `ph_crosscorr()` divides by the variance of the
   first digest alone, not by the geometric mean of both, so its score is not bounded by 1,
   and many pairs of different photographs score higher than the copies do.
@@ -105,10 +107,9 @@ What the panels show, family by family:
 
 Most of the time on the large photograph is the decoding, which every library pays: at
 20 megapixels the cheap hashes of libphash, OpenCV and imagehash cost about the same. The
-differences are in the work after it. OpenCV's Radial and ColorMoments, its mHash on the
-large photograph and its aHash and pHash on the small one take less time than libphash's;
-the original pHash, imagehash's wHash and ColorHash, and pdqhash take up to several times
-as long.
+differences are in the work after it. The timing record and the time axis of
+the chart above still use Radial revision 1. For revision 2, see the
+[hash-only measurements](../theory/radial.md#cost).
 
 ??? info "How this was measured"
 

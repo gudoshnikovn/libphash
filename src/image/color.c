@@ -243,7 +243,7 @@ void ph_fold_to_gray(const uint8_t *restrict src, uint8_t *restrict dst, size_t 
     fold_scalar_range(src + i * ph_size(channels), dst + i * out_px, num_pixels - i, channels);
 }
 
-/* Applied from exactly one place: ph_compute_radial_hash() (src/hashes/radial.c).
+/* Applied from exactly one place: ph_radial_prepare() (src/hashes/radial.c).
  * The setting lives on the context and reads as general preprocessing, but no other
  * algorithm touches it -- see the warning on ph_context_set_gamma().
  *

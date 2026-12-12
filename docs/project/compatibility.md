@@ -82,7 +82,7 @@ not make pHash hashes stale.
   configuration. It does not keep the old ones. A program that cannot recompute its
   stored hashes stays on the earlier release.
 - A `ph_digest_t` states its algorithm and revision in its `algorithm` and `revision`
-  fields, and the text form `radial.1:coefficients:…` carries them. Comparing two digests
+  fields, and the text form `radial.2:coefficients:…` carries them. Comparing two digests
   that state different revisions fails: `PH_ERR_REVISION_MISMATCH` from
   [`ph_radial_similarity()`](../api/compare.md#ph_radial_similarity) and
   [`ph_histogram_intersection()`](../api/compare.md#ph_histogram_intersection), -1 from

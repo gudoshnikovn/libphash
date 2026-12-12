@@ -172,15 +172,17 @@ const float *ph_get_dct_matrix_32(void);
 #define PH_MH_BITS  (PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOW * PH_MH_WINDOW)
 #define PH_MH_BYTES (PH_MH_BITS / 8)
 
-#define PH_RADIAL_PROJECTIONS 180
-#define PH_RADIAL_COEFFS      40
-#define PH_RADIAL_SAMPLES     128
+#define PH_RADIAL_PROJECTIONS   180
+#define PH_RADIAL_COEFFS        40
+#define PH_RADIAL_SHORT_SIDE    256
+#define PH_RADIAL_DEFAULT_SIGMA 1.0f
+/* Internal sentinel. Explicit sample counts still start at two. */
+#define PH_RADIAL_AUTO_SAMPLES  0
 
-/* Default Gaussian-blur sigma for Radial, aligned on pHash's own header default
- * (ph_compare_images(), aetilius/pHash), not on Zauner's Diplomarbeit, which reports "the
- * authors suggest 1 for both variables" (sigma and gamma) and is contradicted by pHash's
- * own default here. See docs/algorithm-provenance.md section 7. */
-#define PH_RADIAL_DEFAULT_SIGMA 3.5f
+int ph_radial_samples(int w, int h);
+void ph_radial_size(int *w, int *h);
+uint8_t *ph_radial_prepare(ph_context_t *ctx, int w, int h);
+double ph_radial_radius(int w, int h, float c, float sn);
 
 /* Upper bound on radial sigma: ph_gaussian_blur_sigma() (src/image/filters.c) derives its
  * kernel radius as ceil(3*sigma) and silently clamps it to 64 rather than growing the
@@ -265,21 +267,10 @@ const float *ph_get_dct_matrix_32(void);
  * produce blocks with different means and therefore a content-dependent bit pattern. */
 #define PH_BLOCK_MIN_SIZE 2
 
-/* Upper bounds for the Radial projection grid. The work is projections * samples bilinear
- * samples (about 3 ns each), independent of the image size, and the digest is always
- * PH_RADIAL_COEFFS coefficients, so past a few thousand of either nothing is gained.
- * Measured on tests/data/photo.jpeg and photo_complex.png (400 x 400), digest distance
- * (squared L2 over the 40 bytes) against a 16384 x 16384 reference:
- *
- *   projections x samples   time      squared L2 to the reference
- *     180 x  128 (default)   0.6 ms    147 / 272
- *    1440 x 1024             5.5 ms      7 /  17
- *    4096 x 4096              56 ms      4 /   2
- *
- * 4096 x 4096 is already within one unit per coefficient of a grid 16 times as fine, and its cost,
- * 56 ms, is that of decoding a large JPEG. A higher ceiling would buy no information and would let
- * a configuration taken from an untrusted source spend seconds of CPU on one call, which cannot be
- * cancelled.
+/* Each projection requires one bilinear read per sample. Capping both
+ * dimensions at 4096 bounds a configured grid at 2^24 reads, including
+ * automatic sampling of very long panoramas. See the convergence test
+ * in tests/src/test_radial.c and the timing sweep in docs/theory/radial.md.
  *
  * The lower bound on projections is a hard one: a DCT of an n-element vector has n
  * coefficients, so fewer angles than PH_RADIAL_COEFFS cannot produce the hash at all. */
@@ -315,9 +306,6 @@ _Static_assert(PH_RADIAL_COEFFS <= PH_DIGEST_MAX_BYTES,
 _Static_assert(PH_RADIAL_PROJECTIONS >= PH_RADIAL_MIN_PROJECTIONS &&
                    PH_RADIAL_PROJECTIONS <= PH_RADIAL_MAX_PROJECTIONS,
                "the default angle count must be inside the accepted range");
-_Static_assert(PH_RADIAL_SAMPLES >= PH_RADIAL_MIN_SAMPLES &&
-                   PH_RADIAL_SAMPLES <= PH_RADIAL_MAX_SAMPLES,
-               "the default sample count must be inside the accepted range");
 _Static_assert(PH_DCT_REDUCTION_SIZE >= PH_DCT_MIN_REDUCTION_SIZE &&
                    PH_DCT_REDUCTION_SIZE <= PH_DCT_MAX_REDUCTION_SIZE,
                "the default pHash reduction size must be inside the accepted range");

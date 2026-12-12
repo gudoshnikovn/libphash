@@ -18,8 +18,8 @@ image to grayscale and reduces it to its working size, which reads each one agai
 the hash proper runs on a few thousand values. One photograph, scaled to six sizes and
 saved as a JPEG at each, shows how the time follows the number of pixels:
 
-![Nine small panels, one per algorithm, each with the time of the hash against megapixels on logarithmic axes and the time to decode the same JPEG dashed: every hash rises in step with the pixel count; aHash, pHash, wHash, BMH and ColorMoments stay about twenty times below decoding, dHash about ten times, ColorHash a few times, and mHash and Radial come close to decoding at the largest size](../assets/generated/performance/sizes.light.svg#only-light)
-![Nine small panels, one per algorithm, each with the time of the hash against megapixels on logarithmic axes and the time to decode the same JPEG dashed: every hash rises in step with the pixel count; aHash, pHash, wHash, BMH and ColorMoments stay about twenty times below decoding, dHash about ten times, ColorHash a few times, and mHash and Radial come close to decoding at the largest size](../assets/generated/performance/sizes.dark.svg#only-dark)
+![Nine small panels, one per algorithm, each with the time of the hash against megapixels on logarithmic axes and the time to decode the same JPEG dashed: every hash rises in step with the pixel count; aHash, pHash, wHash, BMH and ColorMoments stay about twenty times below decoding, dHash about ten times, ColorHash a few times, and mHash comes close to decoding at the largest size](../assets/generated/performance/sizes.light.svg#only-light)
+![Nine small panels, one per algorithm, each with the time of the hash against megapixels on logarithmic axes and the time to decode the same JPEG dashed: every hash rises in step with the pixel count; aHash, pHash, wHash, BMH and ColorMoments stay about twenty times below decoding, dHash about ten times, ColorHash a few times, and mHash comes close to decoding at the largest size](../assets/generated/performance/sizes.dark.svg#only-dark)
 
 - **A hash costs in proportion to the pixels.** Twice the pixels, about twice the time:
   the pass over the full image is all of the cost that grows. mHash also does a fixed
@@ -28,9 +28,8 @@ saved as a JPEG at each, shows how the time follows the number of pixels:
 - **Decoding dominates the cheap hashes.** aHash, pHash, wHash and BMH share one pass,
   and take a small part of the decoding time, the smaller the larger the image; dHash,
   which resamples on its own, about twice theirs.
-- **mHash, Radial and the color hashes come close to decoding** on large images: they
-  blur, sample or count colors at full size. At 20 megapixels Radial takes about as long
-  as the decoding.
+- **Radial** reduces the grayscale image before blurring it. On the large
+  photograph the blur covers 384×256 pixels. mHash blurs all 20 megapixels.
 - **Decoding grows a little faster than the pixel count** on this photograph, because
   the larger JPEGs hold more bytes per pixel (the file sizes are in the table under the
   next chart): scaling the photograph down averages away fine detail and noise that its
@@ -119,7 +118,7 @@ it. On a 20-megapixel JPEG, loaded and hashed:
   a JPEG straight to ½, ¼ or ⅛ of its width and height. The decoding gets only somewhat
   cheaper, since every coefficient of the file is still read, but everything after it reads
   a fraction of the pixels: the saving is largest with the hashes that cost the most per
-  pixel. It changes the hash, a little for most algorithms and more for mHash and Radial
+  pixel. It changes the hash, a little for most algorithms and more for mHash
   ([Decoding at a reduced scale](../theory/preparation.md#decoding-at-a-reduced-scale)),
   and applies to JPEG only.
 - **Load as grayscale**, with

@@ -526,7 +526,7 @@ Two properties follow:
 - **This library's property corpus understates any algorithm that normalizes to a size
   larger than the corpus** (less so since its feature sizes scale with the corpus; see
   "The corpus" in [`methodology.md`](methodology.md#the-corpus)). On a 300×300 corpus
-  mHash separates at 2.70 (BMH 3.25, wHash 2.88, Radial 2.72, aHash 2.31, dHash 2.07,
+  mHash separates at 2.70 (BMH 3.25, wHash 2.88, Radial revision 1 2.72, aHash 2.31, dHash 2.07,
   pHash 1.89, ColorHash 1.82); on the 160×160 property corpus it separates at 2.62.
 - **A small local edit moves this hash no more than a rescale does.** On 200 photographs a
   patch over 4 % of the frame moves it about as far as halving the image's size, and a
@@ -650,12 +650,13 @@ about σ; N = 180 angles by default; **comparison by peak of cross-correlation (
 a default threshold of 0.9; and, uniquely among the four hashes in the thesis, **no
 normalization of image resolution**.
 
-**What this implementation does** (`src/hashes/radial.c`): a σ-parameterized Gaussian blur
-(**default σ = 3.5**, pHash's own header default) and gamma correction with a default of
-**1.0** — an exact identity, `pow(v/max, 1.0) * max == v` for any `max > 0` — then for
-each of `radial_projections` angles (**default 180**) spread over [0, π), sample
-`radial_samples` points (**default 128**) bilinearly along the line through the image
-center out to `min(w,h)/2` and compute the variance with exactly the source's formula.
+**What this implementation does** (`src/hashes/radial.c`): revision 2 reduces
+grayscale to a short side of at most 256 by exact area averaging, preserving
+aspect ratio. Gaussian blur (default σ = 1) and gamma (default 1) operate on
+that grid. Each of 180 lines through the center spans the frame. Its variance
+uses evenly spaced bilinear samples, by default one per pixel of the longer
+working side up to 4096.
+
 That vector is standardized to zero mean and unit variance, as pHash's
 `ph_feature_vector()` does; a vector with no spread worth the name — mean variance at most
 1e-6 gray levels², or a spread across angles below 1 % of the mean (squared coefficient of
@@ -667,8 +668,8 @@ cross-correlation over cyclic shifts, against a threshold of 0.9 — pHash's
 `ph_crosscorr()`.
 
 Measured on the synthetic corpus of `tests/src/test_hash_properties.c` (distances
-normalized to [0,1]), compared by peak cross-correlation: mean intra-distance 0.021, mean
-inter-distance 0.261, separability **2.72**.
+normalized to [0,1]), compared by peak cross-correlation: mean intra-distance 0.009, mean
+inter-distance 0.261, separability **3.40**.
 
 The vector is standardized before the transform. Without that, DCT coefficient 0 is the
 sum of the variances: always the largest of the 40, always quantized to 255, so one byte
@@ -684,52 +685,25 @@ other.
 | Comparison by the peak of cross-correlation, threshold 0.9 | conforms, one deliberate difference | `ph_radial_similarity()`, pHash's `ph_crosscorr()`. One deliberate difference: pHash divides by the first digest's variance alone, which makes its score asymmetric — `crosscorr(x,y)` and `crosscorr(y,x)` disagree. This uses the symmetric Pearson correlation. |
 | Rotation robustness is a few degrees, not arbitrary | a property of the algorithm | Measured below. The source is not contradicted; the tolerance is a few degrees plus a half turn. |
 | Default gamma 1.0, pixels raised to `gamma` directly, normalized by the buffer's own maximum before the power step and rescaled by it after | matches pHash's code | Default γ = 1.0 (an exact identity), as `ph_compare_images()` defaults it. Pixels are raised to γ after normalizing by the buffer's own maximum and rescaled by it, as pHash does. [Z10] reports 1 as the authors' suggestion; that is a suggestion the thesis records, not a formula from the paper. |
-| Blur is σ-parameterized (`ph_gaussian_blur_sigma()`), default σ = 3.5 | matches pHash's code | pHash's own header defaults `sigma` to 3.5. [Z10] reports the authors as suggesting σ = 1, which pHash's header does not follow — so 3.5 is the reference *implementation's* choice, not a value derived from the paper. |
-| 128 samples per projection, bilinearly interpolated | deliberate | The source integrates over the pixels of a one-pixel-wide strip, whose count varies with the angle and the image size; a fixed sample count is a different estimator of the same quantity. Cheaper and resolution-independent, but it is an approximation, not the definition. |
-| Radius capped at `min(w,h)/2` | deliberate | Keeps every projection inside the image. The source does not normalize resolution and does not discuss the cap. |
+| Area averaging to a short side of at most 256 | deliberate | Makes the blur scale comparable across large images. |
+| Default σ = 1 | follows [Z10] | Applied on the reduced grid. pHash defaults to 3.5 on the source. |
+| Whole line through the frame | conforms | Uses the region of pHash’s `ph_radon_projections()`. |
+| Bilinear samples including both endpoints | deliberate | pHash integrates a one-pixel strip. Here the point count is the same for every angle. |
 | Grayscale coefficients | pinned | As for aHash — see §1. |
 | Coefficients quantized by their own min and max | deliberate, and pHash's | Not in the paper, which says nothing about quantization. It is what pHash's `ph_dct()` does, it keeps the sign, and it makes the digest invariant to a rescaling of the whole variance vector. |
 | All-zero digest for a profile without angular structure: mean variance at most 1e-6 gray levels², or a spread across angles of at most 1 % of the mean | pinned | Not in the source, and the source could not supply one — it does not discuss degenerate input. Both bounds are chosen, not inherited, and measured next to `PH_RADIAL_MIN_RELATIVE_SPREAD`: a flat image leaves interpolation residue around 1e-8, and below a relative spread of 1e-4 the digest of an image correlates with that of the same image plus ±2 levels of noise at 0.4–0.7, where it describes the rounding rather than the image. Without the bound the standardization and the min-max quantizer would stretch that noise across the whole byte range and manufacture detail that is not there. The bound is relative, so a faint pattern keeps a digest of its own. |
 
 ### What "robust to rotation" amounts to here, measured
 
-The literature credits the radial variance hash with robustness to rotation, and it is
-worth being precise about how much: not arbitrary rotation.
+On a square synthetic image, an exact quarter turn shifts the variance profile
+by 90 of 180 positions (correlation 1.0000 in `test_hash_properties`). The DCT
+mixes those positions. Shifting the resulting bytes cannot undo that operation.
+A half turn reverses each line and preserves its variance. Other rotations can
+also change the pixels at the frame boundary.
 
-The mechanism is real and this implementation has it: a rotation cyclically shifts the
-vector of per-angle variances. Measured directly on a synthetic image and its exact
-quarter turn, the two 180-element variance vectors correlate at **0.9997 at a shift of
-exactly 90 places** — the rotation is in there, cleanly and completely.
-
-The hash is not that vector. It is 40 DCT coefficients of it, and the DCT is not
-shift-equivariant: a cyclic shift of a signal is not a cyclic shift of its transform. So
-what survives is a transform's tolerance to a small perturbation, not invariance to an
-arbitrary rotation. On `tests/data/photo.jpeg`, with the source's comparison and its 0.9
-threshold, the score is 0.995 at 1°, 0.957 at 3°, 0.53 at 15°, 0.35 at a quarter turn
-and 0.998 at a half turn (`test_radial_rotation_on_a_photograph`), where the variance
-profiles of the same pairs, compared at their best shift, stay above 0.998 at every whole
-degree ([measured](theory/radial.md#turning-the-image)).
-
-A few degrees — the kind a rescan, a crop-and-straighten or a re-encode introduces, and
-the kind the perceptual-hashing literature evaluates — and an exact half turn. The half
-turn is not the transform's doing: a projection line at α and at α+180 is the same line,
-so it is the identity on the variance vector before the DCT ever runs. On the smoother
-`photo_complex.png` the sweep holds out to 10° (0.939); on the deliberately
-high-frequency synthetic corpus, where a one-degree resample already moves its narrow
-stripes and small checkerboards, it is much weaker (mean 0.82 at 1°) — content matters,
-and the corpus is the pessimistic end of it.
-
-Quarter turns are not absorbed, and no comparison of these 40 coefficients can absorb
-them: pHash's maximization over cyclic shifts of the coefficients is not the group a
-rotation acts through. pHash behaves identically. Recovering large rotations would mean
-storing something a shift does not destroy — the magnitudes of the first Fourier
-coefficients of the variance vector are exactly shift-invariant, for instance — which
-would be a departure from the source, and is not done.
-
-Radial follows its source end to end: projections, standardization, transform,
-quantization, comparison, and pHash's blur and gamma defaults. At the default γ = 1.0 the
-gamma step is an exact identity (`(v/max)^1.0 * max == v`); the exponent convention and
-the normalization by the buffer's maximum matter only to a caller who sets γ explicitly.
+On `tests/data/photo.jpeg`, `test_radial_rotation_on_a_photograph` measures
+0.994 at 1°, 0.953 at 3°, 0.571 at 15°, 0.496 at 90° and 1.000 at 180°.
+See [the rotation sweep](theory/radial.md#turning-the-image).
 
 ---
 

@@ -91,7 +91,7 @@ Release build with the bundled decoders, one thread, minimum of 5–300 runs):
 | aHash, pHash, wHash, BMH | 0.05 ms each | 2.6 ms each |
 | dHash | 0.06 ms | 6.3 ms |
 | ColorHash | 0.13 ms | 17 ms |
-| mHash, Radial | 0.94, 0.61 ms | 34, 49 ms |
+| mHash, Radial | 0.94, 0.38 ms | 34, 3.2 ms |
 
 A hash's cost grows with the image's pixel count, since the reduction to its working size
 reads every pixel; for large JPEGs `ph_context_set_decode_scale()` cuts both. The batch API
