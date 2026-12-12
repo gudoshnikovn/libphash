@@ -35,6 +35,60 @@ int ph_resize_mitchell(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw,
     return result != NULL;
 }
 
+/* Mitchell-Netravali with B = C = 1/3. */
+static stbir_real mitchell(stbir_real x) {
+    if (x < 0) {
+        x = -x;
+    }
+    if (x < 1) {
+        return (16 + x * x * (21 * x - 36)) / 18;
+    }
+    if (x < 2) {
+        return (32 + x * (-60 + x * (36 - 7 * x))) / 18;
+    }
+    return 0;
+}
+
+/* The seven sigma-1 Gaussian samples exp(-i*i/2), i = -3..3. stb
+ * normalizes each output sample and clamps the combined kernel at the edge.
+ * When shrinking, one source pixel spans scale output pixels. */
+static stbir_real mh_kernel(stbir_real x, stbir_real scale, void *user) {
+    (void)user;
+    return mitchell(x) + 0.6065306597126334 * (mitchell(x - scale) + mitchell(x + scale)) +
+           0.1353352832366127 * (mitchell(x - 2 * scale) + mitchell(x + 2 * scale)) +
+           0.011108996538242306 * (mitchell(x - 3 * scale) + mitchell(x + 3 * scale));
+}
+
+static stbir_real mh_support(stbir_real scale, void *user) {
+    (void)user;
+    return 2 + 3 * scale;
+}
+
+/* When enlarging, stb expresses distances in source pixels. */
+static stbir_real mh_expand(stbir_real x, stbir_real scale, void *user) {
+    (void)scale;
+    return mh_kernel(x, 1, user);
+}
+
+static stbir_real mh_expand_support(stbir_real scale, void *user) {
+    (void)scale;
+    return mh_support(1, user);
+}
+
+int ph_mhash_resize(const uint8_t *src, int sw, int sh, uint8_t *dst, int size) {
+    if (!src || !dst || sw <= 0 || sh <= 0 || size <= 0) {
+        return 0;
+    }
+    STBIR_RESIZE resize;
+    stbir_resize_init(&resize, src, sw, sh, 0, dst, size, size, 0, STBIR_1CHANNEL,
+                      STBIR_TYPE_UINT8);
+    return stbir_set_filter_callbacks_new(&resize, sw > size ? mh_kernel : mh_expand,
+                                          sw > size ? mh_support : mh_expand_support, NULL,
+                                          sh > size ? mh_kernel : mh_expand,
+                                          sh > size ? mh_support : mh_expand_support, NULL) &&
+           stbir_resize_extended(&resize);
+}
+
 /* Area averaging on one axis, in integer units: the axis is src_len * dst_len units long,
  * source pixel i covers [i * dst_len, (i + 1) * dst_len) and output cell k covers
  * [k * src_len, (k + 1) * src_len). Cell k takes `first` with weight w_first, every pixel

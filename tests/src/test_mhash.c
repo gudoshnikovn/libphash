@@ -383,7 +383,33 @@ void test_mhash_params_setter() {
     PASS("test_mhash_params_setter");
 }
 
+/* At unit scale the sampled Mitchell weights are [1,16,1]/18.
+ * A vertical stripe makes the horizontal convolution directly observable. */
+static void test_mhash_fused_resize(void) {
+    uint8_t stripe[15] = {0}, grid[15 * 15];
+    stripe[7] = 255;
+    ASSERT(ph_mhash_resize(stripe, 15, 1, grid, 15));
+    double g[11] = {0}, total = 0;
+    for (int i = -3; i <= 3; i++) {
+        g[5 + i] = exp(-0.5 * i * i);
+        total += g[5 + i];
+    }
+    for (int i = -4; i <= 4; i++) {
+        double value = 255 * (g[4 + i] + 16 * g[5 + i] + g[6 + i]) / (18 * total);
+        for (int j = 0; j < 15; j++) {
+            ASSERT_INT_EQ((int)round(value), grid[j * 15 + 7 + i]);
+        }
+    }
+    memset(stripe, 123, sizeof(stripe));
+    ASSERT(ph_mhash_resize(stripe, 1, 15, grid, 5));
+    for (int i = 0; i < 25; i++) {
+        ASSERT_INT_EQ(123, grid[i]);
+    }
+    PASS("test_mhash_fused_resize");
+}
+
 int main() {
+    test_mhash_fused_resize();
     test_mh_kernel_matches_the_definition();
     test_equalize_histogram_unit();
     test_gaussian_blur_sigma_unit();

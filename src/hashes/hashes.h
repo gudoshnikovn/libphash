@@ -148,7 +148,6 @@ const float *ph_get_dct_matrix_32(void);
  */
 #define PH_MH_ALPHA           2.0f
 #define PH_MH_LEVEL           1.0f
-#define PH_MH_BLUR_SIGMA      1.0f
 #define PH_MH_EQUALIZE_LEVELS 256
 #define PH_MH_GRID            31
 

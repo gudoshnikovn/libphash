@@ -90,8 +90,7 @@ static void mhash_direct_digest(const uint8_t *norm, int n, const float *kernel,
 }
 
 /* One mHash computation with the given parameters, recomputed from its stages and checked
- * against ph_compute_mhash() with the same parameters: `blurred` is the grayscale image
- * after the sigma-1 blur, which no parameter changes; `resized` the image normalized to
+ * against ph_compute_mhash() with the same parameters: `resized` is the image normalized to
  * size x size, and `norm` the same equalized. */
 typedef struct {
     float alpha, level;
@@ -107,8 +106,7 @@ static void mhash_free(mhash_stages_t *s) {
     free(s->resized);
 }
 
-static int mhash_run(ph_context_t *ctx, const uint8_t *blurred, float alpha, float level, int size,
-                     mhash_stages_t *s) {
+static int mhash_run(ph_context_t *ctx, float alpha, float level, int size, mhash_stages_t *s) {
     s->alpha = alpha;
     s->level = level;
     s->size = size;
@@ -119,8 +117,8 @@ static int mhash_run(ph_context_t *ctx, const uint8_t *blurred, float alpha, flo
     if (!s->norm || !s->resized) {
         return fail("out of memory", NULL);
     }
-    if (!ph_resize_mitchell(blurred, ctx->image.width, ctx->image.height, s->resized, size, size)) {
-        return fail("ph_resize_mitchell failed", NULL);
+    if (!ph_mhash_resize(ph_get_gray(ctx), ctx->image.width, ctx->image.height, s->resized, size)) {
+        return fail("ph_mhash_resize failed", NULL);
     }
     memcpy(s->norm, s->resized, npix);
     ph_equalize_histogram(s->norm, npix, PH_MH_EQUALIZE_LEVELS);
@@ -163,30 +161,12 @@ static void mhash_json(json_t *j, const char *key, const mhash_stages_t *s, int 
     json_close_object(&o);
 }
 
-/* The grayscale image of `ctx` blurred at mHash's sigma, as ph_compute_mhash() blurs it;
- * malloc'd. */
-static uint8_t *mhash_blur(ph_context_t *ctx) {
-    size_t n = (size_t)ctx->image.width * (size_t)ctx->image.height;
-    const uint8_t *gray = ph_get_gray(ctx);
-    uint8_t *out = malloc(n);
-    float *scratch = malloc(n * sizeof(float));
-    if (gray && out && scratch) {
-        ph_gaussian_blur_sigma(gray, ctx->image.width, ctx->image.height, PH_MH_BLUR_SIGMA, scratch,
-                               out);
-    } else {
-        free(out);
-        out = NULL;
-    }
-    free(scratch);
-    return out;
-}
-
 /* The scales and sizes `site_stages mhash` shows, the default last in each list. */
 static const float levels[] = {0.0f, 2.0f, PH_MH_LEVEL};
 static const int sizes[] = {256, 1024, PH_MH_IMAGE_SIZE};
 
 /* site_stages mhash <image> <outdir>
- *     original.ppm, gray.pgm, blurred.pgm (the sigma-1 blur), resized.pgm (normalized to
+ *     original.ppm, gray.pgm, resized.pgm (normalized to
  *     512x512), equalized.pgm, response.f32 (the response to the kernel at every pixel,
  *     raw floats) and mhash.json: the kernel, the 31x31 block grid and the digest, for
  *     the defaults and for the other kernel scales and sizes, each checked against
@@ -203,14 +183,13 @@ int mode_mhash(int argc, char **argv) {
     int w = ctx->image.width, h = ctx->image.height;
     int status = 0;
     mhash_stages_t by_level[COUNT(levels)] = {{0}}, by_size[COUNT(sizes)] = {{0}}, dec = {0};
-    uint8_t *blurred = NULL, *dec_blurred = NULL;
     float *response = NULL, *scratch = NULL;
-    int bad = !write_gray_stages(ctx, outdir, &status) || !(blurred = mhash_blur(ctx));
+    int bad = !write_gray_stages(ctx, outdir, &status);
     for (size_t k = 0; k < COUNT(levels) && !bad; k++) {
-        bad = mhash_run(ctx, blurred, PH_MH_ALPHA, levels[k], PH_MH_IMAGE_SIZE, &by_level[k]);
+        bad = mhash_run(ctx, PH_MH_ALPHA, levels[k], PH_MH_IMAGE_SIZE, &by_level[k]);
     }
     for (size_t k = 0; k < COUNT(sizes) && !bad; k++) {
-        bad = mhash_run(ctx, blurred, PH_MH_ALPHA, PH_MH_LEVEL, sizes[k], &by_size[k]);
+        bad = mhash_run(ctx, PH_MH_ALPHA, PH_MH_LEVEL, sizes[k], &by_size[k]);
     }
     ph_free(ctx);
     const mhash_stages_t *def = &by_level[COUNT(levels) - 1];
@@ -229,14 +208,13 @@ int mode_mhash(int argc, char **argv) {
                             digest_double);
         mhash_direct_digest(def->norm, n, def->kernel, def->side, def->block, 0, scratch,
                             digest_float);
-        status |= write_pnm(outdir, "blurred.pgm", blurred, w, h, 1);
         status |= write_pnm(outdir, "resized.pgm", def->resized, n, n, 1);
         status |= write_pnm(outdir, "equalized.pgm", def->norm, n, n, 1);
         status |= write_f32(outdir, "response.f32", response, (size_t)n * n);
     }
     if (!bad) {
-        bad = load_decoder_gray(&ctx, argv[0]) || !(dec_blurred = mhash_blur(ctx)) ||
-              mhash_run(ctx, dec_blurred, PH_MH_ALPHA, PH_MH_LEVEL, PH_MH_IMAGE_SIZE, &dec);
+        bad = load_decoder_gray(&ctx, argv[0]) ||
+              mhash_run(ctx, PH_MH_ALPHA, PH_MH_LEVEL, PH_MH_IMAGE_SIZE, &dec);
         ph_free(ctx);
     }
 
@@ -272,8 +250,6 @@ int mode_mhash(int argc, char **argv) {
         mhash_free(&by_size[k]);
     }
     mhash_free(&dec);
-    free(blurred);
-    free(dec_blurred);
     free(response);
     free(scratch);
     return f ? status : 1;
@@ -284,16 +260,14 @@ static int mhash_direct_row(ph_context_t *ctx, json_t *row, const char *path) {
     (void)path;
     const int n = PH_MH_IMAGE_SIZE;
     mhash_stages_t s = {0};
-    uint8_t *blurred = mhash_blur(ctx);
     float *response = malloc((size_t)n * n * sizeof(float));
-    int bad = !blurred || !response || mhash_run(ctx, blurred, PH_MH_ALPHA, PH_MH_LEVEL, n, &s);
+    int bad = !response || mhash_run(ctx, PH_MH_ALPHA, PH_MH_LEVEL, n, &s);
     for (int in_double = 1; in_double >= 0 && !bad; in_double--) {
         uint8_t digest[PH_MH_BYTES];
         mhash_direct_digest(s.norm, n, s.kernel, s.side, s.block, in_double, response, digest);
         json_int(row, in_double ? "double" : "float", bits_apart(digest, s.digest, PH_MH_BYTES));
     }
     mhash_free(&s);
-    free(blurred);
     free(response);
     return bad;
 }

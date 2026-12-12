@@ -473,7 +473,7 @@ differences in kind and one in arithmetic.
 | Difference | Class | Note |
 |---|---|---|
 | Separable truncated Gaussian at σ = 1, not Deriche's recursive approximation | deliberate | CImg's `blur()` is a recursive filter; this is a direct kernel truncated at 3σ. Both approximate the same Gaussian. |
-| Resize through stb's Mitchell filter (`ph_resize_mitchell()`), not CImg's quintic | deliberate | Different interpolator, same step. |
+| Combined Gaussian and Mitchell resampling | deliberate | Revision 3 applies the Gaussian in source pixels inside the Mitchell kernel. Clamping once and removing intermediate byte rounding changes digests and avoids two full-size buffers. |
 | Block sums computed through an integral image rather than by filtering every pixel | deliberate, and strictly better | See below. This is the one change that moves the numbers, and it moves them the right way. |
 | Values are not bit-identical to pHash's | consequence of the three above | Reproducing them would mean reimplementing CImg's blur, resize and equalizer, for a comparison nothing here can run: there is no pHash build to check against. The construction and every parameter of it are reproduced; the arithmetic is not. |
 | Zero-crossings are not detected | **not a divergence** | Worth stating because the name invites it: Marr and Hildreth find edges as the zero-crossings of the filtered image, and *neither* pHash nor this code looks for one. The response is block-summed and thresholded against a local mean. The operator is theirs; the edge detector is not being implemented, by either. |

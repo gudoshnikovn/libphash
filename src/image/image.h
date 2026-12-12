@@ -55,6 +55,9 @@ int ph_area_downscale(ph_context_t *ctx, int dw, int dh, uint8_t *dst);
  * success, 0 on an allocation failure. */
 int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh, uint64_t *out);
 
+/* mHash: blur and resample to a square, returning zero on failure. */
+int ph_mhash_resize(const uint8_t *src, int sw, int sh, uint8_t *dst, int size);
+
 /* Area to 36x32, then Lanczos3 to 9x8. Returns zero on allocation failure. */
 int ph_dhash_grid(ph_context_t *ctx, uint8_t *dst);
 

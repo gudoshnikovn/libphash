@@ -18,6 +18,7 @@ whash	2	2.1.0	Include median ties when this brings the bit count closer to 32.	y
 bmh	1	2.0.0	first revision	-
 mhash	1	2.0.0	first revision	-
 mhash	2	2.1.0	Mitchell resampling with stb_image_resize2 v2.51	yes
+mhash	3	2.1.0	Fuse the sigma-1 Gaussian and Mitchell resize with a single rounding.	yes
 radial	1	2.0.0	first revision	-
 radial	2	2.1.0	Area reduction to a short side of 256, sigma 1, full-frame projections and deterministic math	yes
 color_hash	1	2.0.0	first revision	-

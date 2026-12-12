@@ -42,15 +42,18 @@ $$
 the same integer approximation of the ITU-R BT.601 weights as for every grayscale hash.
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) changes them; [image preparation](preparation.md#grayscale) has why these weights.
 
-**2. Blur.** The grayscale image is blurred at full resolution by a Gaussian of standard
-deviation 1 pixel, cut off at 3 pixels on either side and scaled so its seven weights add
-up to 1, first along the rows and then along the columns; the edges repeat their last
-pixel, and each result is rounded to a whole gray level.
+**2–3. Blur and normalize to 512×512.** Revision 3 combines the two operations.
+For a source axis of length $L$ and target size $n$, let $s=\min(1,n/L)$.
+In units of the coarser grid the weight at offset $x$ is
 
-**3. Normalize to 512×512.** The blurred image is resampled to 512×512 with the Mitchell
-filter, regardless of its aspect ratio: a wide picture is squeezed, a tall one stretched.
-Every image then reaches the filter at the same size, so the filter's scale is the same
-fraction of every picture.
+$$
+w(x)=\sum_{i=-3}^{3} e^{-i^2/2} M(x-is),
+$$
+
+where $M$ is the Mitchell cubic. The seven Gaussian samples are spaced one
+source pixel apart. Normalize the weights, repeat the edge at the boundary
+of the combined filter and round to bytes only after both axes. This removes
+the intermediate blurred image and changes rounding and edge pixels.
 
 **4. Equalize.** Each gray level $v$ is replaced by its rank among the image's
 $N = 512^2$ pixels,
@@ -410,11 +413,8 @@ How the nine algorithms compare is on
 
 ## Cost
 
-mHash is the most expensive of the hashes on a small image. The grayscale conversion, the
-blur and the resampling read every pixel of the image and grow with it; the equalizing
-and the integral image work at 512×512 whatever the image; the block sums take a fixed
-280 thousand multiply-adds. On a large image the blur, at full resolution, is most of
-the time.
+The combined filter reads the source directly. It saves five bytes of temporary
+storage per source pixel. Equalization and block sums run on the normalized grid.
 
 ??? info "How this was measured"
 
@@ -473,15 +473,10 @@ unrelated image's.
 ![Block sums at sizes 256, 512 and 1024, with the bits each digest differs from the default's](../assets/generated/mhash/sizes.light.svg#only-light)
 ![Block sums at sizes 256, 512 and 1024, with the bits each digest differs from the default's](../assets/generated/mhash/sizes.dark.svg#only-dark)
 
-The work that depends on `size` grows with its square; the blur, which does not, is the
-larger part on a large image. Here is the time against `size` on the two timed images:
+Equalization and the integral image scale with the area of the normalized grid.
 
 ![Time of mHash against size on a 400×400 and a 20-megapixel image, both axes logarithmic](../assets/generated/mhash/cost-size.light.svg#only-light){ width="560" }
 ![Time of mHash against size on a 400×400 and a 20-megapixel image, both axes logarithmic](../assets/generated/mhash/cost-size.dark.svg#only-dark){ width="560" }
-
-On the small image the time grows slowly up to the default and roughly with the square
-of `size` above it; on the large one the blur's cost hides it up to a size several times
-the default.
 
 ??? info "The numbers behind the chart"
 
@@ -541,7 +536,7 @@ by the zero-crossings of the response: the response is summed over blocks and co
 within windows. The operator is theirs; the edge detector is not implemented.
 
 The digest is not bit for bit pHash's. pHash blurs with Deriche's recursive filter and
-resamples with a quintic filter, where this library uses a direct Gaussian and the
+resamples with a quintic filter, where this library uses a Gaussian convolved with the
 Mitchell filter; it also computes the block sums the long way. The construction and every
 parameter are reproduced; the arithmetic is not
 ([provenance § 5](../algorithm-provenance.md#5-mhash--marrhildreth-hash)).

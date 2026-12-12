@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hash changes
 
+- **BREAKING CHANGES** mHash revision 3 combines the Gaussian and Mitchell filters.
+  Recompute stored mHash digests at all sizes and parameter settings (#65).
+
 - **BREAKING CHANGES** ColorMoments revision 2 stores opponent color moments and
   gives intensity one quarter weight. Recompute all ColorMoments digests (#41).
 

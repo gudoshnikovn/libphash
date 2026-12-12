@@ -23,7 +23,7 @@ BITS = 576  # the robustness chart's scale: bits of the digest
 
 def _stages(tool, image):
     """`site_stages mhash` on `image`: (json, {name: pixels}, response as an n×n array)."""
-    st, px = run_stages(tool, ALGO, image, ("original.ppm", "gray.pgm", "blurred.pgm",
+    st, px = run_stages(tool, ALGO, image, ("original.ppm", "gray.pgm",
                                             "resized.pgm", "equalized.pgm"),
                         floats=("response.f32",))
     n = st["default"]["size"]

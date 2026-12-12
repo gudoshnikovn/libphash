@@ -308,7 +308,7 @@ one method, the exact area average; the others filter.
 | [pHash](phash.md) | a 32×32 area average (the `dct_size`) |
 | [wHash](whash.md) | a 16×16 area average; in the full mode, a box filter to the largest power of two that fits the shorter side |
 | [BMH](bmh.md) | a 16×16 area average (the `block_size`) |
-| [mHash](mhash.md) | a Gaussian blur of σ = 1 at full size, then 512×512 by the Mitchell filter |
+| [mHash](mhash.md) | 512×512 by Mitchell convolved with a σ = 1 source-pixel Gaussian |
 | [Radial](radial.md) | area average to a short side of at most 256, then a Gaussian blur of σ = 1 and lines through the whole frame |
 
 ColorHash and ColorMoments reduce nothing: they count every pixel of the color image.

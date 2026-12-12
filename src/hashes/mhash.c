@@ -25,7 +25,7 @@
  *
  *   - the blur is a truncated separable Gaussian at sigma 1, not Deriche's recursive
  *     approximation of one;
- *   - the resize to 512x512 goes through ph_resize_mitchell(), i.e. stb's Mitchell
+ *   - the resize to 512x512 fuses the Gaussian with a Mitchell
  *     filter, where pHash asks CImg for quintic interpolation.
  *
  * Note what this is not, despite the name: Marr and Hildreth detect edges as the
@@ -195,24 +195,6 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
         return PH_ERR_ALLOCATION_FAILED;
     }
 
-    /* The blur runs at full resolution, before the resize, as in the source. Its two
-     * buffers -- five bytes per source pixel -- are plain heap allocations released here,
-     * not arena blocks: the arena keeps its high-water mark for the life of the context,
-     * so on a 20-megapixel image it would hold another ~100 MB after the call (on glibc,
-     * RSS after the call 177 MB against 98 MB), and it buys no time -- the call measures
-     * the same with either (35.7 ms). */
-    size_t src_pixels = ph_size(ctx->image.width) * ph_size(ctx->image.height);
-    uint8_t *blurred = malloc(src_pixels);
-    float *blur_scratch = malloc(src_pixels * sizeof(float));
-    if (!blurred || !blur_scratch) {
-        free(blurred);
-        free(blur_scratch);
-        return PH_ERR_ALLOCATION_FAILED;
-    }
-    ph_gaussian_blur_sigma(gray, ctx->image.width, ctx->image.height, PH_MH_BLUR_SIGMA,
-                           blur_scratch, blurred);
-    free(blur_scratch);
-
     /* One arena request for everything. Two would not do: ph_get_scratchpad() may grow
      * the arena, which reallocates its backing buffer and invalidates any pointer already
      * handed out from it -- `norm` in particular. The block-sum scratch comes first: the
@@ -223,18 +205,15 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *scratch = ph_get_scratchpad(ctx, work_bytes + npix);
     if (!scratch) {
-        free(blurred);
         return PH_ERR_ALLOCATION_FAILED;
     }
     uint8_t *work = scratch;
     uint8_t *norm = scratch + work_bytes;
 
-    if (!ph_resize_mitchell(blurred, ctx->image.width, ctx->image.height, norm, n, n)) {
-        free(blurred);
+    if (!ph_mhash_resize(gray, ctx->image.width, ctx->image.height, norm, n)) {
         ph_arena_release(ctx, arena_mark);
         return PH_ERR_ALLOCATION_FAILED;
     }
-    free(blurred);
     ph_equalize_histogram(norm, npix, PH_MH_EQUALIZE_LEVELS);
 
     /* 17x17 at the default alpha and level; ph_context_set_mhash_params() keeps the side
