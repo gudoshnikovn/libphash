@@ -623,18 +623,18 @@ static void test_colour_moments_match_the_definitions(void) {
     ph_channel_moments_t all[PH_COLOR_CHANNELS];
     ph_compute_moments(rgb, 4, 3, all);
     ph_channel_moments_t m = all[0];
-    assert_close(m.mean, 25.0, 1e-9, "colour moment 1 (mean)");
-    assert_close(m.std_dev, sqrt(1875.0), 1e-9, "colour moment 2 (standard deviation)");
-    assert_close(m.skew, cbrt(93750.0), 1e-9, "colour moment 3 (skewness)");
+    assert_close(m.mean, 25.0 / sqrt(2.0), 1e-9, "colour moment 1 (mean)");
+    assert_close(m.std_dev, sqrt(1875.0) / sqrt(2.0), 1e-9, "colour moment 2 (standard deviation)");
+    assert_close(m.skew, cbrt(93750.0) / sqrt(2.0), 1e-9, "colour moment 3 (skewness)");
 
     /* The mirrored distribution {100, 100, 100, 0} must give the same magnitude of skew
      * with the opposite sign. cbrt(), not pow(x, 1/3), is what makes this work. */
     uint8_t mirrored[4 * 3] = {100, 0, 0, 100, 0, 0, 100, 0, 0, 0, 0, 0};
     ph_compute_moments(mirrored, 4, 3, all);
     ph_channel_moments_t n = all[0];
-    assert_close(n.mean, 75.0, 1e-9, "mirrored mean");
-    assert_close(n.std_dev, sqrt(1875.0), 1e-9, "mirrored standard deviation");
-    assert_close(n.skew, -cbrt(93750.0), 1e-9, "mirrored skewness is negative");
+    assert_close(n.mean, 75.0 / sqrt(2.0), 1e-9, "mirrored mean");
+    assert_close(n.std_dev, sqrt(1875.0) / sqrt(2.0), 1e-9, "mirrored standard deviation");
+    assert_close(n.skew, -cbrt(93750.0) / sqrt(2.0), 1e-9, "mirrored skewness is negative");
 
     printf("test_colour_moments_match_the_definitions: PASSED\n");
 }
@@ -667,10 +667,14 @@ static void test_colour_moments_digest_keeps_the_skew_sign(void) {
         double sb = (double)ph_read_i16_be(&db.data[at]) / (double)PH_VECTOR16_SCALE;
 
         /* Opposite signs, equal magnitudes -- and the magnitude is the definition's. */
+        if (c < 2) {
+            ASSERT(sa == 0 && sb == 0);
+            continue;
+        }
         ASSERT(sa > 0.0);
         ASSERT(sb < 0.0);
-        assert_close(sa, cbrt(93750.0), 0.01, "skewness of the darker image");
-        assert_close(sb, -cbrt(93750.0), 0.01, "skewness of the mirrored image");
+        assert_close(sa, cbrt(93750.0) * sqrt(3.0) / 4, 0.01, "skewness of the darker image");
+        assert_close(sb, -cbrt(93750.0) * sqrt(3.0) / 4, 0.01, "skewness of the mirrored image");
     }
 
     /* The whole point: mirrored distributions are different digests. */

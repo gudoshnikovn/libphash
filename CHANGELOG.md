@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hash changes
 
+- **BREAKING CHANGES** ColorMoments revision 2 stores opponent color moments and
+  gives intensity one quarter weight. Recompute all ColorMoments digests (#41).
+
 - **BREAKING CHANGES** dHash revision 3 uses a 36×32 area grid followed by Lanczos3.
   Recompute stored dHash values for all image sizes (#38).
 

@@ -22,3 +22,4 @@ radial	1	2.0.0	first revision	-
 radial	2	2.1.0	Area reduction to a short side of 256, sigma 1, full-frame projections and deterministic math	yes
 color_hash	1	2.0.0	first revision	-
 color_moments	1	2.0.0	first revision	-
+color_moments	2	2.1.0	Use two opponent axes and quarter-weight intensity.	yes

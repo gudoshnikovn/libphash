@@ -250,7 +250,8 @@ void test_every_algorithm_is_defined_on_degenerate_geometry(void) {
  *            else, and the convention aHash follows too;
  *   ColorHash    one bin holds every pixel and bins are scaled against the largest, so
  *            that bin is 255 and the other 107 are 0;
- *   ColorMoments the mean is the fill value; the second and third central moments are 0.
+ *   ColorMoments only the intensity mean can be nonzero; the second and third central moments are
+ * 0.
  *
  * pHash is deliberately absent: on a uniform image its AC coefficients are float residue,
  * so the answer is near zero rather than one exact value. See
@@ -303,7 +304,7 @@ void test_uniform_images_have_documented_digests(void) {
                                  (double)PH_VECTOR16_SCALE;
                 double skew = (double)ph_read_i16_be(&r.moments.data[(feature + 2) * 2]) /
                               (double)PH_VECTOR16_SCALE;
-                ASSERT_FLOAT_EQ((double)v, mean, 0.01);
+                ASSERT_FLOAT_EQ(c == 2 ? sqrt(3.0) * v / 4 : 0, mean, 0.01);
                 ASSERT_FLOAT_EQ(0.0, std_dev, 0.01);
                 ASSERT_FLOAT_EQ(0.0, skew, 0.01);
             }

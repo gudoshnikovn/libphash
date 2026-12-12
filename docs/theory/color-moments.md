@@ -16,7 +16,7 @@ digest.
 |---|---|
 | **Call** | [`ph_compute_color_moments_hash()`](../api/digests.md#ph_compute_color_moments_hash), or [`PH_ALGO_COLOR_MOMENTS`](../api/algorithms.md#PH_ALGO_COLOR_MOMENTS) in [`ph_compute_digest()`](../api/algorithms.md#ph_compute_digest) |
 | **Output** | digest of 18 bytes, nine signed 16-bit numbers, compared with [`ph_l2_distance()`](../api/compare.md#ph_l2_distance), never bit by bit |
-| **Source** | the color moments of Markus Stricker and Markus Orengo, "Similarity of color images", 1995, known from a restatement of the paper; computed on RGB where the restatement uses HSV ([provenance](../algorithm-provenance.md#9-colormoments)) |
+| **Source** | the color moments of Markus Stricker and Markus Orengo, "Similarity of color images", 1995, known from a restatement of the paper; computed on opponent axes where the restatement uses HSV ([provenance](../algorithm-provenance.md#9-colormoments)) |
 --8<-- "docs/assets/generated/color_moments/cost-row.md"
 
 ## The steps
@@ -25,17 +25,16 @@ ColorMoments has no parameters. Every picture on this page is computed by the li
 from the same photograph, and the digest at the end is what
 `ph_compute_color_moments_hash()` returns for it.
 
-![The example photograph beside the histograms of its red, green and blue channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.light.svg#only-light)
-![The example photograph beside the histograms of its red, green and blue channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.dark.svg#only-dark)
+![The example photograph beside the histograms of its the two opponent axes and intensity channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.light.svg#only-light)
+![The example photograph beside the histograms of its the two opponent axes and intensity channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.dark.svg#only-dark)
 
-The histograms on the right are what the nine numbers summarize. Each channel of the
-example has a tall peak on the light side, the white pot and the background, and a long,
-low tail toward the dark, the cactus and the shadows: so its mean lies left of the peak,
-and its skewness is negative, the arrow pointing to the tail.
+**1. Project each pixel.** In digest order, the three coordinates are
 
-**1. Channels.** There is no grayscale step: the moments are taken over the $N$ pixels of
-each of the channels $R$, $G$ and $B$ separately, as they were decoded. Below, $p_j$ is
-the level, 0 to 255, of pixel $j$ in one channel.
+$$
+p_1=(R-G)/\sqrt{2},\quad p_2=(R+G-2B)/\sqrt{6},\quad p_3=(R+G+B)/(4\sqrt{3}).
+$$
+
+For each coordinate separately, let $p_j$ below denote its value at pixel $j$.
 
 **2. Mean.**
 
@@ -75,20 +74,18 @@ $$
 q = \operatorname{round}(128 \cdot x), \qquad -32768 \le q \le 32767 .
 $$
 
-The scale is the largest power of two that fits every value an 8-bit channel can give:
-the mean reaches at most 255, $\sigma$ 127.5 and the skewness ±116.85, all from images of
-two levels, and $255 \cdot 128 = 32640$. No value is ever clipped.
+The largest absolute coordinate is $510/\sqrt{6}$. All nine features fit at scale 128.
 
 --8<-- "docs/assets/generated/color_moments/stage-numbers.md"
 
 ## Digest layout
 
 Bytes $2i$ and $2i + 1$ hold number $i$, with $i = 3 \cdot \text{channel} + \text{moment}$:
-red first, then green, then blue, and within each channel the mean, the standard
+red minus green first, then yellow minus blue, then weighted intensity, and within each channel the mean, the standard
 deviation and the skewness.
 
-![The 18 bytes of the example's digest as nine pairs, three rows for red, green and blue and three columns for mean, standard deviation and skewness, each pair labeled with its byte positions, the signed integer it holds, and that integer divided by 128](../assets/generated/color_moments/bit-order.light.svg#only-light)
-![The 18 bytes of the example's digest as nine pairs, three rows for red, green and blue and three columns for mean, standard deviation and skewness, each pair labeled with its byte positions, the signed integer it holds, and that integer divided by 128](../assets/generated/color_moments/bit-order.dark.svg#only-dark)
+![The 18 bytes of the example's digest as nine pairs, three rows for the two opponent axes and intensity and three columns for mean, standard deviation and skewness, each pair labeled with its byte positions, the signed integer it holds, and that integer divided by 128](../assets/generated/color_moments/bit-order.light.svg#only-light)
+![The 18 bytes of the example's digest as nine pairs, three rows for the two opponent axes and intensity and three columns for mean, standard deviation and skewness, each pair labeled with its byte positions, the signed integer it holds, and that integer divided by 128](../assets/generated/color_moments/bit-order.dark.svg#only-dark)
 
 In hexadecimal ([`ph_digest_to_hex()`](../api/text.md#ph_digest_to_hex) writes byte 0
 first) every four digits are one number: `438e` is 17294, a red mean of
@@ -317,22 +314,12 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 
 ### Tone against color
 
-ColorMoments is a color hash, and a color hash is the tool for images that are the same
-picture in different colors, where the structural hashes move a few bits at most. On
-that task it loses to the tone. Turning the hue keeps each pixel's lightest and darkest
-channel levels and moves them from one channel to another; for the muted colors most
-photographs are made of, the three channels of a pixel are close, and swapping them
-changes little. A change of brightness moves every level of every channel.
+Adding the same offset to R, G and B leaves both opponent coordinates unchanged
+until clipping. Revision 2 scales all three intensity moments by ¼ so that a
+brightness shift contributes less to distance. Noise can still change color spread.
 
 ![L2 distance from the original for brightness, contrast and gamma changes of 15 to 20 %, which copies go through, beside hue turns of 30, 90 and 180 degrees, over both corpora, against the threshold that accepts 95 % of copies](../assets/generated/color_moments/tone-color.light.svg#only-light)
 ![L2 distance from the original for brightness, contrast and gamma changes of 15 to 20 %, which copies go through, beside hue turns of 30, 90 and 180 degrees, over both corpora, against the threshold that accepts 95 % of copies](../assets/generated/color_moments/tone-color.dark.svg#only-dark)
-
-On the photographs, a hue turned by 30 degrees moves the digest less than a brightness
-change of 15 % does, and the threshold that keeps those copies keeps most of the 30-degree
-turns and about half of the larger ones. ColorHash, which counts colors rather than
-levels, takes most of the same recolorings for different images. To tell a recoloring from
-the original, ColorHash is the hash; ColorMoments' distance says first how far the tone
-moved.
 
 --8<-- "docs/assets/generated/color_moments/tone-color-table.md"
 
@@ -397,15 +384,12 @@ How the nine algorithms compare is on
 ## Cost
 
 ColorMoments reads every pixel once, in color, and adds up each level, its square and its
-cube, per channel, in integers and sixteen pixels at a time (NEON on ARM, SSE2 on x86).
+cube in integer arithmetic after projecting each pixel.
 The spread and the skewness follow from those three sums exactly, in 128-bit integer
 arithmetic, so the only rounding is in the last few operations; summing each level's
 distance from the mean in double would need a second pass, and would round at every
 pixel. It shares nothing with the grayscale hashes: it neither uses nor makes the
-grayscale image they cache. Its cost grows with the image's pixel count, and it is the
-cheapest of the nine, below the single grid pass that aHash, pHash, wHash and BMH share
-and far below ColorHash, which looks up three tables per pixel. The nine numbers at the
-end cost nothing next to the pixels.
+grayscale image they cache. Its cost grows with the image's pixel count, the final operations have constant cost.
 
 ??? info "How this was measured"
 
@@ -440,7 +424,7 @@ Three context settings change the pixels it reads.
 
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) has no
 effect: ColorMoments reads $R$, $G$ and $B$ directly. An image that is gray but stored
-with three channels gets a digest whose three channels hold the same three numbers.
+with three channels gets a digest with zeros for both opponent axes.
 
 --8<-- "docs/assets/generated/color_moments/load-grayscale.md"
 
@@ -473,8 +457,7 @@ against the paper first.
 Two choices differ from the restatement, each recorded in
 [provenance § 9](../algorithm-provenance.md#9-colormoments). The restatement computes the
 moments in HSV, and says that another encoding could be used as well; the library takes
-them on the RGB channels as decoded, and does not change the color space on the word of
-a source it cannot check against the paper. And the restatement compares two images by a
+them on opponent axes with reduced intensity weight. In addition, the restatement compares two images by a
 weighted sum of absolute differences, with the weights left to the user, so there is no
 default to conform to; the library uses the unweighted Euclidean distance, in channel
 levels, through [`ph_l2_distance()`](../api/compare.md#ph_l2_distance).

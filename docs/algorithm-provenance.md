@@ -91,7 +91,7 @@ document. They are marked as such in that section.
 | BMH | Yang, Gu & Niu | paper, 2006 | no |
 | Radial | De Roover, De Vleeschouwer, Lefèbvre & Macq | paper, 2005 | no |
 | ColorHash | Swain & Ballard (method); this library (quantization) | paper, 1991 — **not read** | n/a — no conformance claimed |
-| ColorMoments | Stricker & Orengo | paper, 1995 | **yes** — color space (RGB, not HSV) |
+| ColorMoments | Stricker & Orengo | paper, 1995 | **yes** — color space (opponent axes instead of HSV) |
 
 wHash has no primary source, so for it "correct" can only mean measured robustness,
 discrimination and separability, never conformance to a specification.
@@ -822,7 +822,7 @@ left to the user.
 formulas, including the signed cube root — `cbrt()`, not `pow(x, 1/3)`, so a negative
 third moment is handled correctly. The central sums come from the integer sums of each
 level, its square and its cube, exactly in 128-bit integer arithmetic, so the only
-rounding is in the final division and roots. Computed on the **raw RGB channels**. Each
+rounding is in the final division and roots. Computed on the **opponent axes** with quarter-weight intensity. Each
 value is then written into an 18-byte digest as a **signed 16-bit big-endian fixed-point
 number in units of 1/128**, tagged `PH_DIGEST_KIND_VECTOR16`.
 
@@ -831,6 +831,6 @@ number in units of 1/128**, tagged `PH_DIGEST_KIND_VECTOR16`.
 | Difference | Class | Note |
 |---|---|---|
 | Signed skewness kept | conforms | Skewness measures the *direction* of asymmetry, and its sign is half the information: stored as signed 16-bit fixed point, so mirror-image distributions differ. A 16-bit field rather than `skew + 128` in one byte also gives the finer resolution below. Pinned by `test_colour_moments_digest_keeps_the_skew_sign`. |
-| Moments computed on RGB, not HSV | deliberate | The restatement specifies HSV and notes that "alternative encoding could just as easily be used"; this library uses RGB. Unverified against the paper itself (rank 4 source). |
-| 16-bit fixed point, scale 128 | deliberate | The scale of 128 is the largest power of two for which the whole attainable range still encodes: over every distribution an 8-bit channel admits, the extremes are a mean of 255, a σ of 127.5 and a skewness of ±116.85 (two-point distributions are extremal for all three), so 255 is the largest magnitude any moment can take and 255 × 128 = 32640 ≤ 32767. Nothing clamps, and the resolution is 1/128 of a channel level instead of a whole one. A `_Static_assert` in `src/hashes/hashes.h` holds the scale to that bound. |
+| Opponent coordinates | deliberate | Weighting intensity by ¼ reduces sensitivity to brightness shifts. The HSV description remains unverified against the original paper. |
+| 16-bit fixed point, scale 128 | deliberate | Each projected mean, standard deviation and signed cube root has magnitude below 209, so the full range fits. |
 | Distance is L2 over the nine features, not the weighted L1 of the source | deliberate | The source leaves the weights to the application, so there is no defined default to conform to. `ph_l2_distance()` decodes the 16-bit pairs and computes the distance in the moments' own units; reading them as bytes would treat each feature's two halves as independent features, which is why `PH_DIGEST_KIND_VECTOR16` is a separate tag rather than a wider `PH_DIGEST_KIND_VECTOR`. |

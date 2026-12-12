@@ -597,7 +597,7 @@ static void test_stored_digests_keep_their_protection() {
  * revisions or algorithms are refused, and a digest that states none (revision 0, as a
  * hand-built one or one saved by a 2.0 release holds) is compared by its kind alone. */
 static void test_digest_revisions() {
-    static const int revisions[] = {1, 3, 1, 2, 1, 2, 2, 1, 1};
+    static const int revisions[] = {1, 3, 1, 2, 1, 2, 2, 1, 2};
     for (int a = 0; a < PH_ALGORITHM_COUNT; a++) {
         ASSERT_INT_EQ(revisions[a], ph_algorithm_revision((ph_algorithm_t)a));
     }
@@ -624,7 +624,8 @@ static void test_digest_revisions() {
      * PH_ERR_REVISION_MISMATCH where the function returns a ph_error_t. */
     ph_digest_t mh2 = mh, radial2 = radial, hist2 = hist, moments2 = moments;
     radial2.revision = mh2.revision = 1;
-    hist2.revision = moments2.revision = 2;
+    hist2.revision = 2;
+    moments2.revision = 1;
     ASSERT_INT_EQ(-1, ph_hamming_distance_digest(&mh, &mh2));
     ASSERT_FLOAT_EQ(-1.0, ph_similarity_digest(&mh2, &mh), 1e-9);
     ASSERT_FLOAT_EQ(-1.0, ph_l2_distance(&moments, &moments2), 1e-9);

@@ -39,7 +39,7 @@ static const uint8_t PH_ALGORITHM_REVISIONS[] = {
     2, /* mhash */
     2, /* radial */
     1, /* color_hash */
-    1, /* color_moments */
+    2, /* color_moments */
 };
 _Static_assert(sizeof(PH_ALGORITHM_REVISIONS) == PH_ALGORITHM_COUNT,
                "every algorithm needs a revision");

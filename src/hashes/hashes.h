@@ -60,7 +60,8 @@ typedef struct {
     double skew;
 } ph_channel_moments_t;
 
-/* The mean, standard deviation and skewness of each of the first three channels of an
+/* The mean, standard deviation and skewness of the two opponent axes and quarter-weight
+ * intensity, in digest order, from an
  * interleaved image with `channels` bytes per pixel (3 or more; any further channel is
  * skipped), into out[0..PH_COLOR_CHANNELS - 1]. All zero when data is NULL, num_pixels is
  * 0 or channels < 3. num_pixels is a size_t on purpose: it is width * height, which does
@@ -313,12 +314,11 @@ _Static_assert(PH_DCT_REDUCTION_SIZE >= PH_DCT_MIN_REDUCTION_SIZE &&
  * of 1/PH_COLOR_MOMENT_SCALE. Two bytes rather than one because the third moment carries
  * a sign -- the direction of the asymmetry -- which a single unsigned byte cannot hold.
  *
- * The scale is 128 by measurement, not by taste: over every distribution an 8-bit channel
- * admits, the extremes are a mean of 255, a standard deviation of 127.5 and a skewness of
- * +/-116.85 (two-point distributions are extremal for all three). 255 is therefore the
- * largest magnitude any moment can take, and 128 is the largest power of two with
- * 255 * scale <= INT16_MAX: the encoding covers the whole attainable range with nothing
- * to clamp, at a resolution of 1/128. */
+ * The largest absolute endpoint is 510/sqrt(6) < 209. For an axis of
+ * range D, the variance is at most D^2/4 and the absolute third moment
+ * at most D times that variance. For the widest axis use the sharper
+ * bound |m3| <= D^3/(6 sqrt(3)) attained by a two-point distribution.
+ * Thus all three moments fit at scale 128. */
 #define PH_COLOR_MOMENT_SCALE         128
 #define PH_COLOR_MOMENT_BYTES         2
 #define PH_COLOR_MOMENTS_DIGEST_BYTES (PH_COLOR_CHANNELS * PH_COLOR_MOMENTS * PH_COLOR_MOMENT_BYTES)
@@ -326,9 +326,8 @@ _Static_assert(PH_DCT_REDUCTION_SIZE >= PH_DCT_MIN_REDUCTION_SIZE &&
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(PH_COLOR_MOMENTS_DIGEST_BYTES <= PH_DIGEST_MAX_BYTES,
                "the colour moments must fit a digest");
-/* 255 is the largest magnitude a moment of an 8-bit channel can reach; if the scale ever
- * grows past the point where that still encodes, the encoding starts clamping silently. */
-_Static_assert(255 * PH_COLOR_MOMENT_SCALE <= INT16_MAX,
+/* All axis means, deviations and cube roots have magnitude below 209. */
+_Static_assert(209 * PH_COLOR_MOMENT_SCALE <= INT16_MAX,
                "the fixed-point scale must keep every attainable moment inside int16");
 #endif
 

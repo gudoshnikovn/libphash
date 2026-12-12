@@ -6,11 +6,11 @@
 
 /* --8<-- [start:color_moments] */
 /* ColorMoments recomputed from each channel's histogram and checked against
- * ph_compute_color_moments_hash(): the count of every level of R, G and B; from it the
+ * ph_compute_color_moments_hash(): the count of each shifted integer projection; from it the
  * mean, the standard deviation and the cube root of the third central moment; each moment
  * rounded to 1/128 of a level and written as a signed 16-bit big-endian number. */
 typedef struct {
-    uint64_t hist[PH_COLOR_CHANNELS][256];
+    uint64_t hist[PH_COLOR_CHANNELS][1021];
     double moment[PH_COLOR_CHANNELS][PH_COLOR_MOMENTS]; /* mean, std dev, skew */
     uint8_t digest[PH_COLOR_MOMENTS_DIGEST_BYTES];
 } moments_stages_t;
@@ -19,19 +19,23 @@ static int moments_run(ph_context_t *ctx, moments_stages_t *s) {
     const size_t n = (size_t)ctx->image.width * (size_t)ctx->image.height;
     const size_t channels = (size_t)ctx->image.channels;
     memset(s, 0, sizeof(*s));
+    const int bias[] = {255, 510, 0};
+    const double scale[] = {1 / sqrt(2.0), 1 / sqrt(6.0), 0.25 / sqrt(3.0)};
     for (size_t i = 0; i < n; i++) {
+        const uint8_t *p = ctx->image.raw_rgb + i * channels;
+        int axis[] = {p[0] - p[1], p[0] + p[1] - 2 * p[2], p[0] + p[1] + p[2]};
         for (int c = 0; c < PH_COLOR_CHANNELS; c++) {
-            s->hist[c][ctx->image.raw_rgb[i * channels + (size_t)c]]++;
+            s->hist[c][axis[c] + bias[c]]++;
         }
     }
     for (int c = 0; c < PH_COLOR_CHANNELS; c++) {
         uint64_t sum = 0;
-        for (int v = 0; v < 256; v++) {
+        for (int v = 0; v < 1021; v++) {
             sum += s->hist[c][v] * (uint64_t)v;
         }
         const double mean = (double)sum / (double)n;
         double second = 0.0, third = 0.0;
-        for (int v = 0; v < 256; v++) {
+        for (int v = 0; v < 1021; v++) {
             const double d = v - mean, k = (double)s->hist[c][v];
             second += k * d * d;
             third += k * d * d * d;
@@ -39,8 +43,8 @@ static int moments_run(ph_context_t *ctx, moments_stages_t *s) {
         const double m[PH_COLOR_MOMENTS] = {mean, sqrt(second / (double)n),
                                             cbrt(third / (double)n)};
         for (int k = 0; k < PH_COLOR_MOMENTS; k++) {
-            s->moment[c][k] = m[k];
-            const uint16_t bits = (uint16_t)(int16_t)round(m[k] * PH_COLOR_MOMENT_SCALE);
+            s->moment[c][k] = (m[k] - (k == 0 ? bias[c] : 0)) * scale[c];
+            const uint16_t bits = (uint16_t)(int16_t)round(s->moment[c][k] * PH_COLOR_MOMENT_SCALE);
             const int at = (c * PH_COLOR_MOMENTS + k) * PH_COLOR_MOMENT_BYTES;
             s->digest[at] = (uint8_t)(bits >> 8);
             s->digest[at + 1] = (uint8_t)(bits & 0xFF);
@@ -92,7 +96,7 @@ int mode_color_moments(int argc, char **argv) {
     json_int(&j, "scale", PH_COLOR_MOMENT_SCALE);
     json_t a = json_array(&j, "hist");
     for (int c = 0; c < PH_COLOR_CHANNELS; c++) {
-        json_u64s(&a, NULL, s.hist[c], 256);
+        json_u64s(&a, NULL, s.hist[c], 1021);
     }
     json_close_array(&a);
     json_doubles(&j, "moments", &s.moment[0][0], PH_COLOR_CHANNELS * PH_COLOR_MOMENTS);

@@ -18,7 +18,7 @@ void test_moments_unit() {
     }
     ph_compute_moments(data, 4, 3, all);
     m = all[0];
-    ASSERT_FLOAT_EQ(128.0, m.mean, 0.001);
+    ASSERT_FLOAT_EQ(128.0 / sqrt(2.0), m.mean, 0.001);
     ASSERT_FLOAT_EQ(0.0, m.std_dev, 0.001);
     ASSERT_FLOAT_EQ(0.0, m.skew, 0.001);
 
@@ -30,8 +30,8 @@ void test_moments_unit() {
     data[3 * 3] = 255;
     ph_compute_moments(data, 4, 3, all);
     m = all[0];
-    ASSERT_FLOAT_EQ(127.5, m.mean, 0.001);
-    ASSERT_FLOAT_EQ(127.5, m.std_dev, 0.001);
+    ASSERT_FLOAT_EQ(127.5 / sqrt(2.0), m.mean, 0.001);
+    ASSERT_FLOAT_EQ(127.5 / sqrt(2.0), m.std_dev, 0.001);
     ASSERT_FLOAT_EQ(0.0, m.skew, 0.001);
 
     // Test 3: Asymmetric channel [0, 0, 0, 255]
@@ -39,16 +39,16 @@ void test_moments_unit() {
     data[3 * 3] = 255;
     ph_compute_moments(data, 4, 3, all);
     m = all[0];
-    ASSERT_FLOAT_EQ(63.75, m.mean, 0.001);
+    ASSERT_FLOAT_EQ(63.75 / sqrt(2.0), m.mean, 0.001);
     ASSERT_MSG(m.skew > 0, "skew of [0,0,0,255] is %f, expected positive (outlier on the right)",
                m.skew);
 
     // Test 4: RGBA input -- the channel stride is 4 and alpha takes no part.
-    // Red over [red, green, blue] pixels: (255 + 0 + 0) / 3 = 85.
+    // Red minus green averages to zero over the three primaries.
     uint8_t rgba[12] = {255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255};
     ph_compute_moments(rgba, 3, 4, all);
     m = all[0];
-    ASSERT_FLOAT_EQ(85.0, m.mean, 0.001);
+    ASSERT_FLOAT_EQ(0.0, m.mean, 0.001);
 
     PASS("test_moments_unit");
 }
@@ -138,16 +138,26 @@ void test_color_moments_requires_color() {
     PASS("test_color_moments_requires_color");
 }
 
+static double project(const uint8_t *p, int axis) {
+    if (axis == 0) {
+        return (p[0] - p[1]) / sqrt(2.0);
+    }
+    if (axis == 1) {
+        return (p[0] + p[1] - 2 * p[2]) / sqrt(6.0);
+    }
+    return (p[0] + p[1] + p[2]) / (4 * sqrt(3.0));
+}
+
 /* The moments of one channel straight from the definitions, in double: the mean, then one
  * pass adding the squared and cubed deviations. */
 static ph_channel_moments_t moments_one_channel(const uint8_t *data, size_t n, int ch, int c) {
     ph_channel_moments_t m = {0, 0, 0};
     for (size_t i = 0; i < n; i++) {
-        m.mean += data[i * (size_t)ch + (size_t)c];
+        m.mean += project(data + i * (size_t)ch, c);
     }
     m.mean /= (double)n;
     for (size_t i = 0; i < n; i++) {
-        double diff = data[i * (size_t)ch + (size_t)c] - m.mean;
+        double diff = project(data + i * (size_t)ch, c) - m.mean;
         m.std_dev += diff * diff;
         m.skew += diff * diff * diff;
     }
@@ -161,10 +171,10 @@ static int close_to(double got, double want, double scale) {
     return fabs(got - want) <= 1e-9 * scale;
 }
 
-/* ph_compute_moments() sums integer powers in one pass (SIMD lanes flushed to 64 bits
- * before they wrap) and finishes in exact 128-bit arithmetic. It must agree with the
- * definitions in double. The variance and the third moment are compared, not their roots:
- * the cube root of a third moment near zero magnifies the double reference's own rounding. */
+/* ph_compute_moments() sums integer powers in one pass and finishes in exact 128-bit arithmetic. It
+ * must agree with the definitions in double. The variance and the third moment are compared, not
+ * their roots: the cube root of a third moment near zero magnifies the double reference's own
+ * rounding. */
 void test_moments_match_the_definitions() {
     static const size_t counts[] = {1, 2, 3, 7, 15, 16, 17, 64, 1000, 65537, 1 << 20};
     static const int channels[] = {3, 4};
@@ -202,7 +212,7 @@ void test_moments_match_the_definitions() {
                                want.mean, want.std_dev, want.skew);
                     if (pattern == 2 || pattern == 4) {
                         /* One level throughout: exactly the level, no spread, no skew. */
-                        ASSERT(got[c].mean == (pattern == 2 ? 200.0 : 255.0));
+                        ASSERT_FLOAT_EQ(project(px, c), got[c].mean, 1e-12);
                         ASSERT(got[c].std_dev == 0.0 && got[c].skew == 0.0);
                     }
                 }

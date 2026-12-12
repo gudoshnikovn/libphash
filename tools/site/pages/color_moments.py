@@ -25,7 +25,7 @@ METRIC_RANGE = (0.0, None)  # no top: the axis ends just above the largest dista
 FORMAT = "{:.1f}"
 REFUSED = "a grayscale image"
 
-CHANNELS = ("red", "green", "blue")
+CHANNELS = ("R−G", "R+G−2B", "I/4")
 MOMENTS = ("mean", "standard deviation", "skewness")
 MOMENT_SHORT = ("mean", "σ", "skew")
 
@@ -73,14 +73,16 @@ def figures(tool, image, out_dir):
             ax = fig.add_axes([0.42, 0.7 - ch * 0.27, 0.57, 0.2])
             mean, sd, skew = m[ch]
             ax.axvspan(mean - sd, mean + sd, color=c["accent"], alpha=0.22, linewidth=0)
-            ax.bar(np.arange(256), hist[ch], width=1.0, color=c["muted"], linewidth=0)
+            scale = (1 / np.sqrt(2), 1 / np.sqrt(6), 0.25 / np.sqrt(3))[ch]
+            levels = (np.arange(1021) - (255, 510, 0)[ch]) * scale
+            ax.bar(levels, hist[ch], width=scale, color=c["muted"], linewidth=0)
             ax.axvline(mean, color=c["accent"], linewidth=1.8)
             ax.annotate("", xy=(mean + skew, top * 0.82), xytext=(mean, top * 0.82),
                         arrowprops={"arrowstyle": "-|>", "color": c["accent2"], "linewidth": 1.8})
-            ax.set_xlim(-1, 256)
+            ax.set_xlim(levels[0] - scale, levels[(510, 1020, 765)[ch]] + scale)
             ax.set_ylim(0, top)
             ax.set_yticks([])
-            ax.set_xticks(range(0, 256, 32) if ch == 2 else [])
+            ax.tick_params(axis="x", labelsize=7)
             style_axes(ax, c)
             ax.text(0.0, 1.04, f"{CHANNELS[ch]}: mean {mean:.1f}, σ {sd:.1f}, skewness "
                     f"{_minus(f'{skew:.1f}')}", transform=ax.transAxes, color=c["ink"], fontsize=9.5)
