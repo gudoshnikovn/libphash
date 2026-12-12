@@ -6,7 +6,7 @@ image: assets/generated/social/bmh.png
 
 # BMH — Block Mean Hash
 
-Divide the image into a 16×16 grid of blocks, take the mean of each, and record for each
+Use a 16×16 grid of overlapping blocks, take the mean of each, and record for each
 block whether it is at or above the median of the 256 means. The idea is aHash's on a
 grid four times as fine, cut at the median instead of the mean: the digest describes
 where the image is light and where dark, at a finer scale, in 256 bits instead of 64.
@@ -15,7 +15,7 @@ where the image is light and where dark, at a finer scale, in 256 bits instead o
 |---|---|
 | **Call** | [`ph_compute_bmh()`](../api/digests.md#ph_compute_bmh), or [`PH_ALGO_BMH`](../api/algorithms.md#PH_ALGO_BMH) in [`ph_compute_digest()`](../api/algorithms.md#ph_compute_digest) |
 | **Output** | digest of `block_size²` bits, 256 at the default 16×16, compared with [`ph_hamming_distance_digest()`](../api/compare.md#ph_hamming_distance_digest) |
-| **Source** | Bian Yang, Fan Gu and Xiamu Niu, "Block Mean Value Based Image Perceptual Hashing", 2006, method 1 ([provenance](../algorithm-provenance.md#6-bmh--block-mean-value-hash)) |
+| **Source** | Bian Yang, Fan Gu and Xiamu Niu, "Block Mean Value Based Image Perceptual Hashing", 2006, method 2 ([provenance](../algorithm-provenance.md#6-bmh--block-mean-value-hash)) |
 --8<-- "docs/assets/generated/bmh/cost-row.md"
 
 ## The steps
@@ -37,17 +37,15 @@ $$
 the same integer approximation of the ITU-R BT.601 weights as for every grayscale hash.
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) changes them; [image preparation](preparation.md#grayscale) has why these weights.
 
-**2. Block means.** The image is divided into a 16×16 grid of equal areas, regardless of
-its aspect ratio, and each block becomes the exact mean of the pixels it covers, rounded
-to the nearest integer: the same area average as [aHash's 8×8](ahash.md#the-steps). A
-pixel cut by a block boundary counts in each block by the fraction it covers, so the
-means are exact for any image size, not only for a multiple of 16. With the blocks read
-row by row, $M_0 \dots M_{255}$ are whole numbers from 0 to 255.
+**2. Overlapping block means.** For $N$ blocks per axis, average the grayscale
+image by exact area to $(N+1) × (N+1)$ cells, rounding each to the nearest byte.
+For each block take the mean of the 2×2 cells starting at its upper left corner.
+Adjacent blocks share half their area. The default 17×17 cells give 16×16 means.
 
 **3. The median.** The means are sorted, and the median $m$ is the 129th smallest,
 $m = M_{(128)}$ counting from $M_{(0)}$: of the two central values of an even count, the
-upper one. Since the means are bytes, the library counts how many blocks take each of the
-256 values and walks the counts, rather than sorting.
+upper one. The library counts sums from 0 to 1020, preserving quarter-level
+differences without floating-point arithmetic.
 
 **4. Threshold.** A bit is set where its block is at or above the median:
 
@@ -85,11 +83,10 @@ side, so it cuts the sky along its gradient. Neither is wrong: the mean describe
 object against its background, the median the order of the blocks, which a tone curve
 does not change.
 
-Blocks equal to the median all set their bit, so ties tip the balance upward. They are
-bytes, and an image with large flat areas gives many equal means. In the extreme, when
+Blocks equal to the median all set their bit, so ties tip the balance upward. An image with large flat areas gives many equal means. In the extreme, when
 more than half of the blocks have the image's lowest value, the median is that value and
 every block is at or above it: all 256 bits are set, whatever the rest of the image
-shows. A product photographed on a black background does this, and two such photographs
+shows. A product photographed on a black background can do this, and two such photographs
 get the same digest. Over the two corpora, the two thresholds at the default grid:
 
 --8<-- "docs/assets/generated/bmh/thresholds.md"
@@ -315,13 +312,9 @@ How the nine algorithms compare is on
 
 ## Cost
 
-BMH costs what aHash does (the times are in the table at the top of the page): a grayscale
-conversion and one area-average pass over the image, which read every pixel and so grow
-with it, and then work on 256 numbers whatever the image's size. The area pass is cached
-and shared: aHash, pHash and wHash reduce from the same grid, so BMH computed after one of
-them on the same loaded image adds almost nothing. A `block_size` that divides 32 (2, 4,
-8, 16, 32) is assembled from that cached pass; any other takes a pass of its own over the
-grayscale image, as costly as the first.
+The default 17×17 cell grid requires its own pass over grayscale pixels.
+A grid can use the cached 32×32 area sums if $N+1$ divides 32. The histogram
+then takes one count per block.
 
 ??? info "How this was measured"
 
@@ -376,15 +369,9 @@ of the copies lets through.
 ![d′ and the share of different pairs within the threshold, against block_size, for both corpora, with aHash as a dashed line](../assets/generated/bmh/sizes-corpus.light.svg#only-light)
 ![d′ and the share of different pairs within the threshold, against block_size, for both corpora, with aHash as a dashed line](../assets/generated/bmh/sizes-corpus.dark.svg#only-dark)
 
-- **d′ grows with the grid.** Different images spread less, as a share of the bits, the
-  more bits there are, and the gap to the copies widens in those units.
-- **The threshold does not follow.** A finer grid is moved further by a rotation or a
-  crop, so the threshold that keeps 95 % of the copies has to reach further, and on the
-  photographs the 8×8 grid lets fewer different pairs through than the default 16×16.
-  The 4×4 grid, 16 bits, is too coarse for either corpus.
-- **The default's extra false matches** are mostly the photographs on a black
-  background that [collide](#the-median-and-ties); the table has the mean threshold for
-  comparison.
+On the quality record, overlap increased recall at FAR ≤ 0.1% from 80.8% to
+83.9% at size 8, 82.6% to 87.0% at size 16 and 78.7% to 85.8% at size 32.
+The tradeoff was lower synthetic separation, especially at size 8.
 
 ??? info "The numbers behind the chart"
 
@@ -452,7 +439,7 @@ and stores the BMH digest as text and reads it back:
 
 ## Where it comes from
 
-BMH is method 1 of "Block Mean Value Based Image Perceptual Hashing" by Bian Yang, Fan Gu
+BMH is method 2 of "Block Mean Value Based Image Perceptual Hashing" by Bian Yang, Fan Gu
 and Xiamu Niu (IIH-MSP 2006). The paper is paywalled; its steps are known from Christoph
 Zauner's thesis (2010), which restates the method and implemented it in pHash. pHash
 carries no block-mean hash today, so there is no reference implementation by the source's
@@ -460,10 +447,8 @@ own author to compare against.
 
 The method normalizes the image to a preset size, divides it into blocks, takes their
 means, and sets a bit where a mean is at or above the median of all of them (equation
-3.9). This library follows it with two differences. It averages straight to the block
-grid, which gives the exact block means for any image size, so the preset size adds only
-a rounding. And it leaves out the paper's step that permutes the blocks under a secret
-key: that is a security property, and the paper names no cipher. The paper leaves open
+3.9). Revision 2 averages to a cell grid directly, uses half-block strides
+and omits the keyed permutation. The paper leaves open
 which central value is the median of an even count; the upper one keeps the digest
 balanced with the `≥` of equation 3.9.
 

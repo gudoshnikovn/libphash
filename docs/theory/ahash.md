@@ -143,8 +143,8 @@ chart below:
   average, and separates different photographs a little less well. On the synthetic
   images it keeps part of the fine patterns that the area average cancels within a cell,
   and noise, blur and JPEG move what it keeps.
-- **The exact area average** separates best on both corpora. It is also shared: pHash,
-  wHash and BMH reduce from the same cached pass over the image.
+- **The exact area average** separates best on both corpora. It is also shared: pHash
+  and wHash reduce from the same cached pass over the image.
 
 ??? info "The numbers behind the table"
 
@@ -384,7 +384,7 @@ compare is on [choosing an algorithm](choosing.md).
 
 aHash costs a grayscale conversion and one area-average pass over the image, which read
 every pixel and so grow with it; the 64 comparisons that follow do not (the times are in
-the table at the top of the page). The area pass is cached: pHash, wHash and BMH reduce
+the table at the top of the page). The area pass is cached: pHash and wHash reduce
 from the same grid.
 
 ??? info "How this was measured"

@@ -597,7 +597,7 @@ static void test_stored_digests_keep_their_protection() {
  * revisions or algorithms are refused, and a digest that states none (revision 0, as a
  * hand-built one or one saved by a 2.0 release holds) is compared by its kind alone. */
 static void test_digest_revisions() {
-    static const int revisions[] = {1, 3, 1, 2, 1, 3, 2, 1, 2};
+    static const int revisions[] = {1, 3, 1, 2, 2, 3, 2, 1, 2};
     for (int a = 0; a < PH_ALGORITHM_COUNT; a++) {
         ASSERT_INT_EQ(revisions[a], ph_algorithm_revision((ph_algorithm_t)a));
     }

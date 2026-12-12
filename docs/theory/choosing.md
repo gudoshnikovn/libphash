@@ -49,7 +49,7 @@ Each answer rests on a chart below:
   are checkerboards, stripes, rings and discs, pHash is among the worst and BMH is the
   best. The synthetic set has 24 images, and its numbers are the coarser of the two.
 
-aHash, pHash, wHash and BMH share one area-average pass. Radial builds
+aHash, pHash and wHash share one area-average pass. Radial builds
 a separate grid that keeps the aspect ratio ([cost](#cost)).
 
 ## What each edit does
@@ -201,21 +201,15 @@ pixel. The chart shows the first hash on a freshly loaded image, so that pass is
 with the time to decode the same JPEG marked for scale, as measured on the machine that
 built this site.[^cost]
 
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.light.svg#only-light)
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash, wHash and BMH equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.dark.svg#only-dark)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash and wHash equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.light.svg#only-light)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash and wHash equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.dark.svg#only-dark)
 
-- **aHash, pHash, wHash and BMH cost the same**, because the work that grows with the
-  image is one area-average pass over the grayscale image, which they share and the
-  library caches. What each does on its small grid afterwards takes almost no time.
-- **dHash resamples on its own** with a Mitchell filter, which on a large image costs
-  about two and a half times the shared pass.
-- **ColorMoments costs a little less than they do**: one pass over the color pixels adding
-  up integer powers of each level, with no grayscale image and nothing to resample.
-- **Radial** averages the grayscale image onto its own grid before blurring.
-  ColorHash counts colors at full resolution and mHash blurs at full resolution.
+aHash, pHash and wHash share area sums. Default BMH and dHash each use a
+separate grid. ColorMoments projects every color pixel onto three axes, while
+mHash combines blur and resampling in a single filter.
 
 Computed together, through [`ph_compute_multi()`](../api/hash64.md#ph_compute_multi) or one
-after another on the same context, aHash, pHash, wHash and BMH share the pass, and the
+after another on the same context, aHash, pHash and wHash share the pass, and the
 second of them costs almost nothing. On a large JPEG,
 [`ph_context_set_decode_scale()`](../api/loading.md#ph_context_set_decode_scale) shrinks the
 decoding and the hash together ([measured](preparation.md#decoding-at-a-reduced-scale)).

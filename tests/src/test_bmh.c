@@ -6,6 +6,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The center contributes to all four blocks. The two one-level corners
+ * raise only their own block by 1/4, which would vanish on rounding. */
+static void test_overlapping_blocks(void) {
+    uint8_t cells[9] = {1, 0, 0, 0, 4, 0, 0, 0, 1};
+    ph_context_t *ctx = NULL;
+    ph_digest_t digest;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_context_set_block_params(ctx, 2));
+    ASSERT_OK(ph_load_from_pixels(ctx, cells, 3, 3, 1, 0));
+    ASSERT_OK(ph_compute_bmh(ctx, &digest));
+    ASSERT_INT_EQ(1, digest.size);
+    ASSERT_UINT8_EQ(0x09, digest.data[0]);
+    ph_free(ctx);
+    PASS("test_overlapping_blocks");
+}
+
 void test_bmh_logic() {
     ph_context_t *ctx1 = NULL;
     ph_context_t *ctx2 = NULL;
@@ -200,6 +216,7 @@ static void test_bmh_bits_are_balanced() {
 }
 
 int main() {
+    test_overlapping_blocks();
     test_bmh_logic();
     test_bmh_digest_width_follows_block_size();
     test_bmh_block_size_bounds();

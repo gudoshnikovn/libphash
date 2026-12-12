@@ -588,15 +588,11 @@ static void test_bmh_thresholds_on_the_median(void) {
     int bits = bmh_bits_set(pixels, W, H, 8);
     ASSERT_MSG(bits == 32, "BMH set %d of 64 bits on distinct block values, expected 32", bits);
 
-    /* 2. An input where mean and median differ: the top 8 rows white, the rest near-black.
-     * The mean is dragged to about 40 by the 8 bright blocks and only those 8 clear it.
-     * The median is 10, and every block is >= 10, so all 64 bits are set. Both hashes are
-     * degenerate on this image -- the point is which rule produced it, and that ties are
-     * what stop the median from balancing. Fifty-six blocks share one value here; no
-     * threshold can split them. */
+    /* One bright cell row raises only the first row of overlapping blocks.
+     * The upper median stays at 10, so all blocks meet the threshold. */
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < W; x++) {
-            uint8_t v = (y < 8) ? 255 : 10;
+            uint8_t v = (y < 7) ? 255 : 10;
             size_t o = ((size_t)y * W + x) * 3;
             pixels[o] = pixels[o + 1] = pixels[o + 2] = v;
         }

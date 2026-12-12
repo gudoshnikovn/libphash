@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hash changes
 
+- **BREAKING CHANGES** BMH revision 2 uses half-stride overlapping blocks at every
+  grid size. Recompute all BMH digests (#61).
+
 - **BREAKING CHANGES** mHash revision 3 combines the Gaussian and Mitchell filters.
   Recompute stored mHash digests at all sizes and parameter settings (#65).
 

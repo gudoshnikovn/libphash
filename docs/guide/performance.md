@@ -25,11 +25,10 @@ saved as a JPEG at each, shows how the time follows the number of pixels:
   the pass over the full image is all of the cost that grows. mHash also does a fixed
   amount of work on its 512×512 working image, which is about half of its time on the
   smallest one.
-- **Decoding dominates the cheap hashes.** aHash, pHash, wHash and BMH share one pass,
-  and take a small part of the decoding time, the smaller the larger the image; dHash,
-  which resamples on its own, about twice theirs.
+- **Area averaging.** aHash, pHash and wHash share one pass. Default BMH and
+  dHash each read the grayscale image separately.
 - **Radial** reduces the grayscale image before blurring it. On the large
-  photograph the blur covers 384×256 pixels. mHash blurs all 20 megapixels.
+  photograph the blur covers 384×256 pixels. mHash combines blur and resize.
 - **Decoding grows a little faster than the pixel count** on this photograph, because
   the larger JPEGs hold more bytes per pixel (the file sizes are in the table under the
   next chart): scaling the photograph down averages away fine detail and noise that its
@@ -127,7 +126,7 @@ it. On a 20-megapixel JPEG, loaded and hashed:
   ColorHash and ColorMoments refuse such an image, and on a PNG or a WebP it saves
   memory, not time (above).
 - **Compute several hashes from one load.** The grayscale image and the area grid that
-  aHash, pHash, wHash and BMH reduce from are computed by the first hash that needs them
+  aHash, pHash and wHash reduce from are computed by the first hash that needs them
   and kept until the next load
   ([One context, many images](loading.md#one-context-many-images)), so every hash after
   the first costs only its own part.

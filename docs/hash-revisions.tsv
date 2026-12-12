@@ -16,6 +16,7 @@ phash	1	2.0.0	first revision	-
 whash	1	2.0.0	first revision	-
 whash	2	2.1.0	Include median ties when this brings the bit count closer to 32.	yes
 bmh	1	2.0.0	first revision	-
+bmh	2	2.1.0	Use overlapping 2×2 cell blocks at stride one.	yes
 mhash	1	2.0.0	first revision	-
 mhash	2	2.1.0	Mitchell resampling with stb_image_resize2 v2.51	yes
 mhash	3	2.1.0	Fuse the sigma-1 Gaussian and Mitchell resize with a single rounding.	yes

@@ -76,7 +76,7 @@ neighbor of the eighth. Here is the top row of the grid above, and the eight bit
 ### Why Lanczos3, not an area average
 
 The post says only "shrink", and dHash is the one 64-bit hash here that does not reduce
-with the exact area average aHash, pHash, wHash and BMH share. Here is the example's 9×8
+with the exact area average aHash, pHash and wHash share. Here is the example's 9×8
 grid both ways:
 
 ![The example photograph's 9×8 grid by the Lanczos3 filter and by an exact area average, each comparison between neighbors drawn, the comparisons whose bit differs outlined](../assets/generated/dhash/reductions.light.svg#only-light)

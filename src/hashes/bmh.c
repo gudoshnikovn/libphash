@@ -2,11 +2,11 @@
  *
  * Bian Yang, Fan Gu, Xiamu Niu, "Block Mean Value Based Image Perceptual Hashing",
  * IIH-MSP 2006, pp. 167-172, doi:10.1109/IIH-MSP.2006.265125. The paper is paywalled;
- * the steps followed here are Zauner's reproduction of its method 1 (Diplomarbeit,
- * FH Hagenberg 2010, section 3.1.4), whose author implemented that method into pHash.
+ * revision 2 uses overlapping blocks (method 2) with the median rule described
+ * in Zauner's thesis (FH Hagenberg 2010, section 3.1.4) for method 1.
  *
- * Method 1: grayscale, normalise to a preset size, divide into N non-overlapping
- * blocks, take the mean of each, and threshold against the MEDIAN of the mean sequence
+ * Average to N+1 cells per axis, then take N blocks two cells wide at stride
+ * one. Threshold the resulting sums against their median
  * (equation 3.9: h(i) = 1 for M_i >= M_d, 0 otherwise). Step (c) of the paper, which
  * permutes the block order under a secret key, is omitted here as it is in pHash: it is
  * a security property, not a perceptual one, and the paper names no cipher.
@@ -24,11 +24,6 @@
  * although Zauner says he contributed one, so there is no reference implementation by the
  * source's own author to check against.
  *
- * The source normalizes the image to a preset size and then averages blocks of it. The
- * area average here goes straight to the block grid instead, and gives the exact block
- * means for any source size: a pixel cut by a block boundary counts in each block by the
- * fraction it covers (ph_area_downscale()). The preset size would add only a rounding.
- *
  * Bit order: `data[i/8] |= 1 << (i%8)`, LSB first within each byte, blocks in raster
  * order. The paper defines a bit sequence (equation 3.9), not a byte layout, so there
  * is nothing to conform to here either -- a choice, recorded rather than left silent.
@@ -40,6 +35,12 @@
 
 #include <stdlib.h>
 #include <string.h>
+
+/* Four times the block mean, so quarter-level differences survive. */
+static int block_sum(const uint8_t *cells, size_t stride, size_t i) {
+    const size_t at = i + i / (stride - 1);
+    return cells[at] + cells[at + 1] + cells[at + stride] + cells[at + stride + 1];
+}
 
 PH_API ph_error_t ph_compute_bmh(ph_context_t *ctx, ph_digest_t *out_digest) {
     if (!ctx || !out_digest) {
@@ -53,58 +54,37 @@ PH_API ph_error_t ph_compute_bmh(ph_context_t *ctx, ph_digest_t *out_digest) {
     if (block_size <= 0) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    /* Casting to size_t before multiplying does not help where size_t is 32 bits: the
-     * product wraps like a plain int product (block_size = 1<<30 wraps to 0 and INT_MAX
-     * to 1), ph_get_scratchpad() below would hand back a tiny (or NULL) buffer, and
-     * ph_area_downscale() would address it as block_size^2 bytes -- a huge out-of-bounds
-     * write, not a clean allocation failure. ph_safe_image_alloc_size() does the check
-     * width-independently (uint64_t arithmetic, checked against SIZE_MAX). */
-    size_t total_pixels;
-    /* LCOV_EXCL_START -- excluded from coverage: block_size is validated, so its square
-     * always fits a size_t (see above). */
-    if (!ph_safe_image_alloc_size(ph_size(block_size), ph_size(block_size), 1, &total_pixels)) {
+    /* Also guard configurations written without the public setter. Bound the
+     * cell count before adding one in int or counting into uint32_t buckets. */
+    const size_t side = ph_size(block_size) + 1;
+    if (side > INT_MAX || side > INT_MAX / side) {
         return PH_ERR_ALLOCATION_FAILED;
     }
-    /* LCOV_EXCL_STOP */
-
+    const size_t total_pixels = ph_size(block_size) * ph_size(block_size);
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
-    uint8_t *block_data = ph_get_scratchpad(ctx, total_pixels);
+    uint8_t *block_data = ph_get_scratchpad(ctx, side * side);
     if (!block_data) {
         return PH_ERR_ALLOCATION_FAILED;
     }
 
-    /* Each block's value is the mean of the pixels it covers -- the paper's "block mean
-     * value" -- by area averaging, shared with aHash, pHash and wHash. */
-    if (!ph_area_downscale(ctx, block_size, block_size, block_data)) {
+    if (!ph_area_downscale(ctx, (int)side, (int)side, block_data)) {
         ph_arena_release(ctx, arena_mark);
         return PH_ERR_ALLOCATION_FAILED;
     }
 
-    /* The median of the block values, by counting sort: they are bytes, so 256 buckets
-     * settle it in one pass over the data instead of sorting up to 1024 values.
-     *
-     * "The median" for an even count is the n/2-th order statistic, zero-indexed -- the
-     * upper of the two central values. The paper does not say which to take, and this is
-     * the choice that keeps its property: with the >= of equation 3.9, exactly half the
-     * blocks clear the upper central value, so the hash has as many ones as zeroes.
-     * Averaging the two central values would select the same blocks whenever they differ,
-     * so this is the cheaper way to say the same thing. Equal block values are the one
-     * thing that can still tip the balance: they are bytes, ties are common on flat
-     * images, and the >= of equation 3.9 sets the bit of every block that ties. An image
-     * with more than half of its blocks at its darkest value therefore sets every bit.
-     * Breaking ties toward balance instead would depart from the equation. */
-    size_t histogram[256] = {0};
+    /* Upper median by counting sort. All ties are set, including on flat images. */
+    uint32_t histogram[4 * 255 + 1] = {0};
     for (size_t i = 0; i < total_pixels; i++) {
-        histogram[block_data[i]]++;
+        histogram[block_sum(block_data, side, i)]++;
     }
 
     size_t median_rank = total_pixels / 2;
     size_t seen = 0;
-    uint8_t median = 255;
-    for (int v = 0; v < 256; v++) {
+    int median = 4 * 255;
+    for (int v = 0; v < 4 * 255; v++) {
         seen += histogram[v];
         if (seen > median_rank) {
-            median = (uint8_t)v;
+            median = v;
             break;
         }
     }
@@ -121,7 +101,7 @@ PH_API ph_error_t ph_compute_bmh(ph_context_t *ctx, ph_digest_t *out_digest) {
     ph_digest_begin(out_digest, ctx, PH_ALGO_BMH);
     size_t max_bits = out_digest->size * 8u;
     for (size_t i = 0; i < total_pixels && i < max_bits; i++) {
-        if (block_data[i] >= median) {
+        if (block_sum(block_data, side, i) >= median) {
             out_digest->data[i / 8] |= (1 << (i % 8));
         }
     }

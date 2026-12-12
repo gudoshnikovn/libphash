@@ -16,7 +16,7 @@
 #define PH_LAST_ERROR_MAX (4096 + 256)
 
 /* Side of the shared area-average grid: see ph_area_downscale(). Every working size it
- * serves directly -- 32 (pHash), 16 (wHash, BMH), 8 (aHash) -- divides it. */
+ * serves directly -- 32 (pHash), 16 (wHash), 8 (aHash) -- divides it. */
 #define PH_AREA_GRID 32
 
 /* Internal Context Structure */

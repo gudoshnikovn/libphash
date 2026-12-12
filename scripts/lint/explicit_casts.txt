@@ -11,7 +11,7 @@
 12 src/fileio.c
 1 src/hashes/ahash.c
 9 src/hashes/algorithm.c
-1 src/hashes/bmh.c
+2 src/hashes/bmh.c
 8 src/hashes/color_histogram.c
 10 src/hashes/color_moments.c
 11 src/hashes/mhash.c
@@ -22,7 +22,7 @@
 12 src/image/color.c
 14 src/image/filters.c
 1 src/image/image.h
-14 src/image/resize.c
+16 src/image/resize.c
 5 src/loader.c
 4 src/loaders/jpeg.c
 6 src/loaders/png_libpng.c

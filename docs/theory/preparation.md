@@ -307,7 +307,7 @@ one method, the exact area average; the others filter.
 | [dHash](dhash.md) | 36×32 by area, then 9×8 by Lanczos3 |
 | [pHash](phash.md) | a 32×32 area average (the `dct_size`) |
 | [wHash](whash.md) | a 16×16 area average; in the full mode, a box filter to the largest power of two that fits the shorter side |
-| [BMH](bmh.md) | a 16×16 area average (the `block_size`) |
+| [BMH](bmh.md) | 17×17 area averages for 16×16 overlapping blocks |
 | [mHash](mhash.md) | 512×512 by Mitchell convolved with a σ = 1 source-pixel Gaussian |
 | [Radial](radial.md) | area average to a short side of at most 256, then a Gaussian blur of σ = 1 and lines through the whole frame |
 
@@ -332,7 +332,7 @@ library's.
 
 The library keeps the area sums of the image on a 32×32 grid. Any grid whose side divides
 32 is assembled from those sums, and comes out bit for bit as a pass of its own would, so
-aHash (8×8), wHash (16×16), BMH (16×16) and pHash (32×32) on one image read its pixels
+aHash (8×8), wHash (16×16) and pHash (32×32) on one image read its pixels
 once. An image smaller than 32 pixels on a side, or a grid that does not divide 32, takes a
 pass of its own.
 

@@ -13,7 +13,7 @@
  * equal to the mean are not specified by the source. The reduction is an area average
  * (ph_area_downscale()): each of the 64 values is the mean of the part of the image it
  * covers, which is what "shrink" computes when nothing else is said, and it is shared
- * with pHash, wHash and BMH. See docs/algorithm-provenance.md for the full comparison and
+ * with pHash and wHash. See docs/algorithm-provenance.md for the full comparison and
  * docs/references.md for the citation.
  */
 #include "context.h"

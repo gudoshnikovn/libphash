@@ -11,8 +11,8 @@
  * at the mean of the blocks instead, packed the same way. */
 typedef struct {
     int size;
-    uint8_t grid[PH_BLOCK_MAX_SIZE * PH_BLOCK_MAX_SIZE];
-    int median;
+    double grid[PH_BLOCK_MAX_SIZE * PH_BLOCK_MAX_SIZE];
+    double median;
     double mean;
     uint8_t digest[PH_DIGEST_MAX_BYTES], digest_mean[PH_DIGEST_MAX_BYTES];
 } bmh_stages_t;
@@ -20,20 +20,25 @@ typedef struct {
 static int bmh_run(ph_context_t *ctx, int size, bmh_stages_t *s) {
     const int n = size * size, bytes = (n + 7) / 8;
     s->size = size;
-    if (!ph_area_downscale(ctx, size, size, s->grid)) {
+    uint8_t cells[(PH_BLOCK_MAX_SIZE + 1) * (PH_BLOCK_MAX_SIZE + 1)];
+    int stride = size + 1;
+    if (!ph_area_downscale(ctx, stride, stride, cells)) {
         return fail("ph_area_downscale failed", NULL);
     }
-    int count[256] = {0}, seen = 0;
-    uint64_t sum = 0;
+    int count[1021] = {0}, seen = 0;
+    double sum = 0;
     for (int i = 0; i < n; i++) {
-        count[s->grid[i]]++;
+        int at = i / size * stride + i % size;
+        int value = cells[at] + cells[at + 1] + cells[at + stride] + cells[at + stride + 1];
+        s->grid[i] = value / 4.0;
+        count[value]++;
         sum += s->grid[i];
     }
     s->median = 255;
-    for (int v = 0; v < 256; v++) {
+    for (int v = 0; v <= 1020; v++) {
         seen += count[v];
         if (seen > n / 2) {
-            s->median = v;
+            s->median = v / 4.0;
             break;
         }
     }
@@ -44,7 +49,7 @@ static int bmh_run(ph_context_t *ctx, int size, bmh_stages_t *s) {
         if (s->grid[i] >= s->median) {
             s->digest[i / 8] |= (uint8_t)(1u << (i % 8));
         }
-        if ((uint64_t)s->grid[i] * (uint64_t)n >= sum) {
+        if (s->grid[i] * n >= sum) {
             s->digest_mean[i / 8] |= (uint8_t)(1u << (i % 8));
         }
     }
@@ -106,8 +111,8 @@ int mode_bmh(int argc, char **argv) {
         const int n = s->size * s->size;
         json_t o = json_object(&a, NULL);
         json_int(&o, "size", s->size);
-        json_u8s(&o, "grid", s->grid, n);
-        json_int(&o, "median", s->median);
+        json_doubles(&o, "grid", s->grid, n);
+        json_double(&o, "median", s->median);
         json_double(&o, "mean", s->mean);
         json_hexbytes(&o, "digest", s->digest, (n + 7) / 8);
         json_hexbytes(&o, "digest_mean", s->digest_mean, (n + 7) / 8);

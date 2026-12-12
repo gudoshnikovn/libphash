@@ -973,8 +973,8 @@ typedef enum {
  * Equivalent to calling the individual `ph_compute_*` functions for each flag set in
  * `flags`. The work over the full image is cached on the context and done once, whichever
  * algorithms ask for it: the grayscale conversion, and one area-average pass that aHash,
- * pHash (at the default `dct_size`) and wHash (`PH_WHASH_FAST`) all reduce from -- BMH
- * shares it too. dHash resamples on its own. Results are bit-for-bit identical to calling
+ * pHash (at the default `dct_size`) and wHash (`PH_WHASH_FAST`) all reduce from.
+ * Default BMH and dHash use separate grids. Results are bit-for-bit identical to calling
  * the equivalent `ph_compute_*` function directly. What the sharing saves is measured in
  * docs/guide/performance.md.
  *
@@ -1334,6 +1334,7 @@ PH_API uint8_t ph_algorithm_revision(ph_algorithm_t algo);
 /**
  * @brief Computes Block Mean Hash (BMH). Returns a `block_size * block_size`-bit digest
  * (256 bits / 32 bytes at the default block_size 16; see ph_context_set_block_params()).
+ * Blocks cover two cells per axis at stride one on a (block_size + 1) square grid.
  * See docs/theory/bmh.md. On an error @p out_digest is left untouched.
  * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for a NULL argument,
  *         @c PH_ERR_EMPTY_IMAGE if no image is loaded, or @c PH_ERR_ALLOCATION_FAILED.

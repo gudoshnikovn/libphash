@@ -115,7 +115,7 @@ invisible and arbitrary, so an image with alpha is composited onto mid-gray at l
 and every algorithm sees the visible image only; why gray, and what each background costs:
 [Image preparation](theory/preparation.md#transparency).
 
-**Resampling.** aHash, pHash, wHash and BMH reduce by an exact area average, dHash through
+**Resampling.** aHash, pHash and wHash reduce by an exact area average, dHash through
 area averaging followed by Lanczos3; neither is the filter ImageHash uses, and nothing in
 the sources is violated (§1, §2).
 
@@ -170,7 +170,7 @@ MSB first, left to right, top to bottom, big-endian.
 
 | Difference | Class | Note |
 |---|---|---|
-| Resampling filter | undefined | Source says only "shrink". The reduction is an exact area average — each of the 64 values is the mean of the part of the image it covers — which is what "shrink" computes when nothing more is said. Nothing in the source is violated, and it is not the filter ImageHash uses (PIL `LANCZOS`). Against stb's Mitchell filter it measures better: separability 3.63 → 4.55 and false matches at 95 % recall 8.0 % → 2.9 % on the synthetic corpus; on 800 photographs 1208 → 1051 pairs of different images with identical hashes, the rest level. It is also shared: aHash, pHash, wHash and BMH read one area-average pass over the image. |
+| Resampling filter | undefined | Source says only "shrink". The reduction is an exact area average — each of the 64 values is the mean of the part of the image it covers — which is what "shrink" computes when nothing more is said. Nothing in the source is violated, and it is not the filter ImageHash uses (PIL `LANCZOS`). Against stb's Mitchell filter it measures better: separability 3.63 → 4.55 and false matches at 95 % recall 8.0 % → 2.9 % on the synthetic corpus; on 800 photographs 1208 → 1051 pairs of different images with identical hashes, the rest level. It is also shared: aHash, pHash and wHash read one area-average pass over the image. |
 | Grayscale coefficients | pinned | Source says only "convert to a grayscale". `PH_GRAY_R/G/B` = 38/75/15 over 128 (`src/image/image.h`) — an integer approximation of the **ITU-R BT.601** luma coefficients (0.299/0.587/0.114), cited as an external standard because none of this library's nine primary sources define a grayscale formula at all. The 77/150/29-over-256 triple, closer to BT.601 in decimal, separates copies from different images no better: the same on photographs, a little worse for aHash, wHash, BMH and mHash on the synthetic corpus, a little better for Radial ([measured](theory/preparation.md#why-38-75-and-15)) — so 38/75/15 is used. Affects every algorithm that reduces to grayscale — aHash, dHash, pHash, wHash, mHash, BMH, Radial (all seven that call `ph_get_gray()`); noted once here, cross-referenced from the others. |
 | Ties (`pixel == mean` → 1) | pinned | "Above or below" leaves the tie unstated, and no reference implementation is cited here to defer to (contrast pHash/wHash below, which are). `>=` is the library-wide rule for an unpinned tie: it agrees with the one source that states a direction (Zauner eq. 3.9, for BMH). |
 | Mean compared exactly, not rounded | conforms | "Above or below the mean" is a comparison with the mean itself. A mean truncated to an integer would move every pixel equal to `floor(mean)` — below a fractional mean — onto the tie and set its bit, which on a low-contrast image sets nearly all 64. |
@@ -301,7 +301,7 @@ own: LSB first (see [Constants no source defines](#constants-no-source-defines))
 | Threshold is the median | deliberate | The two sources disagree; the rank-1 source (Zauner/pHash) says median. |
 | Threshold is the median plus 0.1 % of the AC range, not the bare median | deliberate | Coefficients crowding the median decide their bits by noise; the margin sends them to 0 together. Measured below: false matches at 95 % recall on photographs halve. `ph_dct_imagehash()` thresholds at the bare median, so pHash values differ from it. |
 | `>` rather than `≥` | matches pHash's code | Zauner's 3.10 says `≥`; `ph_dct_imagehash()` writes `>`, and so does this. With floating-point coefficients the two differ only on an exact tie against the median, i.e. on degenerate input such as a solid color. `>` because it is pinned to the reference implementation's code, which outranks a library-wide convention. |
-| Area-average resampling | undefined | No source specifies a filter. Zauner's account of pHash has a 7×7 mean filter and then a resize, so an exact area average — each value the mean of the region it covers, shared with aHash, wHash and BMH — is at least the same kind of operation. |
+| Area-average resampling | undefined | No source specifies a filter. Zauner's account of pHash has a 7×7 mean filter and then a resize, so an exact area average — each value the mean of the region it covers, shared with aHash and wHash — is at least the same kind of operation. |
 | Grayscale coefficients | pinned | As for aHash — see §1. `ph_median_bitpack_margin()` operates on the DCT of the grayscale buffer, so the same BT.601 triple applies here too. |
 
 **What the DC term actually costs, measured.** The explanation quoted above — that DC
@@ -439,7 +439,7 @@ close to aHash's grid thresholded at its median, and the two modes to each other
 |---|---|---|
 | `remove_max_haar_ll` implemented, defaults to off | deliberate (a proved identity, except at ties) | Under a median threshold the operation changes nothing but ties, here and in ImageHash. Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else (verified: max deviation 1.9e-07 against `orig − mean`, on a cascade whose round-trip error is 4.2e-07). A constant subtracted from every sample shifts every working-LL coefficient and their median by that same constant, so `value > median` is unchanged for every coefficient off the median. Rounding can split tied coefficients and change their bits ([measurements](theory/whash.md#remove_max_haar_ll)). Exposed as `ph_context_set_whash_remove_max_haar_ll()` for callers mirroring ImageHash's configuration; default off, because the only thing it can do is let rounding error decide ties. Pinned by `test_remove_max_haar_ll_subtracts_the_mean`, `test_remove_max_haar_ll_leaves_the_hash_alone` and `test_remove_max_haar_ll_on_a_solid_fill`. |
 | Default mode fixes the scale at 16×16 | deliberate | `PH_WHASH_FULL` implements the power-of-two rule. Speed/robustness trade-off. |
-| Area-average resampling (fast mode) and box resampling (full mode), where the reference implementation resamples with PIL's `LANCZOS` | undefined | Neither ImageHash's own choice of `LANCZOS` nor this library's averaging filters is asked for by anything upstream of ImageHash — there being no primary source for wHash at all (see above), there is nothing to conform to or diverge from, only a reference implementation to differ from by choice. Averaging was picked because it is cheap and a defensible low-pass step ahead of a wavelet decomposition that is itself a filter bank; the fast mode's 16×16 comes from the exact area average shared with aHash, pHash and BMH, the full mode's power-of-two size from `ph_resize_box()`. |
+| Area-average resampling (fast mode) and box resampling (full mode), where the reference implementation resamples with PIL's `LANCZOS` | undefined | Neither ImageHash's own choice of `LANCZOS` nor this library's averaging filters is asked for by anything upstream of ImageHash — there being no primary source for wHash at all (see above), there is nothing to conform to or diverge from, only a reference implementation to differ from by choice. Averaging was picked because it is cheap and a defensible low-pass step ahead of a wavelet decomposition that is itself a filter bank; the fast mode's 16×16 comes from the exact area average shared with aHash and pHash, the full mode's power-of-two size from `ph_resize_box()`. |
 | Grayscale coefficients | pinned | As for aHash — see §1. |
 | Ties at the median | deliberate | Revision 2 sets the entire group only if doing so brings the bit count closer to 32. This keeps outlines on white backgrounds that a strict comparison loses ([measurements](guide/libraries.md)). |
 
@@ -558,12 +558,10 @@ source.
    the mean value sequence**.
 5. Equation 3.9: `h(i) = 0 if M_i < M_d, 1 if M_i ≥ M_d`.
 
-Methods 2–4 add overlapping blocks and rotation; neither is implemented here, and both
-are out of scope. Step 3 is omitted by pHash's own implementation too, and the paper
-does not name an encryption algorithm.
+Revision 2 uses the overlapping blocks of method 2, omitting the keyed permutation.
 
-**What this implementation does** (`src/hashes/bmh.c`): grayscale, an exact area average
-(`ph_area_downscale()`) straight to `block_size × block_size` (default 16×16 → 256 bits),
+**What this implementation does** (`src/hashes/bmh.c`): average to N+1 cells per axis,
+sum 2×2 cells at unit stride for each of the N² blocks, take the
 **median** of the resulting values, bit set when `value >= median`, packed LSB-first
 within each byte.
 
@@ -579,32 +577,17 @@ differ from OpenCV's.
 
 | Difference | Class | Note |
 |---|---|---|
-| Threshold is the median of the block means | conforms | Per step 4 and equation 3.9. It makes the bit distribution balanced by construction, which the paper depends on. Measured, neither threshold wins: at the distance that accepts 95 % of copies, the mean lets fewer different photographs through, mostly because ties at the median collapse photographs on a black background to one digest, and the median separates the synthetic corpus better ([the numbers](theory/bmh.md#block_size)). The median is kept for conformance and balance. |
-| Median of an even count taken as the upper of the two central values | undefined | The paper does not say. This is the choice that preserves its property: with `≥`, exactly half the blocks clear the upper central value. Ties among block values can still unbalance it — they are bytes, and a flat image has many — and nothing in the method addresses that. In the extreme, an image with more than half of its blocks at its darkest value sets every bit ([the median and ties](theory/bmh.md#the-median-and-ties)). |
-| No preset normalization size; the image is resampled straight to the block grid | deliberate, and measured better | See below. |
+| Threshold is the median of the block means | conforms | The median retains the balance property in the absence of ties. |
+| Median of an even count taken as the upper of the two central values | undefined | The paper does not say. This is the choice that preserves its property: with `≥`, exactly half the blocks clear the upper central value. Ties among block values can still unbalance it — a flat image has many — and nothing in the method addresses that. In the extreme, an image with more than half of its blocks at its darkest value sets every bit ([the median and ties](theory/bmh.md#the-median-and-ties)). |
+| No preset normalization size; the image is resampled straight to the cell grid | deliberate | See below. |
 | Key-permuted block order omitted | deliberate | Also omitted by pHash. It is a security feature (unpredictability under a key), not a perceptual one, and the paper leaves the cipher unspecified. |
 | `≥` at the threshold | conforms | Matches equation 3.9. This is also the library-wide rule for aHash's own unpinned tie (§1). |
 | Bit packing LSB-first within a byte | documented | The paper defines a bit sequence, not a byte layout, so there is nothing to conform to or diverge from — only a choice to record. See [Constants no source defines](#constants-no-source-defines) for all nine algorithms; `bmh.c`'s own file header states it too. |
 | Grayscale coefficients | pinned | As for aHash — see §1. |
 
-**The missing normalization step, and why it is not needed.** Step (a) normalizes the
-image to a preset size before blocking, and both implementations of the paper do it at
-256×256. This library resamples straight to the block grid. Resampling straight to the
-grid is the block means for any source size, not only multiples of the grid:
-`ph_area_downscale()` computes each block as the coverage-weighted sum of exactly the
-source region behind it, fractional edges included, in integers, and rounds once. It
-is the paper's block mean to the nearest byte, which
-`test_area_downscale_matches_brute_force()` checks against a brute-force sum.
-
-Normalizing first, the paper's way — to the largest multiple of the grid at or below 256,
-then averaging integer blocks — gains nothing: separability on the synthetic corpus is
-5.43 direct and 5.42 normalized. It adds a stage that rounds the intermediate to integer
-pixels, an error the direct area average does not have, and it would tie the grid to
-divisors of the preset: most grid sizes this library accepts (2..32, e.g. 3×3 or 22×22)
-do not divide 256.
-
-So the step is skipped deliberately, and the invariant that licenses skipping it is pinned
-by `test_block_means_on_a_non_multiple()`.
+**Normalization.** Each cell is an exact coverage-weighted average rounded to a byte.
+Summing four cells avoids another rounding and keeps quarter-level differences.
+The default 17×17 cell grid needs a separate area pass.
 
 ---
 
