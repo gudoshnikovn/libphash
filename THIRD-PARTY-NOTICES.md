@@ -93,7 +93,7 @@ Redistribution and use in source and binary forms, with or without modification,
 
 * **Project:** [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize)
 * **License:** MIT / Unlicense
-* **Vendored version:** v2.51 (`vendor/stb_image_resize2.h`, SHA-256 `9a653683b5fafba0f5c7911d163ede7d92c64dcd1e482407bd8b44aa155925ce`; upstream path `nothings/stb_image_resize/main/stb_image_resize2.h`; upstream commit `a4f303e34a92d1410d510cbe85a1781ce4b8c9fd`; upstream SHA-256 `9a653683b5fafba0f5c7911d163ede7d92c64dcd1e482407bd8b44aa155925ce`; local patch: none)
+* **Vendored version:** v2.51, **locally modified** (`vendor/stb_image_resize2.h`, SHA-256 `fa232e38d4c4c05e915e8ca2e493943129dc6dabcc988ede3b82ffd8e47adc94`; upstream path `nothings/stb_image_resize/main/stb_image_resize2.h`; upstream commit `a4f303e34a92d1410d510cbe85a1781ce4b8c9fd`; upstream SHA-256 `9a653683b5fafba0f5c7911d163ede7d92c64dcd1e482407bd8b44aa155925ce`; local patch: `vendor/patches/stb_image_resize2.h.patch`)
 
 ```text
 This software is available under 2 licenses -- choose whichever you prefer.

@@ -11,5 +11,7 @@
 #    pragma GCC diagnostic ignored "-Wundef" /* x86: tests __ARM_NEON_FP without defined() */
 #endif
 
+#include <string.h> /* memcpy for unaligned SIMD output */
+
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
 #include "../../vendor/stb_image_resize2.h"

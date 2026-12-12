@@ -28,7 +28,8 @@ command -v patch > /dev/null 2>&1 || cannot_run "patch is not installed"
 
 check_one() {
     local name="$1" vendored_hash
-    stb_source "$name" || cannot_run "invalid upstream metadata for $name in $NOTICES"
+    local pinned_url commit upstream_hash notice
+    IFS=$'\t' read -r _ pinned_url commit upstream_hash notice < <(stb_source "$name") || cannot_run "invalid upstream metadata for $name in $NOTICES"
     vendored_hash=$(sed -n "s/.*\`vendor\/${name}\`, SHA-256 \`\([0-9a-f]\{64\}\)\`.*/\1/p" <<<"$notice")
     [ -n "$vendored_hash" ] || cannot_run "no vendored hash for $name"
 

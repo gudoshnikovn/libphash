@@ -8,6 +8,7 @@
 vendor/stb_image.h whitespace=-trailing-space
 vendor/patches/stb_image.h.patch whitespace=-trailing-space
 # Preserve upstream CRLF for the pinned SHA-256.
+vendor/patches/stb_image_resize2.h.patch -text whitespace=-trailing-space
 vendor/stb_image_resize2.h -text whitespace=-trailing-space
 *.jpg  binary
 *.jpeg binary

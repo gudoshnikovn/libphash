@@ -38,7 +38,8 @@ fi
 
 check_one() {
     local name="$1"
-    stb_source "$name" || fail "invalid upstream metadata for $name in $NOTICES"
+    local current_url upstream_hash
+    IFS=$'\t' read -r current_url _ _ upstream_hash _ < <(stb_source "$name") || fail "invalid upstream metadata for $name in $NOTICES"
 
     local current
     curl -fsSL --retry 3 --max-time 60 -o "$TMP" "$current_url" \

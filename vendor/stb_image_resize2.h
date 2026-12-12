@@ -8192,7 +8192,6 @@ static stbir__horizontal_gather_channels_func ** stbir__horizontal_gather_period
 
 // debug overrides (the tests set these; they are statics, so per translation unit): 0 = off
 static int stbir__force_vertical_first = 0;    // 1 = horizontal first, 2 = vertical first (dotimings, refcheck -vfirst)
-static int stbir__chose_vertical_first = 0;    // (read only) what the cost model picked for the last build
 static int stbir__split_mode = 0;              // 1 = row bands only, 2 = column groups only (refcheck_threads -row_split / -colsplit)
 static int stbir__split_force_cols = 0;        // force this many column groups, the bands are splits / this (refcheck_threads -grid)
 static int stbir__column_slices = 0;           // force this many column slices instead of the L2 fit (refcheck_time cfg N:)
@@ -8288,8 +8287,7 @@ static int stbir__should_do_vertical_first( int channel_index, int horizontal_fi
   vertical_first = stbir__products_le( vertical_taps * vertical_output, ( horizontal_input - horizontal_output ) * 1000,
                                        cost_ratio * ( horizontal_input + horizontal_output ), vertical_input - vertical_output );
 
-  // the test hook: report the choice, and let the tests force it
-  stbir__chose_vertical_first = vertical_first;
+  /* libphash local patch (not upstream): omit the shared test-only result. */
   if ( stbir__force_vertical_first )
     vertical_first = ( stbir__force_vertical_first == 2 ) ? 1 : 0;
 
@@ -10524,7 +10522,11 @@ static void STBIR__CODER_NAME( stbir__encode_uint8_linear_scaled )( void * outpu
     stbir__simdf_madd( e0, STBIR__CONSTF(STBIR_simd_point5), STBIR__CONSTF(STBIR_max_uint8_as_float), e0 );
     stbir__encode_simdf4_unflip( e0 );
     stbir__simdf_pack_to_8bytes( i0, e0, e0 );  // only use first 4
-    *(int*)(output-4) = stbir__simdi_to_int( i0 );
+    /* libphash local patch (not upstream): byte rows may start unaligned. */
+    {
+      int packed = stbir__simdi_to_int( i0 );
+      memcpy( output-4, &packed, sizeof( packed ) );
+    }
     output += 4;
     encode += 4;
   }
@@ -10780,7 +10782,11 @@ static void STBIR__CODER_NAME( stbir__encode_uint8_linear )( void * outputp, ptr
     stbir__simdf_add( e0, STBIR__CONSTF(STBIR_simd_point5), e0 );
     stbir__encode_simdf4_unflip( e0 );
     stbir__simdf_pack_to_8bytes( i0, e0, e0 );  // only use first 4
-    *(int*)(output-4) = stbir__simdi_to_int( i0 );
+    /* libphash local patch (not upstream): byte rows may start unaligned. */
+    {
+      int packed = stbir__simdi_to_int( i0 );
+      memcpy( output-4, &packed, sizeof( packed ) );
+    }
     output += 4;
     encode += 4;
   }

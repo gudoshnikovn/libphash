@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Read the pristine file location and checksum from one Vendored version line.
 # The branch is a single path component. The file may be in a subdirectory.
 stb_source() {
@@ -6,9 +7,7 @@ stb_source() {
     pattern='upstream path `([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)/([a-zA-Z0-9_.-]+)/([a-zA-Z0-9_./-]+)`; upstream commit `([0-9a-f]{40})`; upstream SHA-256 `([0-9a-f]{64})`'
     [[ $line =~ $pattern ]] || return 1
     local base="https://raw.githubusercontent.com/${BASH_REMATCH[1]}"
-    current_url="$base/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}"
-    commit=${BASH_REMATCH[4]}
-    pinned_url="$base/$commit/${BASH_REMATCH[3]}"
-    upstream_hash=${BASH_REMATCH[5]}
-    notice=$line
+    printf '%s\t%s\t%s\t%s\t%s\n' "$base/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}" \
+        "$base/${BASH_REMATCH[4]}/${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}" \
+        "${BASH_REMATCH[5]}" "$line"
 }
