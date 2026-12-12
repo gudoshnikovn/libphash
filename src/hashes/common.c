@@ -34,16 +34,16 @@ uint64_t ph_median_bitpack(const float *values, int n) {
      * whole group if that gives at least as good a balance (including a flat band). */
     int first = n / 2;
     int end = first + 1;
-    while (first > 0 && sorted[first - 1] == upper) {
+    while (first > 0 && sorted[first - 1] >= upper) {
         first--;
     }
-    while (end < n && sorted[end] == upper) {
+    while (end < n && sorted[end] <= upper) {
         end++;
     }
     const bool include = first + end > n;
     uint64_t hash = 0;
     for (int i = 0; i < n; i++) {
-        if (values[i] > upper || (include && values[i] == upper)) {
+        if (include ? values[i] >= upper : values[i] > upper) {
             hash |= 1ULL << i;
         }
     }
