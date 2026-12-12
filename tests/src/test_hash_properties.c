@@ -215,7 +215,7 @@ typedef struct {
 static const observed_t OBSERVED[A_COUNT] = {
     /*            sep.  intra  inter */
     [A_AHASH] = {4.55, 0.026, 0.471},
-    [A_DHASH] = {3.51, 0.060, 0.460},
+    [A_DHASH] = {3.64, 0.067, 0.478},
     [A_PHASH] = {3.17, 0.073, 0.425},
     [A_WHASH] = {3.81, 0.045, 0.495},
     [A_MHASH] = {2.62, 0.151, 0.490},

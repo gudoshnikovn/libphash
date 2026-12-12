@@ -11,8 +11,10 @@
 ahash	1	2.0.0	first revision	-
 dhash	1	2.0.0	first revision	-
 dhash	2	2.1.0	Mitchell resampling with stb_image_resize2 v2.51	yes
+dhash	3	2.1.0	Area averaging to 36×32 followed by Lanczos3 to 9×8.	yes
 phash	1	2.0.0	first revision	-
 whash	1	2.0.0	first revision	-
+whash	2	2.1.0	Include median ties when this brings the bit count closer to 32.	yes
 bmh	1	2.0.0	first revision	-
 mhash	1	2.0.0	first revision	-
 mhash	2	2.1.0	Mitchell resampling with stb_image_resize2 v2.51	yes

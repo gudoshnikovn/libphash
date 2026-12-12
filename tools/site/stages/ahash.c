@@ -10,7 +10,7 @@ enum {
  * the library's exact area average first, then two reductions it does not use. */
 enum {
     GRID_AREA,     /* ph_area_downscale(): every pixel, weighted by its overlap */
-    GRID_MITCHELL, /* ph_resize_mitchell(), the filter dHash reduces with */
+    GRID_MITCHELL, /* ph_resize_mitchell() */
     GRID_NEAREST,  /* one pixel per cell, the one nearest its center */
     GRIDS,
 };

@@ -304,7 +304,7 @@ one method, the exact area average; the others filter.
 | Algorithm | What it reduces the grayscale image to |
 |---|---|
 | [aHash](ahash.md) | an 8×8 area average |
-| [dHash](dhash.md) | 9×8 by the Mitchell filter |
+| [dHash](dhash.md) | 36×32 by area, then 9×8 by Lanczos3 |
 | [pHash](phash.md) | a 32×32 area average (the `dct_size`) |
 | [wHash](whash.md) | a 16×16 area average; in the full mode, a box filter to the largest power of two that fits the shorter side |
 | [BMH](bmh.md) | a 16×16 area average (the `block_size`) |
@@ -339,7 +339,7 @@ pass of its own.
 Why an area average rather than a filter is measured on the [aHash page](ahash.md#why-an-exact-area-average):
 it separates copies from different images best on both corpora. dHash compares
 neighboring cells, and an area average flattens a pattern finer than a cell into equal
-neighbors; [why it uses the Mitchell filter](dhash.md#why-mitchell-not-an-area-average)
+neighbors; [why it uses Lanczos3](dhash.md#why-lanczos3-not-an-area-average)
 is on its page.
 
 ??? info "How this was measured"

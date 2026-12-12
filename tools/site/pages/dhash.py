@@ -21,7 +21,7 @@ ALGO = "dhash"
 BITS = 64  # the robustness chart's scale: bits of the hash
 
 # The grids `site_stages dhash-variants` compares, the library's first.
-REDUCTIONS = (("mitchell", "Mitchell filter"), ("area", "exact area average"))
+REDUCTIONS = (("lanczos", "Lanczos3 filter"), ("area", "exact area average"))
 # The edits the comparison with aHash draws; every edit is in the table under it.
 VS_AHASH = ("Rotation", "Crop", "Brightness", "Gamma", "Noise")
 
@@ -165,7 +165,7 @@ def figures(tool, image, out_dir):
         # comparison whose bit differs from the library's is outlined.
         area = np.array(st["grid_area"]).reshape(h, w)
         f, axes = plt.subplots(1, 2, figsize=(10.4, 4.2))
-        for ax, (g, name) in zip(axes, ((grid, "Mitchell filter, the library"),
+        for ax, (g, name) in zip(axes, ((grid, "Lanczos3 filter, the library"),
                                         (area, "exact area average"))):
             b = _bits(g)
             for (i, j), v in np.ndenumerate(g):
@@ -225,7 +225,7 @@ def _write_reductions_tables(measured, out):
                           for img in data["images"]], np.uint8)
             means[key, variant] = (b[:, 1:] != b[:, :1]).sum(axis=2).mean(axis=0)
             empty = int((b[:, 0].sum(axis=1) == 0).sum())
-            name = f"**{name}**" if variant == "mitchell" else name
+            name = f"**{name}**" if variant == "lanczos" else name
             lines.append(f"| {SHORT[key]} | {name} | {dprime:.2f} | {t:g} of 64 | "
                          f"{share(fmr, len(d))} | {int((d == 0).sum())} | {empty} |")
     write_text(out, "reductions.md", "\n".join(lines))
@@ -257,7 +257,7 @@ def _blind_spot(tool, measured, out):
     """The four images above with their hashes; and the bits set over both corpora."""
     made = _blind_spot_images()
     rows = run_on_images(tool, "dhash-variants", [im for _, im in made])
-    panels = [(name, np.asarray(im), row["mitchell"]) for (name, im), row in zip(made, rows)]
+    panels = [(name, np.asarray(im), row["lanczos"]) for (name, im), row in zip(made, rows)]
 
     def fig(c):
         f, axes = plt.subplots(2, len(panels), figsize=(2.4 * len(panels), 5.8))
@@ -282,7 +282,7 @@ def _blind_spot(tool, measured, out):
         if not data["n"]:
             lines.append(f"| {data['label']}: not available to this build | | |")
             continue
-        ones = np.array([int(_hash_bits(img[0]["mitchell"]).sum()) for img in data["images"]])
+        ones = np.array([int(_hash_bits(img[0]["lanczos"]).sum()) for img in data["images"]])
         lo, hi = np.percentile(ones, [10, 90])
         lines.append(f"| {SHORT[key]} ({data['n']}) | {ones.min()}–{ones.max()}; "
                      f"{lo:.0f}–{hi:.0f} | {int((ones == 0).sum())} |")

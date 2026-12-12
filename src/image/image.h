@@ -55,6 +55,9 @@ int ph_area_downscale(ph_context_t *ctx, int dw, int dh, uint8_t *dst);
  * success, 0 on an allocation failure. */
 int ph_area_sums(const uint8_t *src, size_t sw, size_t sh, size_t dw, size_t dh, uint64_t *out);
 
+/* Area to 36x32, then Lanczos3 to 9x8. Returns zero on allocation failure. */
+int ph_dhash_grid(ph_context_t *ctx, uint8_t *dst);
+
 /* Resizes a grayscale image using box sampling (averaging). Returns 1 on success, 0 if
  * the dimensions are degenerate or the underlying stb resize failed to allocate --
  * either way `dst` is left untouched and the caller must not read it. */

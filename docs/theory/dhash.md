@@ -35,23 +35,12 @@ $$
 the same integer approximation of the ITU-R BT.601 weights as for every grayscale hash.
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) changes them; [image preparation](preparation.md#grayscale) has why these weights.
 
-**2. Reduce to 9×8.** The image is resampled to 9 columns and 8 rows, regardless of its
-aspect ratio, with the Mitchell–Netravali cubic filter ($B = C = \tfrac13$):
-
-$$
-k(x) = \frac{1}{18}\begin{cases}
-21|x|^3 - 36|x|^2 + 16 & |x| < 1 \\
--7|x|^3 + 36|x|^2 - 60|x| + 32 & 1 \le |x| < 2 \\
-0 & \text{otherwise}
-\end{cases}
-$$
-
-The kernel is stretched to the reduction, so each output cell is a weighted mean of the
-source pixels within two cells' width of its center, rows first, then columns. Pixels
-beyond the border repeat the edge, and the result is rounded and clamped to 0–255. Unlike
-an area average, neighboring cells share source pixels, and the weights fall off smoothly
-from the center: what that changes for dHash is in
-[Why Mitchell, not an area average](#why-mitchell-not-an-area-average).
+**2. Reduce to 9×8.** Average the grayscale image by exact area to 36×32,
+rounding each cell to the nearest byte. Reduce by four along both axes with
+$k(x)=\mathrm{sinc}(x)\mathrm{sinc}(x/3)$ for $|x|<3$, zero elsewhere,
+where $\mathrm{sinc}(x)=\sin(\pi x)/(\pi x)$ and distances are in output cells.
+Round weights to multiples of $2^{-24}$. Omit samples beyond the image,
+normalize by the remaining weight, round once (half up) and clamp to 0–255.
 
 ![The 9×8 grid with its values, and the comparison between each pair of neighbors](../assets/generated/dhash/grid.light.svg#only-light){ width="480" }
 ![The 9×8 grid with its values, and the comparison between each pair of neighbors](../assets/generated/dhash/grid.dark.svg#only-dark){ width="480" }
@@ -84,14 +73,14 @@ neighbor of the eighth. Here is the top row of the grid above, and the eight bit
 ![Nine cells of the top row and the eight bits their eight pairs of neighbors give](../assets/generated/dhash/nine-to-eight.light.svg#only-light)
 ![Nine cells of the top row and the eight bits their eight pairs of neighbors give](../assets/generated/dhash/nine-to-eight.dark.svg#only-dark)
 
-### Why Mitchell, not an area average
+### Why Lanczos3, not an area average
 
 The post says only "shrink", and dHash is the one 64-bit hash here that does not reduce
 with the exact area average aHash, pHash, wHash and BMH share. Here is the example's 9×8
 grid both ways:
 
-![The example photograph's 9×8 grid by the Mitchell filter and by an exact area average, each comparison between neighbors drawn, the comparisons whose bit differs outlined](../assets/generated/dhash/reductions.light.svg#only-light)
-![The example photograph's 9×8 grid by the Mitchell filter and by an exact area average, each comparison between neighbors drawn, the comparisons whose bit differs outlined](../assets/generated/dhash/reductions.dark.svg#only-dark)
+![The example photograph's 9×8 grid by the Lanczos3 filter and by an exact area average, each comparison between neighbors drawn, the comparisons whose bit differs outlined](../assets/generated/dhash/reductions.light.svg#only-light)
+![The example photograph's 9×8 grid by the Lanczos3 filter and by an exact area average, each comparison between neighbors drawn, the comparisons whose bit differs outlined](../assets/generated/dhash/reductions.dark.svg#only-dark)
 
 The values differ by a few levels, and the bits that part are those of nearly equal
 neighbors. Over the two corpora, with the copies and the different pairs of the
@@ -99,17 +88,9 @@ separability chart below:
 
 --8<-- "docs/assets/generated/dhash/reductions.md"
 
-- **On the synthetic images the Mitchell filter separates better.** An area average
-  cancels a pattern finer than a cell: a fine checkerboard or fine stripes become one
-  flat gray, every pair of neighbors is equal, and every bit is clear. Such images
-  collide at `0000000000000000`, and the threshold takes in many more different pairs.
-  The Mitchell filter's weights reach past the cell and fall off smoothly, so a ripple of
-  the pattern survives, and the comparisons have something to compare.
-- **On the photographs the two are close**, with the area average a little ahead on this
-  corpus: patterns that cancel within a cell are rare in photographs, and the copies of
-  both grids move about as far (the table under this list has each edit).
-- **The Mitchell filter costs more**: on a large image the resampling pass is most of
-  dHash's time, and it is not shared with the other hashes ([Cost](#cost)).
+A direct average can turn fine stripes into identical neighbors. Lanczos3
+mixes information across cell boundaries, so a stripe can still change a
+comparison. Rounding keeps small differences in nearly flat regions from setting bits.
 
 ??? info "The numbers behind the table"
 
@@ -121,7 +102,7 @@ separability chart below:
 
     Every original of both corpora and its fifteen copies (those of the separability chart
     below) is hashed by `site_stages dhash-variants`, which computes the hash from the
-    Mitchell grid as in the steps above, checks it against
+    Lanczos3 grid as in the steps above, checks it against
     [`ph_compute_dhash()`](../api/hash64.md#ph_compute_dhash), and makes the same
     comparisons on the library's exact area average reduced to 9×8. *d′* and the
     threshold are computed as for the corpus charts. The figure is `site_stages dhash` on
@@ -376,7 +357,7 @@ any change along their rows, and over the two corpora no dHash comes out empty:
     The four images are drawn in Python and hashed by `site_stages dhash-variants`, which
     checks each hash against [`ph_compute_dhash()`](../api/hash64.md#ph_compute_dhash).
     The table counts the bits of each original's hash in the measurement of the
-    section [Why Mitchell, not an area average](#why-mitchell-not-an-area-average).
+    section [Why Lanczos3, not an area average](#why-lanczos3-not-an-area-average).
 
     ```python title="tools/site/pages/dhash.py"
     --8<-- "tools/site/pages/dhash.py:blind-spot"
@@ -426,12 +407,8 @@ How the nine algorithms compare is on
 
 ## Cost
 
-On a small image dHash costs what aHash does. On a large one it costs more than twice as
-much: the Mitchell filter reads every source pixel and spreads it over neighboring cells
-with floating-point weights, where aHash, pHash, wHash and BMH share one integer
-area-average pass. On a 20-megapixel photograph that resampling pass is most of dHash's
-time, and it is not shared with the other hashes when they are computed together. The
-times are in the table at the top of the page.
+The area pass reads the source once. The Lanczos3 pass always processes the same
+36×32 grid. Its width prevents reuse of the 32×32 area cache.
 
 ??? info "How this was measured"
 
@@ -499,10 +476,6 @@ fixes the 9×8 reduction, the grayscale step, the direction of the comparison ("
 indicate that P[x] < P[x+1]") and the bit order (left to right, top to bottom,
 big-endian), and this implementation follows all four exactly.
 
-The post leaves the resampling filter open. This implementation uses Mitchell rather than
-the area average aHash uses, because an area average flattens patterns finer than a cell
-into equal neighbors, whose bits are all clear; on photographs the two grids are close
-([Why Mitchell, not an area average](#why-mitchell-not-an-area-average); the tests'
-numbers are in [provenance § 2](../algorithm-provenance.md#2-dhash--difference-hash)).
+The post leaves the filter open. See [provenance § 2](../algorithm-provenance.md#2-dhash--difference-hash).
 
 --8<-- "docs/assets/generated/timing/footnote.md"

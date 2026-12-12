@@ -242,3 +242,51 @@ int ph_area_downscale(ph_context_t *ctx, int dw, int dh, uint8_t *dst) {
     free(sums);
     return 1;
 }
+
+/* Four input cells per output cell. Sample sinc(x) sinc(x/3) at distances
+ * x = (2i+1)/8 in output units, scaled by 2^24 and rounded to nearest.
+ * Truncate at the image bounds and normalize both axes together so that
+ * constants survive and only the final grid rounds (half up). */
+static int32_t lanczos_weight(int source, int target) {
+    static const int32_t weights[] = {16302669, 12821354, 7342498, 2022235, -1424595, -2470699,
+                                      -1768962, -512854,  342870,  508483,  261660,   30818};
+    const int d = 2 * source + 1 - (8 * target + 4);
+    return weights[abs(d) / 2];
+}
+
+int ph_dhash_grid(ph_context_t *ctx, uint8_t *dst) {
+    uint8_t area[32 * 36];
+    if (!ph_area_downscale(ctx, 36, 32, area)) {
+        return 0;
+    }
+    /* The absolute weight sum is below 2^27 on either axis, so even
+     * 255 times its square fits int64_t. */
+    for (int x = 0; x < 9; x++) {
+        int64_t col[32] = {0};
+        int64_t norm = 0;
+        for (int i = 4 * x - 10; i < 4 * x + 14; i++) {
+            if (i < 0 || i >= 36) {
+                continue;
+            }
+            int32_t w = lanczos_weight(i, x);
+            norm += w;
+            for (int j = 0; j < 32; j++) {
+                col[j] += (int64_t)area[j * 36 + i] * w;
+            }
+        }
+        for (int y = 0; y < 8; y++) {
+            int64_t sum = 0, den = 0;
+            for (int j = 4 * y - 10; j < 4 * y + 14; j++) {
+                if (j < 0 || j >= 32) {
+                    continue;
+                }
+                int32_t w = lanczos_weight(j, y);
+                sum += col[j] * w;
+                den += norm * w;
+            }
+            int64_t v = (sum + den / 2) / den;
+            dst[y * 9 + x] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+        }
+    }
+    return 1;
+}

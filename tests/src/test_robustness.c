@@ -217,7 +217,7 @@ typedef struct {
 // clang-format off
 static const observed_t OBSERVED[PH_HASH_FLAGS_COUNT] = {
     {7, 21},  // aHash
-    {9, 29},  // dHash
+    {11, 30},  // dHash
     {11, 30}, // pHash
     {9, 22},  // wHash
 };

@@ -123,7 +123,7 @@ sets exactly half of the bits unless values tie.
 The post says only "reduce size", and how the image is reduced decides what a cell is.
 The library averages every pixel a cell covers, each weighted by how much of it the cell
 covers. Here it is beside two other ways to reach 8×8 from the same grayscale image: the
-Mitchell filter, which dHash reduces with and which weighs pixels by a smooth curve that
+Mitchell filter, which weighs pixels by a smooth curve that
 reaches past the cell's edges, and the nearest pixel, which keeps the one pixel at each
 cell's center and drops the rest.
 
@@ -158,7 +158,7 @@ chart below:
     original and its copies reduced the three ways, each grid thresholded at its own
     mean. The area grid is the library's (its hash is checked against
     [`ph_compute_ahash()`](../api/hash64.md#ph_compute_ahash)); the Mitchell grid is the
-    library's own Mitchell resampling, the one dHash uses, and the nearest pixel is taken
+    library's own Mitchell resampling, and the nearest pixel is taken
     by the tool. The figure is `site_stages ahash` on the example photograph.
 
     ```c title="tools/site/stages/ahash.c"

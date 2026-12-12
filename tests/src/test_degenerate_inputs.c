@@ -517,11 +517,8 @@ void test_channel_layout_does_not_change_a_grey_hash(void) {
  *     threshold is `>=`, so again exactly half the blocks are set: 128 of 256 bits. That
  *     balance is the property the source's method rests on, and this is the cleanest case
  *     in which to assert it;
- *   - dHash reduces to 9 columns, and 9 is odd, so the middle column straddles the edge
- *     and comes out at an intermediate tone. Each row therefore rises twice -- black to
- *     the middle tone, middle tone to white -- and dHash sets 2 of its 8 bits per row,
- *     16 in all. (One per row would be the answer for an even reduction width; the 9x8
- *     grid is the source's, so 16 is.)
+ *   - dHash rises twice across the edge and twice more where the Lanczos3
+ *     side lobes produce a small ripple on each side.
  *
  * Getting any of these wrong by one is the classic off-by-one in a threshold or in a bit
  * index, and on a photograph it would be invisible. */
@@ -545,7 +542,7 @@ void test_maximum_contrast_thresholds(void) {
     ASSERT_OK(ph_compute_ahash(ctx, &ahash));
     ASSERT_OK(ph_compute_dhash(ctx, &dhash));
     ASSERT_INT_EQ(32, popcount64(ahash));
-    ASSERT_INT_EQ(16, popcount64(dhash));
+    ASSERT_INT_EQ(32, popcount64(dhash));
 
     ph_digest_t bmh;
     ASSERT_OK(ph_compute_bmh(ctx, &bmh));
@@ -599,8 +596,7 @@ void test_one_pixel_wide_images_collide_with_a_blank_image(void) {
  * give the same answer as hashing the original, for every algorithm whose reduction is a
  * box resize (pHash, wHash in both modes, BMH).
  *
- * aHash, dHash and mHash are excluded because they reduce through ph_resize_mitchell(),
- * whose filter is not a box and therefore not invariant to replication; Radial is excluded
+ * dHash also starts with an area grid. mHash and Radial are excluded
  * because its blur runs at full resolution, so the two images genuinely differ before it
  * ever samples them. */
 void test_a_replicated_image_hashes_like_the_original(void) {
@@ -623,6 +619,8 @@ void test_a_replicated_image_hashes_like_the_original(void) {
     compute_all(small, W, H, 1, &s);
     compute_all(big, W * 2, H * 2, 1, &b);
 
+    ASSERT_UINT64_EQ(s.ahash, b.ahash);
+    ASSERT_UINT64_EQ(s.dhash, b.dhash);
     ASSERT_UINT64_EQ(s.phash, b.phash);
     ASSERT_UINT64_EQ(s.whash_fast, b.whash_fast);
     ASSERT_UINT64_EQ(s.whash_full, b.whash_full);

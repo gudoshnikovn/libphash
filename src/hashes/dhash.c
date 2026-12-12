@@ -10,11 +10,7 @@
  * differences of each of the 8 rows, with "a '1' to indicate that P[x] < P[x+1]" and
  * the bits set "from left to right, top to bottom using big-endian". This code follows
  * that exactly, including the direction of the comparison. The resampling filter is not
- * specified by the source. It is stb's Mitchell filter (ph_resize_mitchell()) from the full
- * image, not the area average the other three uint64_t hashes share: an area average
- * flattens a pattern finer than a cell into equal neighbours, whose bits are all clear,
- * and different images of such patterns collide (docs/algorithm-provenance.md section 2,
- * docs/theory/dhash.md).
+ * specified by the source. Revision 3 uses area averaging to 36x32 and a Lanczos3 reduction.
  *
  * See docs/algorithm-provenance.md and docs/references.md.
  */
@@ -32,15 +28,8 @@ PH_API ph_error_t ph_compute_dhash(ph_context_t *ctx, uint64_t *out_hash) {
         return PH_ERR_EMPTY_IMAGE;
     }
 
-    uint8_t *gray_input = ph_get_gray(ctx);
-    if (!gray_input) {
-        return PH_ERR_ALLOCATION_FAILED;
-    }
-
     uint8_t hash_input[(PH_CORE_HASH_SIZE + 1) * PH_CORE_HASH_SIZE];
-
-    if (!ph_resize_mitchell(gray_input, ctx->image.width, ctx->image.height, hash_input,
-                            PH_CORE_HASH_SIZE + 1, PH_CORE_HASH_SIZE)) {
+    if (!ph_dhash_grid(ctx, hash_input)) {
         return PH_ERR_ALLOCATION_FAILED;
     }
 

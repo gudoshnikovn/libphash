@@ -116,7 +116,7 @@ and every algorithm sees the visible image only; why gray, and what each backgro
 [Image preparation](theory/preparation.md#transparency).
 
 **Resampling.** aHash, pHash, wHash and BMH reduce by an exact area average, dHash through
-stb_image_resize2's Mitchell filter; neither is the filter ImageHash uses, and nothing in
+area averaging followed by Lanczos3; neither is the filter ImageHash uses, and nothing in
 the sources is violated (§1, §2).
 
 **Threshold and bit order.** Bit order never affects a distance, but it decides what a
@@ -198,15 +198,14 @@ description by the people responsible for the algorithm.
 4. "I use a '1' to indicate that P[x] < P[x+1] and set the bits from left to right, top
    to bottom using big-endian."
 
-**What this implementation does** (`src/hashes/dhash.c`): resize to 9×8 through
-`ph_resize_mitchell()`, stb_image_resize2's Mitchell filter, bit set when `row[col] <
+**What this implementation does** (`src/hashes/dhash.c`): area average to 36×32, then Lanczos3 to 9×8, bit set when `row[col] <
 row[col+1]`, bit index `63 - (row*8 + col)`.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Resampling filter | undefined | Source says only "shrink". Mitchell, not the area average aHash uses: an area average flattens a pattern finer than a cell into equal neighbors, which compare as 0, so different images made of such patterns collide. Measured with an area average, straight to 9×8 or through any intermediate grid from 72×64 to 288×256: separability down (3.49 → 3.23 synthetic) and more pairs of different photographs sharing a hash (721 → 900–1100 of 800 photographs). On the site's 200 photographs the two are close, the area average slightly ahead ([dHash](theory/dhash.md#why-mitchell-not-an-area-average)). |
+| Resampling filter | undefined | The source leaves the filter open. Revision 3 uses area averaging followed by Lanczos3 to retain local gradients at a fixed filtering cost. See [dHash](theory/dhash.md#why-lanczos3-not-an-area-average). |
 | Grayscale coefficients | pinned | As for aHash. |
 
 **Verdict: conforms**, down to the direction of the comparison and the bit order, both

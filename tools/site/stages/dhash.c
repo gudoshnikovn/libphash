@@ -20,11 +20,10 @@ static uint64_t dhash_bits(const uint8_t grid[W * H]) {
     return bits;
 }
 
-/* dHash of a loaded image from its own 9x8 Mitchell grid: the bits recomputed from
+/* dHash of a loaded image from its own 9x8 Lanczos3 grid: the bits recomputed from
  * `grid` and checked against ph_compute_dhash(). Returns 0 on a match. */
 static int dhash_run(ph_context_t *ctx, uint8_t grid[W * H], uint64_t *bits) {
-    const uint8_t *gray = ph_get_gray(ctx);
-    if (!gray || !ph_resize_mitchell(gray, ctx->image.width, ctx->image.height, grid, W, H)) {
+    if (!ph_dhash_grid(ctx, grid)) {
         return fail("cannot reduce the image to 9x8", NULL);
     }
     *bits = dhash_bits(grid);
@@ -97,7 +96,7 @@ static int dhash_variants_row(ph_context_t *ctx, json_t *row, const char *path) 
     if (dhash_run(ctx, grid, &bits) || dhash_area_grid(ctx, grid)) {
         return 1;
     }
-    json_hex64(row, "mitchell", bits);
+    json_hex64(row, "lanczos", bits);
     json_hex64(row, "area", dhash_bits(grid));
     return 0;
 }
