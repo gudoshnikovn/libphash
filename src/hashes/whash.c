@@ -15,7 +15,7 @@
  * separability -- rather than by conformance, and under this library's threat model that
  * is the right instrument rather than a fallback: no paper describes an unkeyed
  * deterministic wavelet hash because the security literature has nothing to prove about
- * one. Measured separability on the synthetic corpus is third best of the nine (OBSERVED
+ * one. Measured separability on the synthetic corpus is 3.81 (OBSERVED
  * in tests/src/test_hash_properties.c). Kept deliberately for that reason; see the
  * premise section of docs/algorithm-provenance.md.
  *
@@ -36,7 +36,8 @@
  * The transform itself is the orthonormal Haar wavelet: sums and differences of
  * adjacent samples, both divided by sqrt(2).
  *
- * Bit order: ph_median_bitpack_from()/ph_median_bitpack() (shared with pHash) packs
+ * Both modes set bits for the entire median group only if doing so brings the
+ * count closer to 32. A constant band hashes to zero. ph_median_bitpack() packs
  * LSB first -- `1ULL << i` for coefficient i in row-major order of the low band. Not
  * verified against ImageHash's own layout, and not specifiable against a primary
  * source that does not exist; a choice, not a conformance claim.

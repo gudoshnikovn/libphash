@@ -8,8 +8,8 @@
       "os": "macOS arm64",
       "os_version": "27.2.1"
     },
-    "library_source_commit": "2b17bf7c754ea5dfb814e2a8f0962b60236e0bdb",
-    "source_inputs_sha256": "cc2a3ecbde5bb5bfa8daa69d1807f60a438095e2d588acad9981e699041b45eb",
+    "library_source_commit": "efea9bf7659d2e8a9a54a5a4a78edb29798a12ac",
+    "source_inputs_sha256": "515eacc3c459258d2397b6eb2f5ddc9d8d1870d2cc58f124fbf0068ad047c3e2",
     "vendor_commits": {
       "vendor/libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
       "vendor/libpng": "cd952f49f95bb27154ae77dbb103032d95f6e580",
@@ -20,11 +20,11 @@
     "compiler": "Apple LLVM 21.0.0 (clang-2100.4.1.1)",
     "revisions": {
       "ahash": 1,
-      "dhash": 1,
+      "dhash": 2,
       "phash": 1,
-      "whash": 1,
+      "whash": 2,
       "bmh": 1,
-      "mhash": 1,
+      "mhash": 2,
       "radial": 2,
       "color_hash": 1,
       "color_moments": 1
@@ -223,12 +223,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 4.4253096887207155,
+          "d_prime": 4.4244994235738275,
           "threshold_at_95_recall": 15.0,
           "far_at_recall": {
             "90": 0.005259101019666571,
             "95": 0.02195256238024974,
-            "99": 0.09504701918206444
+            "99": 0.09502940075318783
           },
           "collisions": {
             "zero_distance": 6,
@@ -499,129 +499,129 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 3.356622934154371,
+          "d_prime": 3.2231935656517643,
           "threshold_at_95_recall": 20.0,
           "far_at_recall": {
-            "90": 0.030418217455458408,
-            "95": 0.16116017354152443,
-            "99": 0.7060321095866277
+            "90": 0.049177439601823504,
+            "95": 0.18071222498733674,
+            "99": 0.6653643711322043
           },
           "collisions": {
-            "zero_distance": 1107,
-            "within_two_bits": 1164
+            "zero_distance": 41,
+            "within_two_bits": 110
           }
         },
         "at_fixed_far": {
-          "threshold": null,
+          "threshold": 3,
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
-            "accepted": 0,
-            "rate": 0.0
+            "accepted": 117,
+            "rate": 0.0005153390446406942
           },
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 0,
-            "rate": 0.0
+            "accepted": 2419,
+            "rate": 0.8063333333333333
           },
           "recall_by_edit": {
             "JPEG quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 200,
+              "rate": 1.0
             },
             "Downscale": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 200,
+              "rate": 1.0
             },
             "Rotation": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 137,
+              "rate": 0.685
             },
             "Brightness": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 195,
+              "rate": 0.975
             },
             "Contrast": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 200,
+              "rate": 1.0
             },
             "Gamma": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 197,
+              "rate": 0.985
             },
             "Gaussian blur": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 199,
+              "rate": 0.995
             },
             "Noise": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 200,
+              "rate": 1.0
             },
             "Crop": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 96,
+              "rate": 0.48
             },
             "Overlay text": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 187,
+              "rate": 0.935
             },
             "Border": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 9,
+              "rate": 0.045
             },
             "Screenshot": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 1,
+              "rate": 0.005
             },
             "Aspect change": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 200,
+              "rate": 1.0
             },
             "WebP quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 199,
+              "rate": 0.995
             },
             "AVIF quality": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 0,
-              "rate": 0.0
+              "accepted": 199,
+              "rate": 0.995
             }
           },
           "same_listing_views": {
             "attempted": 350,
             "eligible": 350,
-            "accepted": 0,
-            "rate": 0.0
+            "accepted": 10,
+            "rate": 0.02857142857142857
           }
         }
       },
@@ -637,12 +637,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 2.4418272960112106,
+          "d_prime": 2.441818888478811,
           "threshold_at_95_recall": 293.0,
           "far_at_recall": {
-            "90": 0.40869029004338536,
-            "95": 0.7749950448168784,
-            "99": 0.9814698174290307
+            "90": 0.4087607637588918,
+            "95": 0.7749862356024402,
+            "99": 0.9814610082145925
           },
           "collisions": {
             "zero_distance": 0,
@@ -1368,12 +1368,12 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 3.346308521819823,
+          "d_prime": 3.343529646759249,
           "threshold_at_95_recall": 18.0,
           "far_at_recall": {
             "90": 0.07608695652173914,
-            "95": 0.11956521739130435,
-            "99": 0.19202898550724637
+            "95": 0.12681159420289856,
+            "99": 0.18840579710144928
           },
           "collisions": {
             "zero_distance": 2,
@@ -1428,22 +1428,22 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 3.31722857956248,
-          "threshold_at_95_recall": 28.0,
+          "d_prime": 3.0450817017052554,
+          "threshold_at_95_recall": 32.0,
           "far_at_recall": {
-            "90": 0.03985507246376811,
-            "95": 0.12681159420289856,
-            "99": 0.8405797101449275
+            "90": 0.036231884057971016,
+            "95": 0.7644927536231884,
+            "99": 0.9746376811594203
           },
           "collisions": {
-            "zero_distance": 10,
-            "within_two_bits": 10
+            "zero_distance": 5,
+            "within_two_bits": 5
           }
         },
         "empty_digests": {
           "attempted": 24,
           "eligible": 24,
-          "all_zero": 4
+          "all_zero": 2
         }
       },
       "mhash": {
@@ -1458,7 +1458,7 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 2.485787348848814,
+          "d_prime": 2.4858986019030973,
           "threshold_at_95_recall": 281.0,
           "far_at_recall": {
             "90": 0.06884057971014493,

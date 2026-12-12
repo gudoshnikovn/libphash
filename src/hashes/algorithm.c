@@ -34,7 +34,7 @@ static const uint8_t PH_ALGORITHM_REVISIONS[] = {
     1, /* ahash */
     2, /* dhash */
     1, /* phash */
-    1, /* whash */
+    2, /* whash */
     1, /* bmh */
     2, /* mhash */
     2, /* radial */

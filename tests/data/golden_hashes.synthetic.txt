@@ -2,7 +2,7 @@ s00-identity pixels 0 a4cb8102bd539433
 s00-identity aHash 1 0f1e3c78f1e3c78f
 s00-identity dHash 2 fefcf9e3c78f3f7f
 s00-identity pHash 1 54c014b004ac0001
-s00-identity wHash 1 f1e3c78e1c3870e0
+s00-identity wHash 2 f1e3c78e1c3870e0
 s00-identity BMH 1 00ff807fc03fe01ff00ff807fc03fe81ffc07fe03ff01ff80ffc07fe03ff81ff
 s00-identity ColorMoments 1 3f1b1a07fef43f6824f0fe1440651a07010c
 s00-identity Radial 2 a400a7ff08b5a5c2b9c2a18daf8aa9bf8ec29e8ebd89aab98abf9d93bc8bacb48dbc9c97b98eacaf
@@ -12,7 +12,7 @@ s00-scale_down pixels 0 0036d7f4b8624b4d
 s00-scale_down aHash 1 0f1e3c78f1e3c78f
 s00-scale_down dHash 2 fefcf9e3c78f3f7f
 s00-scale_down pHash 1 54c014b004ac0001
-s00-scale_down wHash 1 f0e1c3870e1c3870
+s00-scale_down wHash 2 f0e1c3870e1c3870
 s00-scale_down BMH 1 00fe007f803fc01fe00ff007f803fc81fec07fe03ff01ff80ffc07fe03ff81ff
 s00-scale_down ColorMoments 1 3f821a06fec73fd124eefdbf3ffe1a060139
 s00-scale_down Radial 2 ab00aeff02a6aee4b1e2a582c77eb3d586d9a28bd084b4c888d0a195ca8cb5bf8fc8a19cc492b4b8
@@ -22,7 +22,7 @@ s00-scale_up pixels 0 46844771254241bf
 s00-scale_up aHash 1 0f1e3c78f1e3c78f
 s00-scale_up dHash 2 fefcf9e3c78f3f7f
 s00-scale_up pHash 1 74c094b004ac0001
-s00-scale_up wHash 1 f0e1c3870e1c3870
+s00-scale_up wHash 2 f0e1c3870e1c3870
 s00-scale_up BMH 1 00fe007f803fc01fe00ff007f803fc01fec07fc03ff01ff00ffc07fc03ff01ff
 s00-scale_up ColorMoments 1 3f2a1a07feff3f6524effe2340561a070101
 s00-scale_up Radial 2 a200a5ff0ab9a2b7beb79f92a58fa5b793ba9d90b58ca7b38db89c93b68da8af8eb69b96b48fa9ac
@@ -32,7 +32,7 @@ s00-crop pixels 0 23d7e6737ffadbed
 s00-crop aHash 1 0f1e3c78f1e3c78f
 s00-crop dHash 2 fefcf9e3c78f1f7f
 s00-crop pHash 1 74c094b004ac0001
-s00-crop wHash 1 e1c3870f1e3c78f0
+s00-crop wHash 2 e1c3870f1e3c78f0
 s00-crop BMH 1 00ff807fc03fe01ff00ff807fc03fe01ff807fc03fe01ff00ff807fc03fe01ff
 s00-crop ColorMoments 1 3f1b1813ff7b3f812529fbdb406518130085
 s00-crop Radial 2 a200a5ff3fb5a2baa7bc9f90b28ca6b98bbc9d90ba8ba7b38ab99c94b88da8af8db69b97b58fa9ab
@@ -42,7 +42,7 @@ s00-brighter pixels 0 e8141a889201b719
 s00-brighter aHash 1 0f1e3c78f1e3c78f
 s00-brighter dHash 2 fefcf1e3c78f3f7f
 s00-brighter pHash 1 54d514f004ec0041
-s00-brighter wHash 1 f0e1c3870e1c3870
+s00-brighter wHash 2 f0e1c3870e1c3870
 s00-brighter BMH 1 00ff807fc03fe01ff00ff807fc03fe81ffc07fe03ff01ff80ffc07fe03ff81ff
 s00-brighter ColorMoments 1 4b8919e2f8274b4f2405f12c4ccd19d5f76e
 s00-brighter Radial 2 a600aaff04b0a8ceb6cda28ab787acc68cc9a08fc289aebd8bc39f95c08daeb78fbf9e9abc91afb2
@@ -52,7 +52,7 @@ s00-gamma pixels 0 7281394fcdaa8761
 s00-gamma aHash 1 0f1e3c78f1e3c78f
 s00-gamma dHash 2 fefcf1e3c78f3f7f
 s00-gamma pHash 1 7dd59cf4acf800c1
-s00-gamma wHash 1 f0e1c3870e1c3870
+s00-gamma wHash 2 f0e1c3870e1c3870
 s00-gamma BMH 1 00fe007f803fc01fe00ff007f803fc81fec07fe03ff01ff80ffc07fe03ff81ff
 s00-gamma ColorMoments 1 4b991799efef49f6225ce9364cc41768f040
 s00-gamma Radial 2 a100a5ff0ab9a2b8bdb99f8fa78ca6ba90bd9c8db788a8b58abb9b91b88aa9b18bb99a95b68caaad
@@ -62,7 +62,7 @@ s00-blur pixels 0 7e9807ea50669215
 s00-blur aHash 1 0f1e3c78f1e3c78f
 s00-blur dHash 2 fefcf9e3c78f3f7f
 s00-blur pHash 1 54c014b004ac0001
-s00-blur wHash 1 f1e3c78e1c3870e0
+s00-blur wHash 2 f1e3c78e1c3870e0
 s00-blur BMH 1 00fe007f803fc01fe00ff007f803fc81fec07fe03ff01ff80ffc07fe03ff81ff
 s00-blur ColorMoments 1 3ee71a05ff2f3f34240ffcbe40311a05013f
 s00-blur Radial 2 a600a9ff07b1a7ccb6cca289b786abc68bc99f8dc387adbd89c59e93c18baeb78dc09d98bd8faeb2
@@ -72,7 +72,7 @@ s00-noise pixels 0 469bc611054ec572
 s00-noise aHash 1 0f1e3c78f1e3c78f
 s00-noise dHash 2 fefcf9e3c78f3f7f
 s00-noise pHash 1 5cc51eb406ac2801
-s00-noise wHash 1 f0e3c78e0c3878e0
+s00-noise wHash 2 f1e3c78e1e3878e0
 s00-noise BMH 1 00fe007f803fc01fe00ff007f803fc01fe807fe03fe01ff80ff807fc03fe01ff
 s00-noise ColorMoments 1 3f1e1a4202cb3f70250602fa406c1a44fdaf
 s00-noise Radial 2 a400aaff06b6a5c4b7c3a08bb08aa8bf8dc49e8ebe89adb88bc19c94bc8cacb38dbc9c98ba8eadb0
@@ -82,7 +82,7 @@ s01-identity pixels 0 7db5c87e59ea9525
 s01-identity aHash 1 ffffffffffffffff
 s01-identity dHash 2 0000000000000081
 s01-identity pHash 1 aa00aa00aa00aa01
-s01-identity wHash 1 0000000000000000
+s01-identity wHash 2 0000000000000000
 s01-identity BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-identity ColorMoments 1 4240334000003c0028000000258007800000
 s01-identity Radial 2 fcd5fcd4ebd3fccb00e0fcd6edd3fcc20ceafcd6d5d6fcbb17f5fcd9e1d6fcb31dfffcd8cfdcfcb0
@@ -92,7 +92,7 @@ s01-scale_down pixels 0 b2e42afcee3ea6e5
 s01-scale_down aHash 1 ffffffffffffffff
 s01-scale_down dHash 2 0080808080808081
 s01-scale_down pHash 1 aa00aa00aa00aa01
-s01-scale_down wHash 1 0000000000000000
+s01-scale_down wHash 2 0000000000000000
 s01-scale_down BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-scale_down ColorMoments 1 4033333516123d9a27f8eec62533077e033b
 s01-scale_down Radial 2 dea4dfac3f95e2e300ffd66f598be5be23c3dfac2bc4e1b41cf1d0745189f7dc2bfed28d28dbdd9e
@@ -102,7 +102,7 @@ s01-scale_up pixels 0 412e1d0e98045b35
 s01-scale_up aHash 1 ffffffffffffffff
 s01-scale_up dHash 2 0000000000000080
 s01-scale_up pHash 1 ab00ab00ab00abab
-s01-scale_up wHash 1 0000000000000000
+s01-scale_up wHash 2 0000000000000000
 s01-scale_up BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-scale_up ColorMoments 1 4235334006093c082800fb4a257e078000e2
 s01-scale_up Radial 2 dbb3dbb6ecb4dbab06bddbb9ffb0dba212c5dbb7d9b0db9a10cedbb9d9afdb8f00dadbbac5b5da8e
@@ -112,7 +112,7 @@ s01-crop pixels 0 57177f87f280c195
 s01-crop aHash 1 ffffffffffffffff
 s01-crop dHash 2 0000000000000000
 s01-crop pHash 1 8a002800aa008a01
-s01-crop wHash 1 0000000000000000
+s01-crop wHash 2 0000000000000000
 s01-crop BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-crop ColorMoments 1 4240334000003c0028000000258007800000
 s01-crop Radial 2 f9d6f9d5e3d4f9cc00e1f9d6e8d4f9c30eeaf9d6cfd7f9bc19f5f9d9dcd7f9b41efff9d8c9ddf9b2
@@ -122,7 +122,7 @@ s01-brighter pixels 0 216e60df91549925
 s01-brighter aHash 1 ffffffffffffffff
 s01-brighter dHash 2 4289929292924291
 s01-brighter pHash 1 aa00aa00aa00aa01
-s01-brighter wHash 1 0000000000000000
+s01-brighter wHash 2 0000000000000000
 s01-brighter BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-brighter ColorMoments 1 4d8032000000488028000000320007800000
 s01-brighter Radial 2 fcd5fcd5efd3fccb00e0fcd6f1d3fcc20ceafcd6d9d6fcbb17f5fcd9e6d5fcb31dfffcd8d3dbfcaf
@@ -132,7 +132,7 @@ s01-gamma pixels 0 28f99f9fdd1f4925
 s01-gamma aHash 1 ffffffffffffffff
 s01-gamma dHash 2 4289000000004291
 s01-gamma pHash 1 aa00aa00aa00aa01
-s01-gamma wHash 1 0000000000000000
+s01-gamma wHash 2 0000000000000000
 s01-gamma BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-gamma ColorMoments 1 4a002e800000468024800000350007800000
 s01-gamma Radial 2 fcd5fcd4efd3fccb00e0fcd6edd2fcc109eafcd6dbd5fcba14f5fcd8e0d5fcb31cfffcd8d4dafcae
@@ -142,7 +142,7 @@ s01-blur pixels 0 5652aac6654c1a07
 s01-blur aHash 1 ffffffffffffffff
 s01-blur dHash 2 0000000000000080
 s01-blur pHash 1 aa55aa55aa55aa55
-s01-blur wHash 1 0000000000000000
+s01-blur wHash 2 0000000000000000
 s01-blur BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 s01-blur ColorMoments 1 4218219307803bd81a33065c257604ea0162
 s01-blur Radial 2 fcd4fcd0e4cefccc00e1fcd0ddd1fcbe07e8fcd0d2cefebd13f5fbd1c9d5fdb41efffbd3cdd9fcab
@@ -152,7 +152,7 @@ s01-noise pixels 0 e6e845569eed6eb6
 s01-noise aHash 1 ff7efff7ffffffff
 s01-noise dHash 2 0000000000000080
 s01-noise pHash 1 cb156f26f329aa01
-s01-noise wHash 1 50a22c0643925822
+s01-noise wHash 2 58ef7fb74bf35e2e
 s01-noise BMH 1 ffbefd1efd7afebffdff6fff7ffadb7affefbfafffbffdeffffeffffdfbfe6fb
 s01-noise ColorMoments 1 4243335cfd483c06282bff172587084cfed5
 s01-noise Radial 2 d6cfff92c8c1cfa700adcba3b7a3ba7b24c7cfb8c0b1d09c13d4e3c7a4b6dcaa1ad3d7d4b2d5f08b
@@ -162,7 +162,7 @@ s02-identity pixels 0 f8efd46619ee1071
 s02-identity aHash 1 c3bd665a5a66bdc3
 s02-identity dHash 2 16618eb2b2864913
 s02-identity pHash 1 e1a6e4140c7e4583
-s02-identity wHash 1 42bd665a5a66bd42
+s02-identity wHash 2 42bd665a5a66bd42
 s02-identity BMH 1 1db0c66373ced99b6d361468de5b4a524a52de5b14686c26d99333cce6670db0
 s02-identity ColorMoments 1 411a26f1f08c3de626f10f743c6027501313
 s02-identity Radial 2 4949494fff4649471d4b4950ac404941004f494a3d4d494e674649484c474948404c494a4e48494a
@@ -172,7 +172,7 @@ s02-scale_down pixels 0 82cc0f808f00dfd9
 s02-scale_down aHash 1 c3bd665a5a66bdc3
 s02-scale_down dHash 2 16418eb2b28e4116
 s02-scale_down pHash 1 0004001400540001
-s02-scale_down wHash 1 42bd665a5a66bd42
+s02-scale_down wHash 2 42bd665a5a66bd42
 s02-scale_down BMH 1 0db0e66773ced99b6c361668de7b4a524a52de7b16686c36d99b73cee6670db0
 s02-scale_down ColorMoments 1 412526f4f0763ddb26f40f8a3c5c274f1316
 s02-scale_down Radial 2 3f423f44ff3b3f3e26413f4386393f3800443f4031433f445b3c3f3f413e3f3d34423f42483e3f3f
@@ -182,7 +182,7 @@ s02-scale_up pixels 0 07f6ee2dd622d7e6
 s02-scale_up aHash 1 c3bd665a5a66bdc3
 s02-scale_up dHash 2 16618eb2b2864917
 s02-scale_up pHash 1 e1a6c414047e4583
-s02-scale_up wHash 1 42bd665a5a66bd42
+s02-scale_up wHash 2 42bd665a5a66bd42
 s02-scale_up BMH 1 0db0c66373ced99b6c361468de7b4a524a52de5b14686c26d99373cce6670db0
 s02-scale_up ColorMoments 1 411926f1f08f3de726f10f713c6127501312
 s02-scale_up Radial 2 4b4d4b51ff494b48184d4c52b0424c4400514b4d3f504b4f6a484b4b51484c4b414e4b4d514b4b4c
@@ -192,7 +192,7 @@ s02-crop pixels 0 c011daca39671019
 s02-crop aHash 1 997e66dbdb667e99
 s02-crop dHash 2 33cc96b2b296cc33
 s02-crop pHash 1 ae04a6158efaae11
-s02-crop wHash 1 995a24dbdb245a99
+s02-crop wHash 2 995a24dbdb245a99
 s02-crop BMH 1 0660f3cf1998ec37366c1a58ca534ad64ad6ca539a59366cec371998f3cf8661
 s02-crop ColorMoments 1 3f9d26d3f8883f6326d307783d1326e01203
 s02-crop Radial 2 c2bcc2bd00c4c2bc12cbc2c6bfc6c2c5d6c2c2c7ffb8c3ba88cbc2c7ddbfc2c2c6c0c2bfb5c5c2c5
@@ -202,7 +202,7 @@ s02-brighter pixels 0 b4556ed7bdf6f5ec
 s02-brighter aHash 1 c3bd665a5a66bdc3
 s02-brighter dHash 2 16698eb2b28e6916
 s02-brighter pHash 1 61a6ec142c7e4783
-s02-brighter wHash 1 42bd665a5a66bd42
+s02-brighter wHash 2 42bd665a5a66bd42
 s02-brighter BMH 1 1db0c66373ced99b6d361468de7b4a524a52de5b14686c26d99373cce6670db0
 s02-brighter ColorMoments 1 4d522691ef4c4a2526960db148a126f511e7
 s02-brighter Radial 2 41414147ff3e413e16434146a138413a0046414137444144593d413e3a4041403643414346404141
@@ -212,7 +212,7 @@ s02-gamma pixels 0 aea130d298f3064a
 s02-gamma aHash 1 c3bd665a5a66bdc3
 s02-gamma dHash 2 96698eb2b2866916
 s02-gamma pHash 1 41a66c14247e4583
-s02-gamma wHash 1 42bd665a5a66bd42
+s02-gamma wHash 2 42bd665a5a66bd42
 s02-gamma BMH 1 1db0c66373ced99b6d361468de5b4a524a52de5b14686c26d99333cce6670db0
 s02-gamma ColorMoments 1 4b55239cea44486923c4ef3146e92439f2d4
 s02-gamma Radial 2 32333238ff2e323122333235722b332e003732332c3432353f3132333a3132302b33323438313231
@@ -222,7 +222,7 @@ s02-blur pixels 0 c089763a8cf2e80a
 s02-blur aHash 1 c3bd665a5a66bdc3
 s02-blur dHash 2 16698eb2b28e6996
 s02-blur pHash 1 61a6e414047e4583
-s02-blur wHash 1 42bd665a5a66bd42
+s02-blur wHash 2 42bd665a5a66bd42
 s02-blur BMH 1 1db0c66373ced99b6d361468de7b4a524a52de5b14686c26d99373cce6670db0
 s02-blur ColorMoments 1 40e5260ef0b93da8260d0f3d3c24271512fa
 s02-blur Radial 2 4747474cff4347442148474ca13e4740004d4746324b474c67434744444647453a4a47484b464747
@@ -232,7 +232,7 @@ s02-noise pixels 0 c85a0730eb428ab6
 s02-noise aHash 1 c3bd665a5a66bdc3
 s02-noise dHash 2 16698eb2b2864912
 s02-noise pHash 1 49a64e14867eee83
-s02-noise wHash 1 42bd665a5a66bd42
+s02-noise wHash 2 42bd665a5a66bd42
 s02-noise BMH 1 1db0c66373ced99b6d361468de5b4a524a52de5b14686c26d99333cce6670db0
 s02-noise ColorMoments 1 411d2720f0833deb27210f823c672776132d
 s02-noise Radial 2 4046542bff543c34182c4748992e564300522e4d3c4d354d5c334f394a404c412a3e4439444b4139
@@ -242,7 +242,7 @@ s03-identity pixels 0 1b6d7f31a9014125
 s03-identity aHash 1 aaaaaaaaaaaaaaaa
 s03-identity dHash 2 4242424242424242
 s03-identity pHash 1 00000000000000ab
-s03-identity wHash 1 5555555555555555
+s03-identity wHash 2 5555555555555555
 s03-identity BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-identity ColorMoments 1 3c00280000003c001e000000348007800000
 s03-identity Radial 2 2426ff210023072406296a1e00262b22062b591c00283520052d5219012a381e062f4e17012d3b1b
@@ -252,7 +252,7 @@ s03-scale_down pixels 0 d52b337049e2c8e5
 s03-scale_down aHash 1 aaaaaaaaaaaaaaaa
 s03-scale_down dHash 2 4242424242424242
 s03-scale_down pHash 1 00000000000000ab
-s03-scale_down wHash 1 5555555555555555
+s03-scale_down wHash 2 5555555555555555
 s03-scale_down BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-scale_down ColorMoments 1 3c00280000003c001e000000348007800000
 s03-scale_down Radial 2 3b3dff383339003d3a3d65383339243d3a3d5437333a2e3d3a3d4d37333a333c3a3e4936333b363c
@@ -262,7 +262,7 @@ s03-scale_up pixels 0 f17c56320d715f35
 s03-scale_up aHash 1 aaaaaaaaaaaaaaaa
 s03-scale_up dHash 2 4242424242424242
 s03-scale_up pHash 1 00000000000000ab
-s03-scale_up wHash 1 5555555555555555
+s03-scale_up wHash 2 5555555555555555
 s03-scale_up BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-scale_up ColorMoments 1 3c00280000003c001e000000348007800000
 s03-scale_up Radial 2 3437ff3100353433043a852e00395130053e772a003c592d0541712600405c2905446e2301445e26
@@ -272,7 +272,7 @@ s03-crop pixels 0 4fc84e1c3ee869c5
 s03-crop aHash 1 4d4d4d4d4d4d4d4d
 s03-crop dHash 2 8181818181818181
 s03-crop pHash 1 00000000000000ab
-s03-crop wHash 1 b2b2b2b2b2b2b2b2
+s03-crop wHash 2 b2b2b2b2b2b2b2b2
 s03-crop BMH 1 1cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc71cc7
 s03-crop ColorMoments 1 3c00280000003c001e000000348007800000
 s03-crop Radial 2 2d30ff2a002d212d063378270130402a07356924013348270738632103364b25083b5f1e023a4d22
@@ -282,7 +282,7 @@ s03-brighter pixels 0 c7f0f65cd330a525
 s03-brighter aHash 1 aaaaaaaaaaaaaaaa
 s03-brighter dHash 2 4242424242424242
 s03-brighter pHash 1 00000000000000ab
-s03-brighter wHash 1 5555555555555555
+s03-brighter wHash 2 5555555555555555
 s03-brighter BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-brighter ColorMoments 1 48802800000048801e000000410007800000
 s03-brighter Radial 2 2426ff210023072406296a1e00262b22062b591c00283520052d5219012a381e062f4e17012d3b1b
@@ -292,7 +292,7 @@ s03-gamma pixels 0 b5f888b2fc0b5525
 s03-gamma aHash 1 aaaaaaaaaaaaaaaa
 s03-gamma dHash 2 0000000000000000
 s03-gamma pHash 1 00000000000000ab
-s03-gamma wHash 1 5555555555555555
+s03-gamma wHash 2 5555555555555555
 s03-gamma BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-gamma ColorMoments 1 46802480000048801b000000438007000000
 s03-gamma Radial 2 2326ff20002306240628691e00252922062a581b0027341f052c5119012a371d062e4d16012c3a1b
@@ -302,7 +302,7 @@ s03-blur pixels 0 3865a196bcf70ea5
 s03-blur aHash 1 aaaaaaaaaaaaaaaa
 s03-blur dHash 2 4242424242424242
 s03-blur pHash 1 00000000000000ab
-s03-blur wHash 1 5555555555555555
+s03-blur wHash 2 5555555555555555
 s03-blur BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-blur ColorMoments 1 3be11e1806703c0016950000348005a50000
 s03-blur Radial 2 2628ff2309250027102a65210a272425102c541f0a292e23102d4d1d0a2a3222102f491b0a2d3520
@@ -312,7 +312,7 @@ s03-noise pixels 0 dcd77b76455627c6
 s03-noise aHash 1 aaaaaaaaaaaaaaaa
 s03-noise dHash 2 0000000400000000
 s03-noise pHash 1 41454fa6d32868ab
-s03-noise wHash 1 5555555555555555
+s03-noise wHash 2 5555555555555555
 s03-noise BMH 1 3333333333333333333333333333333333333333333333333333333333333333
 s03-noise ColorMoments 1 3c03282dfef93c061e36012134870855fed2
 s03-noise Radial 2 312eff1a053a2b2a233f511a21312116224254220b304824093958310f334a2905494f2a003d4229
@@ -322,7 +322,7 @@ s04-identity pixels 0 713800a735026b8c
 s04-identity aHash 1 ffffdf8f8fdfffff
 s04-identity dHash 2 0000101818180000
 s04-identity pHash 1 cc23239c1ce3631d
-s04-identity wHash 1 0000000000000000
+s04-identity wHash 2 fffff3f1f1f3ffff
 s04-identity BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff8fffffffffffffffffffffff
 s04-identity ColorMoments 1 13e419cf260d46730fe2e8956c8e1680ded4
 s04-identity Radial 2 1815ff1b00171a171e1a091721181a1812171a181818171718181618181818181718181818181818
@@ -332,7 +332,7 @@ s04-scale_down pixels 0 a055c8b29d066605
 s04-scale_down aHash 1 ffffdf8f8fdfffff
 s04-scale_down dHash 2 0000101818100000
 s04-scale_down pHash 1 0023009c00e3001d
-s04-scale_down wHash 1 0000000000000000
+s04-scale_down wHash 2 fffff3f1f1f3ffff
 s04-scale_down BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff8fffffffffffffffffffffff
 s04-scale_down ColorMoments 1 13e019c7260746760fdde8996c921679ded9
 s04-scale_down Radial 2 0c10ff0a080c000d130c060d0e0d110c0a0d0c0d0e0c0d0c0c0c0c0d0d0d0d0c0d0c0d0c0d0c0c0c
@@ -342,7 +342,7 @@ s04-scale_up pixels 0 0da0a70ae095d281
 s04-scale_up aHash 1 ffffdf8f8fdfffff
 s04-scale_up dHash 2 0000101818180000
 s04-scale_up pHash 1 cc23639c1ce3431d
-s04-scale_up wHash 1 0000000000000000
+s04-scale_up wHash 2 fffff3f1f1f3ffff
 s04-scale_up BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff8fffffffffffffffffffffff
 s04-scale_up ColorMoments 1 13e319cd260c46740fe1e8966c8f167eded5
 s04-scale_up Radial 2 1a18ff1c00191e181f1a091a251a1a1a13191e1a191a19191a1a171a1b191a19181a1a1a1a1a1a1a
@@ -352,7 +352,7 @@ s04-crop pixels 0 d710e0bcef776a04
 s04-crop aHash 1 ffffdf8f8fcfffff
 s04-crop dHash 2 0000383838384000
 s04-crop pHash 1 e003239c9c63e31d
-s04-crop wHash 1 0000000000000000
+s04-crop wHash 2 fffff1f1f1f1ffff
 s04-crop BMH 1 ffffffffffffffffffff87ff03ff03ff03ff03ff87ffffffffffffffffffffff
 s04-crop ColorMoments 1 15241bb5277e45af110de7b36b781828dd92
 s04-crop Radial 2 1b18ff1e00191c19211c0c1a241a1c1b141a1d1b1b1a1a1a1a1b191b1b1a1b1a1a1b1a1b1b1a1b1a
@@ -362,7 +362,7 @@ s04-brighter pixels 0 86341a035de16a76
 s04-brighter aHash 1 ffffdf8f8fdfffff
 s04-brighter dHash 2 0000101818180000
 s04-brighter pHash 1 cc23239c1ce3631d
-s04-brighter wHash 1 0000000000000000
+s04-brighter wHash 2 fffff3f1f1f3ffff
 s04-brighter BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff8fffffffffffffffffffffff
 s04-brighter ColorMoments 1 206419cf260d52f30fe2e895790e1680ded4
 s04-brighter Radial 2 1815ff1b00171a171e1a091721181a1812171a181818171718181618181818181718181818181818
@@ -372,7 +372,7 @@ s04-gamma pixels 0 4df71874612f15c3
 s04-gamma aHash 1 ffffdf8f8fdfffff
 s04-gamma dHash 2 0000101818180000
 s04-gamma pHash 1 cc23239c1ce3431d
-s04-gamma wHash 1 0000000000000000
+s04-gamma wHash 2 fffff3f1f1f3ffff
 s04-gamma BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff8fffffffffffffffffffffff
 s04-gamma ColorMoments 1 1f5317d3232052f30fe2e89570f71353e382
 s04-gamma Radial 2 1816ff1c00171a171e1a091721181a1812171a181918171718181718181819181718181818181818
@@ -382,7 +382,7 @@ s04-blur pixels 0 79240efa3f1d21b4
 s04-blur aHash 1 ffffdf8f8fdfffff
 s04-blur dHash 2 0000101818180000
 s04-blur pHash 1 ec23239c1ce3631d
-s04-blur wHash 1 0000000000000000
+s04-blur wHash 2 fffff1f1f1f3ffff
 s04-blur BMH 1 ffffffffffffffffffff8fff07ff03ff03ff07ff87ffffffffffffffffffffff
 s04-blur ColorMoments 1 13e41948254646730f90e90f6c8d160ddf7f
 s04-blur Radial 2 1412ff18001313131b1608141b1417150f1415151614141414151415151415141415141515141514
@@ -392,7 +392,7 @@ s04-noise pixels 0 85cbcad14731376f
 s04-noise aHash 1 ffffdf8f8fdfffff
 s04-noise dHash 2 0080181818100080
 s04-noise pHash 1 c803479c1ce3e21d
-s04-noise wHash 1 582f338041b25822
+s04-noise wHash 2 582f338041b25822
 s04-noise BMH 1 dfbebd1add7afa1fe9ef0eff07ba037a01eb06ad8fafedefffeeff7fdfbae6fb
 s04-noise ColorMoments 1 13e71a0f260c46791048e8966c9516ccdecf
 s04-noise Radial 2 1815ff1c00171c16201b0c1924191a1812151b181618151818191718191718181618161718181817
@@ -402,7 +402,7 @@ s05-identity pixels 0 96f10bb0b4e71ac7
 s05-identity aHash 1 c3c33c3c3cc3c3c3
 s05-identity dHash 2 0f0df0f0f00f0f0f
 s05-identity pHash 1 0d02ad12adad12ad
-s05-identity wHash 1 c3c3c33c3c3cc3c3
+s05-identity wHash 2 c3c3c33c3c3cc3c3
 s05-identity BMH 1 0ff80ff80ff8f007f007f007f007f007f0070ff80ff80ff80ff80ff80ff8f007
 s05-identity ColorMoments 1 3f81183bfe183f97188cfc813f6818960331
 s05-identity Radial 2 85740088ff814a7d648e6f8d818790848a8580868186878587858485838586858685848584858585
@@ -412,7 +412,7 @@ s05-scale_down pixels 0 495576f79d1dc7d3
 s05-scale_down aHash 1 c3c33c3c3cc3c3c3
 s05-scale_down dHash 2 0f04f0f0e00f0f0f
 s05-scale_down pHash 1 0c022c52adad52ad
-s05-scale_down wHash 1 c3c3c33c3c3c81c3
+s05-scale_down wHash 2 c3c3c33c3c3ce3c3
 s05-scale_down BMH 1 0ff80ff80ff8f007f007f007f007f007f0070ff80ff80ff80ff80ff80ff8f007
 s05-scale_down ColorMoments 1 3f81182cfd973f96187afcb53f69188702f0
 s05-scale_down Radial 2 8976008cff854b8165927292868b95898f89848a858a8b898c898889878a8a8a8b898889888a8989
@@ -422,7 +422,7 @@ s05-scale_up pixels 0 92b4f5a18abf4055
 s05-scale_up aHash 1 c3c33c3c3cc3c3c3
 s05-scale_up dHash 2 0f0df0f0f00f0f0f
 s05-scale_up pHash 1 2d02ad12adad52ad
-s05-scale_up wHash 1 c3c3c33c3c3cc3c3
+s05-scale_up wHash 2 c3c3c33c3c3cc3c3
 s05-scale_up BMH 1 0ff80ff80ff8f007f007f007f007f007f0070ff80ff80ff80ff80ff80ff8f007
 s05-scale_up ColorMoments 1 3f811839fe143f97188afc803f681893032b
 s05-scale_up Radial 2 86750089ff824a7e648f6f8d828890858b8681878287888688858586848686868786858684868686
@@ -432,7 +432,7 @@ s05-crop pixels 0 369b3c8acf6aaf7b
 s05-crop aHash 1 c33c3c3c3cc3c3c3
 s05-crop dHash 2 0fe0f0f0e00f0f0f
 s05-crop pHash 1 0c033c03fcfc031d
-s05-crop wHash 1 c3c3c33c3c3c3cc3
+s05-crop wHash 2 c3c3c33c3c3c3cc3
 s05-crop BMH 1 07f007f00ff8f80ff80ff80ff80ff80ff80f0ff807f007f007f007f007f00ff8
 s05-crop ColorMoments 1 3f7d191102b63f44180905a53fc017eafa9c
 s05-crop Radial 2 92810095ff8b658e739a8a999594979193928f939193939293929192919292929392929291929292
@@ -442,7 +442,7 @@ s05-brighter pixels 0 5988acd2455befa7
 s05-brighter aHash 1 c3c33c3c3cc3c3c3
 s05-brighter dHash 2 0f0df0f0f00f0f0f
 s05-brighter pHash 1 0d02ad12adad12ad
-s05-brighter wHash 1 c3c3c33c3c3cc3c3
+s05-brighter wHash 2 c3c3c33c3c3cc3c3
 s05-brighter BMH 1 0ff80ff80ff8f007f007f007f007f007f0070ff80ff80ff80ff80ff80ff8f007
 s05-brighter ColorMoments 1 4c01183bfe184c17188cfc814be818960331
 s05-brighter Radial 2 85740088ff814a7d648e6f8d818790848a8580868186878587858485838586858685848584858585
@@ -452,7 +452,7 @@ s05-gamma pixels 0 4af58a35088d1780
 s05-gamma aHash 1 c3ff3c3cffc3c3ef
 s05-gamma dHash 2 0f15f0f0f00f0f0f
 s05-gamma pHash 1 a50a0c73adad520d
-s05-gamma wHash 1 c3c3c33c3c3cc3c3
+s05-gamma wHash 2 c3c3c33c3c3cc3c3
 s05-gamma BMH 1 0ff00ff00ff8f80ff00ff007f007f007f80f0ff80ff00ff00ff00ff00ff8f80f
 s05-gamma ColorMoments 1 4c3215bef2154c3d1605f2054c131611f214
 s05-gamma Radial 2 774a0080ff6c44764d87577e677d7a797a7775787578787778777677767877777877767776777777
@@ -462,7 +462,7 @@ s05-blur pixels 0 548c39b4a5c57aae
 s05-blur aHash 1 c3833c3c3cc3c3c3
 s05-blur dHash 2 0f06f0f0e00f0f0f
 s05-blur pHash 1 0c02ad12adad522d
-s05-blur wHash 1 c3c3c33c3c3cc3c3
+s05-blur wHash 2 c3c3c33c3c3cc3c3
 s05-blur BMH 1 0ff80ff80ff8f80ff00ff00ff00ff00ff00f0ff80ff80ff80ff80ff80ff8f80f
 s05-blur ColorMoments 1 3f4e1830fdcb3f641881fc653f36188a0304
 s05-blur Radial 2 85740088ff824a7e648e708d828790858a8580868186878688858485838686858685858584868686
@@ -472,7 +472,7 @@ s05-noise pixels 0 89fce4dd3c3eaa0c
 s05-noise aHash 1 c3c33c3c3cc3c3c3
 s05-noise dHash 2 0f0cf0f0f00f0f0f
 s05-noise pHash 1 4d132d12adad522d
-s05-noise wHash 1 c3c3c33c3c3cc3c3
+s05-noise wHash 2 c3c3c33c3c3cc3c3
 s05-noise BMH 1 0ff80ff80ff8f007f00ff00ff00ff007f0070ff00ff80ff80ff00ff80ff0f00f
 s05-noise ColorMoments 1 3f84187f029c3f9c18c4fc0c3f6f18da04cf
 s05-noise Radial 2 85760087ff80487e658b6f8c83898e848c857f848186898487858585828587848783878684858685
@@ -482,7 +482,7 @@ s06-identity pixels 0 9fbd3173a582be25
 s06-identity aHash 1 f0f0f0f0ffffffff
 s06-identity dHash 2 2424242400181818
 s06-identity pHash 1 8900220089002223
-s06-identity wHash 1 f0f0f0f00f0f0f0f
+s06-identity wHash 2 f0f0f0f00f0f0f0f
 s06-identity BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-identity ColorMoments 1 3fc0257b100635c01e4917d5366023e61684
 s06-identity Radial 2 b900c0ffb39bbfd7b4abbeccb4b1bec7b5b4bdc3b5b6bdc1b5b8bdc0b6b8bcbfb6b9bcbeb6b9bcbd
@@ -492,7 +492,7 @@ s06-scale_down pixels 0 981b6c657f9c7125
 s06-scale_down aHash 1 f0f0f0f0ffffffff
 s06-scale_down dHash 2 2424242400181818
 s06-scale_down pHash 1 8900220089002223
-s06-scale_down wHash 1 f0f0f0f00f0f0f0f
+s06-scale_down wHash 2 f0f0f0f00f0f0f0f
 s06-scale_down BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-scale_down ColorMoments 1 3fc0257b100635c01e4917d5366023e61684
 s06-scale_down Radial 2 b600c0ffaa9dbdd4acadbcc8adb2bbc2afb5babfb0b6b9bcb1b7b9bbb1b7b8bab2b7b8b9b3b8b7b8
@@ -502,7 +502,7 @@ s06-scale_up pixels 0 02d7e55141fb37a5
 s06-scale_up aHash 1 f0f0f0f0ffffffff
 s06-scale_up dHash 2 2424242400181818
 s06-scale_up pHash 1 8900220089002223
-s06-scale_up wHash 1 f0f0f0f00f0f0f0f
+s06-scale_up wHash 2 f0f0f0f00f0f0f0f
 s06-scale_up BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-scale_up ColorMoments 1 3fc0257b100635c01e4917d5366023e61684
 s06-scale_up Radial 2 bb00c1ffb79ac0d8b7abc0cdb7b1bfc8b8b4bfc5b8b6bfc3b8b8bfc2b8b9bec1b8b9bec0b8babebf
@@ -512,7 +512,7 @@ s06-crop pixels 0 ed80898160b03719
 s06-crop aHash 1 f0f0f0f0ffffffff
 s06-crop dHash 2 2424242400181818
 s06-crop pHash 1 8900220089002223
-s06-crop wHash 1 f0f0f0f00f0f0f0f
+s06-crop wHash 2 f0f0f0f00f0f0f0f
 s06-crop BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-crop ColorMoments 1 3fc0257b100635c01e4917d5366023e61684
 s06-crop Radial 2 b900c0ffb29bbfd7b3abbeccb3b2bec6b4b5bdc3b4b6bdc1b5b7bcbfb5b8bcbeb5b9bcbdb6b9bcbc
@@ -522,7 +522,7 @@ s06-brighter pixels 0 965ce3cfb483fc25
 s06-brighter aHash 1 f0f0f0f0ffffffff
 s06-brighter dHash 2 2424242400181818
 s06-brighter pHash 1 8900220089002223
-s06-brighter wHash 1 f0f0f0f00f0f0f0f
+s06-brighter wHash 2 f0f0f0f00f0f0f0f
 s06-brighter BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-brighter ColorMoments 1 4c40257b100642401e4917d542e023e61684
 s06-brighter Radial 2 b900c0ffb39bbfd7b4abbeccb4b1bec7b5b4bdc3b5b6bdc1b5b8bdc0b6b8bcbfb6b9bcbeb6b9bcbd
@@ -532,7 +532,7 @@ s06-gamma pixels 0 cdcff8a9e27ca325
 s06-gamma aHash 1 f0f0f0f0ffffffff
 s06-gamma dHash 2 2424242400100808
 s06-gamma pHash 1 8900220089002223
-s06-gamma wHash 1 f0f0f0f00f0f0f0f
+s06-gamma wHash 2 f0f0f0f00f0f0f0f
 s06-gamma BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-gamma ColorMoments 1 4a802206eff942801b76133f420021610fdb
 s06-gamma Radial 2 b900beffb29bbed7b3abbdccb4b1bdc6b4b4bcc3b5b6bcc1b5b7bcc0b6b8bcbeb6b9bbbeb6b9bbbd
@@ -542,7 +542,7 @@ s06-blur pixels 0 35e4a3cdab4c54da
 s06-blur aHash 1 f0f0f0f0ffffffff
 s06-blur dHash 2 2424242000181818
 s06-blur pHash 1 8900220089002223
-s06-blur wHash 1 f0f0f0f00f0f0f0f
+s06-blur wHash 2 f0f0f0f00f0f0f0f
 s06-blur BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-blur ColorMoments 1 3fbf25450feb35bf1e1517a9365f23b2165a
 s06-blur Radial 2 b800bfffaf9cbdd6b0abbdcab1b1bcc5b2b4bcc1b2b6bbbfb3b7bbbeb3b8babcb4b8babcb4b8babb
@@ -552,7 +552,7 @@ s06-noise pixels 0 9f234a71d49c4120
 s06-noise aHash 1 f0f0f0f0ffffffff
 s06-noise dHash 2 24a0242600189818
 s06-noise pHash 1 c9052606c9082223
-s06-noise wHash 1 f0f0f0f00f0f0f0f
+s06-noise wHash 2 f0f0f0f00f0f0f0f
 s06-noise BMH 1 ff00ff00ff00ff00ff00ff00ff00ff0000ff00ff00ff00ff00ff00ff00ff00ff
 s06-noise ColorMoments 1 3fc325a3101235c61e8317cc366724191688
 s06-noise Radial 2 b800beffb29abdd7b3aabccbb4afbdc7b3b4bcc2b6b4bdc0b4b7bbbfb4b7bcbdb5b7bcbcb6b8bbbc
@@ -562,7 +562,7 @@ s07-identity pixels 0 4956d37980c1bb97
 s07-identity aHash 1 00000000ffffffff
 s07-identity dHash 2 210580042a012224
 s07-identity pHash 1 108302210c214015
-s07-identity wHash 1 ffffffff00000000
+s07-identity wHash 2 ffffffff00000000
 s07-identity BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-identity ColorMoments 1 45851d7efcc231a01d50082931a01d500829
 s07-identity Radial 2 e3df00e497e6fbe7ffe0dee2d4e5e6e4ece3e3e1dde5e5e3e8e4e2e4e1e3e3e4e5e2e3e3e3e3e4e3
@@ -572,7 +572,7 @@ s07-scale_down pixels 0 8f6a96596ba61310
 s07-scale_down aHash 1 00000000ffffffff
 s07-scale_down dHash 2 a113434018292aab
 s07-scale_down pHash 1 e603260118157053
-s07-scale_down wHash 1 ffffffff00000000
+s07-scale_down wHash 2 ffffffff00000000
 s07-scale_down BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-scale_down ColorMoments 1 45d31d83fb1d31ea1d5a075d31ea1d5a075d
 s07-scale_down Radial 2 e4e000e596e8ffe5fde4e2e1d2e6e7e6ede5e4e2dde5e7e4e8e3e5e6e2e4e4e5e4e3e4e4e4e4e5e3
@@ -582,7 +582,7 @@ s07-scale_up pixels 0 1a422a44ec90abf2
 s07-scale_up aHash 1 00000000ffffffff
 s07-scale_up dHash 2 2005800424022425
 s07-scale_up pHash 1 308302210421c215
-s07-scale_up wHash 1 ffffffff00000000
+s07-scale_up wHash 2 ffffffff00000000
 s07-scale_up BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-scale_up ColorMoments 1 45911d7efe5531ac1d51084c31ac1d51084c
 s07-scale_up Radial 2 e3df00e497e6fbe7ffe0dde2d4e5e6e4ece3e3e1dce5e5e3e8e4e2e4e0e3e3e4e5e2e2e2e4e3e4e4
@@ -592,7 +592,7 @@ s07-crop pixels 0 b30efdf48112f336
 s07-crop aHash 1 00000000ffffffff
 s07-crop dHash 2 221402802002a082
 s07-crop pHash 1 128202010c20c027
-s07-crop wHash 1 ffffffff00000000
+s07-crop wHash 2 ffffffff00000000
 s07-crop BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-crop ColorMoments 1 457f1b5efcaf31871b50053031871b500530
 s07-crop Radial 2 e4df00e598e7fce7ffe1dfe2d4e6e6e4ede3e3e2dde5e6e3e8e5e2e4e2e4e3e5e6e2e2e3e4e3e5e4
@@ -602,7 +602,7 @@ s07-brighter pixels 0 20ec56ba38cbc4d3
 s07-brighter aHash 1 00000000ffffffff
 s07-brighter dHash 2 210580042a012222
 s07-brighter pHash 1 308202210c208015
-s07-brighter wHash 1 ffffffff00000000
+s07-brighter wHash 2 ffffffff00000000
 s07-brighter BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-brighter ColorMoments 1 51c21d0df5273e201d5008293e201d500829
 s07-brighter Radial 2 e3df00e496e6fae7ffe0dfe2d4e5e5e4ece3e3e2dde5e5e3e8e4e2e4e1e3e3e4e5e2e3e3e3e3e4e3
@@ -612,7 +612,7 @@ s07-gamma pixels 0 55b09fceebc90a80
 s07-gamma aHash 1 00000000ffffffff
 s07-gamma dHash 2 6115420000802021
 s07-gamma pHash 1 7282022004204015
-s07-gamma wHash 1 ffffffff00000000
+s07-gamma wHash 2 ffffffff00000000
 s07-gamma BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-gamma ColorMoments 1 50f719c3f1253deb1d73ec093deb1d73ec09
 s07-gamma Radial 2 e3df00e49ae6ffe6fee0dce2d3e5e5e4ede2e2e1dbe5e5e1e7e4e1e4e1e2e3e3e5e2e3e2e3e2e4e3
@@ -622,7 +622,7 @@ s07-blur pixels 0 5bb82000e3c6494e
 s07-blur aHash 1 00000000ffffffff
 s07-blur dHash 2 0015421001822124
 s07-blur pHash 1 308312a104210015
-s07-blur wHash 1 ffffffff00000000
+s07-blur wHash 2 ffffffff00000000
 s07-blur BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-blur ColorMoments 1 454d1cf6fd3b31671ccc076831671ccc0768
 s07-blur Radial 2 e3df00e497e6fbe7ffe0dee2d4e5e6e4ece3e3e2dde5e5e3e8e4e2e4e1e3e3e4e5e2e3e3e3e3e4e4
@@ -632,7 +632,7 @@ s07-noise pixels 0 2ce396483d8ddb50
 s07-noise aHash 1 00000000ffffffff
 s07-noise dHash 2 2054440400822124
 s07-noise pHash 1 508302211421c005
-s07-noise wHash 1 ffffffff00000000
+s07-noise wHash 2 ffffffff00000000
 s07-noise BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s07-noise ColorMoments 1 45861db3fac331b51d7209a731b71d68098b
 s07-noise Radial 2 e3de00e496e6fae7ffe0dee2d5e4e5e4eae3e3e2dde3e5e3e7e4e2e4e0e2e3e4e5e2e3e2e3e3e3e4
@@ -642,7 +642,7 @@ s08-identity pixels 0 bdff0cf3c124088d
 s08-identity aHash 1 8fc7e3f1783c1e0f
 s08-identity dHash 2 7f3f8fc7e3f1fcfe
 s08-identity pHash 1 81c061b059ac5701
-s08-identity wHash 1 70381c0e87c3e1f0
+s08-identity wHash 2 70381c0e87c3e1f0
 s08-identity BMH 1 81ff03ff07fe0ffc1ff83ff07fe0ffc0fe81fc03f807f00fe01fc03f807f00ff
 s08-identity ColorMoments 1 3f811a07ff083f6824f0fe2d3fff1a0700f8
 s08-identity Radial 2 7eff7b2e00727d6e946a808c818d7b6a726d828f8d8b796b6e71838e8d88796d6f74838d8c86786f
@@ -652,7 +652,7 @@ s08-scale_down pixels 0 71e6852ac22f2315
 s08-scale_down aHash 1 8fc7e3f1783c1e0f
 s08-scale_down dHash 2 7f3f8fc7e3f9fcfe
 s08-scale_down pHash 1 81c061b059ac5701
-s08-scale_down wHash 1 70381c0e87c3e1f0
+s08-scale_down wHash 2 70381c0e87c3e1f0
 s08-scale_down BMH 1 81ff03ff07fe0ffc1ff83ff07fe0fec0fc81f803f007e00fc01f803f007f00fe
 s08-scale_down ColorMoments 1 3f821a06fec73fd124eefdbf3ffe1a060139
 s08-scale_down Radial 2 80ff7d3a00887d56845784a1959e7a5b6363869e9c967862656c8799978f78686b728794928a796d
@@ -662,7 +662,7 @@ s08-scale_up pixels 0 fabf317629046471
 s08-scale_up aHash 1 8fc7e3f1783c1e0f
 s08-scale_up dHash 2 7f3f8fc7e3f1fcfe
 s08-scale_up pHash 1 81c061b059ac5701
-s08-scale_up wHash 1 70381c0e87c3e1f0
+s08-scale_up wHash 2 70381c0e87c3e1f0
 s08-scale_up BMH 1 81ff03ff07fe0ffc1ff83ff07fe0ffc0fe81fc03f807f00fe01fc03f807f00ff
 s08-scale_up ColorMoments 1 3f811a07ff033f6f24f0fe223fff1a0700fd
 s08-scale_up Radial 2 7eff7b2b006c7e74996f7f867b887b6f7770818b88887a6f7173828b8a8679707175828a8a857971
@@ -672,7 +672,7 @@ s08-crop pixels 0 82ea48d9ae64b0ed
 s08-crop aHash 1 8fc7e3f1783c1e0f
 s08-crop dHash 2 7f3f8fc7e3f1fcfe
 s08-crop pHash 1 81c061b059ac5701
-s08-crop wHash 1 70381c0e87c3e1f0
+s08-crop wHash 2 70381c0e87c3e1f0
 s08-crop BMH 1 01ff03fe07fc0ff81ff03fe07fc0ff80fe01fc03f807f00fe01fc03f807f00ff
 s08-crop ColorMoments 1 3f811813ff733f712529fcfc3fff1813008d
 s08-crop Radial 2 63ff6002005063536e4f65716c72604e5352677575705f5051566874756e5e5253596973736b5d54
@@ -682,7 +682,7 @@ s08-brighter pixels 0 458e7974f8f0be73
 s08-brighter aHash 1 0f87c3e170381c0e
 s08-brighter dHash 2 7f3f8fc7e3f1fcfe
 s08-brighter pHash 1 ab80cba0f3a8fd01
-s08-brighter wHash 1 70381c0e87c3e1f0
+s08-brighter wHash 2 70381c0e87c3e1f0
 s08-brighter BMH 1 81ff03ff07fe0ffc1ff83ff07fe0ffc0fe81fc03f807f00fe01fc03f807f00ff
 s08-brighter ColorMoments 1 4bee19def7ed4b4f2405f12c4c6919d9f7a7
 s08-brighter Radial 2 7fff7c33007a7e689065829287917b68706c8392908d7a6b6e7284908f8a7a6e7075848e8d877a71
@@ -692,7 +692,7 @@ s08-gamma pixels 0 147e15ca510c0833
 s08-gamma aHash 1 0f87c3e170381c0e
 s08-gamma dHash 2 7f3f9fc7e3f1fcfe
 s08-gamma pHash 1 ab80cba0f3a8fd01
-s08-gamma wHash 1 70381c0e87c3e1f0
+s08-gamma wHash 2 70381c0e87c3e1f0
 s08-gamma BMH 1 80ff01ff03fe07fc0ff81ff03fe07fc0fe80fc01f803f007e00fc01f803f007f
 s08-gamma ColorMoments 1 4bf6178af00b49f6225ce9374c671777f027
 s08-gamma Radial 2 7cff7a29006b7c73986d7e877b897a6b736d808c8989786b6e70818c8b87776c6e72828b8a85776e
@@ -702,7 +702,7 @@ s08-blur pixels 0 eb04d3e6a6c20e2e
 s08-blur aHash 1 8fc7e3f1783c1e0f
 s08-blur dHash 2 7f3f8fc7e3f1fcfe
 s08-blur pHash 1 81c061b059ac5701
-s08-blur wHash 1 f0381c0e87c3e1f1
+s08-blur wHash 2 f0381c0e87c3e1f1
 s08-blur BMH 1 81ff03ff07fe0ffc1ff83ff07fe0fec0fc81f803f007e00fc01f803f007f00fe
 s08-blur ColorMoments 1 3f4d1a05ff813f34240dfcbc3fcb1a050132
 s08-blur Radial 2 7eff7b3000777d678f64819186917a656d6a8393918e79686b6f8491908a786b6c73848f8e87786d
@@ -712,7 +712,7 @@ s08-noise pixels 0 738fad92b17f6690
 s08-noise aHash 1 8fc7e3f1783c1e0f
 s08-noise dHash 2 7f3f8fc7e3f1fcfe
 s08-noise pHash 1 81c161b059ac5701
-s08-noise wHash 1 70381c0e8fc3e3f1
+s08-noise wHash 2 70381c0e8fc3e3f1
 s08-noise BMH 1 01ff03fe07fe0ff81ff03fe07fc0fe80fc01f803f007e00fc01f803f007f00fe
 s08-noise ColorMoments 1 3f841a45fcac3f702501fb5540061a44fd07
 s08-noise Radial 2 7dff792e00717c6b91677e8b7f8b7a68706b81908d8b786a6e6f828e8d87776c6e73828c8b85776e
@@ -722,7 +722,7 @@ s09-identity pixels 0 1c99772240f7ff25
 s09-identity aHash 1 ffffffffffffffff
 s09-identity dHash 2 0000000000000081
 s09-identity pHash 1 aa00aa00aa00aa01
-s09-identity wHash 1 0000000000000000
+s09-identity wHash 2 0000000000000000
 s09-identity BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-identity ColorMoments 1 4240334000003c0028000000258007800000
 s09-identity Radial 2 e6d4e6d4ffd1e6ca00dee6d7f9d0e6c31be6e6d7e2d2e6be27efe6daded3e6b92ef8e6dbcbdbe6bc
@@ -732,7 +732,7 @@ s09-scale_down pixels 0 f401c2735d4caee5
 s09-scale_down aHash 1 ffffffffffffffff
 s09-scale_down dHash 2 0000000000000081
 s09-scale_down pHash 1 aa00aa00aa00aa01
-s09-scale_down wHash 1 0000000000000000
+s09-scale_down wHash 2 0000000000000000
 s09-scale_down BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-scale_down ColorMoments 1 4240334000003c0028000000258007800000
 s09-scale_down Radial 2 ebd9ebd8e3d7ebcf00e3ebdad9d8ebc919ecebdabfdcebc427f5ebdcc1dfebc133ffebdcadeaebc4
@@ -742,7 +742,7 @@ s09-scale_up pixels 0 1f2f03cd85baae35
 s09-scale_up aHash 1 ffffffffffffffff
 s09-scale_up dHash 2 0000000000000081
 s09-scale_up pHash 1 aa00aa00aa00aa01
-s09-scale_up wHash 1 0000000000000000
+s09-scale_up wHash 2 0000000000000000
 s09-scale_up BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-scale_up ColorMoments 1 4235334006093c082800fb4a257e078000e2
 s09-scale_up Radial 2 d1bcd1beffbbd0b300c6d1c2fbb8d0ac16cdd1c3e7b8d0a721d5d1c4dbb9d0a124ded1c6cabfd0a2
@@ -752,7 +752,7 @@ s09-crop pixels 0 4d43f97b780aeedd
 s09-crop aHash 1 ffffffffffffffff
 s09-crop dHash 2 0000000000000000
 s09-crop pHash 1 aa008a00aa00a801
-s09-crop wHash 1 40c0201818040302
+s09-crop wHash 2 40c0201818040302
 s09-crop BMH 1 afeaffff57d5ab6a56d5ab6a56d5ab6a56d5ab6a56d5ab6a56d5abeaffff57f5
 s09-crop ColorMoments 1 4240334000003c0028000000258007800000
 s09-crop Radial 2 ebd8ebd8f2d6ebce00e3ebdbf8d4ebc60eecebdad1d9ebc21ff6ebdfe0d9ebbd2dffebdec0e4ebc1
@@ -762,7 +762,7 @@ s09-brighter pixels 0 460b592b48ec4525
 s09-brighter aHash 1 ffffffffffffffff
 s09-brighter dHash 2 4289848484844291
 s09-brighter pHash 1 aa00aa00aa00aa01
-s09-brighter wHash 1 0000000000000000
+s09-brighter wHash 2 0000000000000000
 s09-brighter BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-brighter ColorMoments 1 4d8032000000488028000000320007800000
 s09-brighter Radial 2 e5d2e5d2ffcfe5c900dce5d5f9cee5c21be4e5d6e2d0e5bc27ede5d8ded1e5b72ef7e5d9ccd9e5ba
@@ -772,7 +772,7 @@ s09-gamma pixels 0 130671a8e7ea3125
 s09-gamma aHash 1 ffffffffffffffff
 s09-gamma dHash 2 4289000000004291
 s09-gamma pHash 1 aa00aa00aa00aa01
-s09-gamma wHash 1 0000000000000000
+s09-gamma wHash 2 0000000000000000
 s09-gamma BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-gamma ColorMoments 1 4a002e800000468024800000350007800000
 s09-gamma Radial 2 e6d3e6d3ffd0e6ca00dee6d6f9cfe6c31be6e6d7e2d1e6bd27efe6daded3e6b82ef8e6dbccdbe6bc
@@ -782,7 +782,7 @@ s09-blur pixels 0 aeea74fc8d2742a7
 s09-blur aHash 1 ffffffffffffffff
 s09-blur dHash 2 0000000000000081
 s09-blur pHash 1 aa00aa00aa00aa01
-s09-blur wHash 1 0000000000000000
+s09-blur wHash 2 7e7e7e7e7e7e7e7e
 s09-blur BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-blur ColorMoments 1 422a2ab3075b3bea2153063c257e06400101
 s09-blur Radial 2 e7d6e7d2f4cfe7ce00e1e7d5ebd0e7c71beae6d5d5d2e8c228f1e7d9d2d4e8c02fffe5d7c1dde8c1
@@ -792,7 +792,7 @@ s09-noise pixels 0 71f7962201502dae
 s09-noise aHash 1 ff7efff7ffffffff
 s09-noise dHash 2 0000000000000081
 s09-noise pHash 1 eb05ee26fb29aa01
-s09-noise wHash 1 c822960001b2180a
+s09-noise wHash 2 c82b9ecb41b37e4b
 s09-noise BMH 1 5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa5555aaaa
 s09-noise ColorMoments 1 4243335901bc3c062828fdcd2587084cff0a
 s09-noise Radial 2 e7bde3bcf5daeeb700e2fbd6fbe0f0c21ef2d9dfe5c7edce1effd3e7e4dfd7b71ff8edd7d9dce2c3
@@ -802,7 +802,7 @@ s10-identity pixels 0 438200a52b99c7d9
 s10-identity aHash 1 99665aa5a55a6699
 s10-identity dHash 2 71ccb22929b2cc71
 s10-identity pHash 1 041d147f54fa1451
-s10-identity wHash 1 99665aa5a55a6699
+s10-identity wHash 2 99665aa5a55a6699
 s10-identity BMH 1 83c1f18f781e1c388e71e667666633cc33cc6666e6678e711c38781ef18f83c1
 s10-identity ColorMoments 1 3e9126920cab406f2692f3553c6027501313
 s10-identity Radial 2 c2c0c2be00c7c2c4dac2c3c2afc6c2c7ffbbc3bc8bcac2c8e5bdc3c0b4c5c2c4c9c1c3c2c0c3c2c2
@@ -812,7 +812,7 @@ s10-scale_down pixels 0 aea66be32772d3a1
 s10-scale_down aHash 1 99665aa5a55a6699
 s10-scale_down dHash 2 71ccb22929b2cc71
 s10-scale_down pHash 1 0015005500500051
-s10-scale_down wHash 1 99665aa5a55a6699
+s10-scale_down wHash 2 99665aa5a55a6699
 s10-scale_down BMH 1 83c1f18f781e1c388e71e667666633cc33cc6666e6678e711c38781ef18f83c1
 s10-scale_down ColorMoments 1 3e8e268f0ca84072268ff3583c5c274f1316
 s10-scale_down Radial 2 c3c1c3be00c7c3c5d6c2c3c2aec5c3c8ffbcc3bb86cac3c9e8bec3beadc6c3c5cbc2c3c2c2c3c3c2
@@ -822,7 +822,7 @@ s10-scale_up pixels 0 d67a56c3d9fce9ee
 s10-scale_up aHash 1 99665aa5a55a6699
 s10-scale_up dHash 2 71ccb22929b2cc71
 s10-scale_up pHash 1 041d045f54fa1451
-s10-scale_up wHash 1 99665aa5a55a6699
+s10-scale_up wHash 2 99665aa5a55a6699
 s10-scale_up BMH 1 83c1f18f781e1c388e71e667666633cc33cc6666e6678e711c38781ef18f83c1
 s10-scale_up ColorMoments 1 3e9126930cab406f2693f3553c6127501312
 s10-scale_up Radial 2 c4c1c4c000c9c4c6dcc4c4c3aec7c4c9ffbdc4bd8ecbc4c9e4c0c4c1b3c6c4c6cbc2c4c4c2c5c4c4
@@ -832,7 +832,7 @@ s10-crop pixels 0 d46f4fad573c1ea9
 s10-crop aHash 1 3c4299a5a599423c
 s10-crop dHash 2 698e33696d338669
 s10-crop pHash 1 845b167b5ca87251
-s10-crop wHash 1 3c429ba5a59b663c
+s10-crop wHash 2 3c429ba5a59b663c
 s10-crop BMH 1 e187f81f1c380e708663e3c763ce33cc33cc73cce3c7c6630e701c38f81fe187
 s10-crop ColorMoments 1 3cc627121295423a2712ed6b3d1326e01203
 s10-crop Radial 2 9290929000979297ff8d9292a78f928e66969294a39092929790929086959295a38e928e82969194
@@ -842,7 +842,7 @@ s10-brighter pixels 0 51223120b50d83ed
 s10-brighter aHash 1 99665aa5a55b669d
 s10-brighter dHash 2 71ccb22929b2cc71
 s10-brighter pHash 1 a41d947f54fa1651
-s10-brighter wHash 1 99665aa5a55a6699
+s10-brighter wHash 2 99665aa5a55a6699
 s10-brighter BMH 1 83c1f18f781e1c388e71e667666633cc33cc6666e6678e711c38781ef18f83c1
 s10-brighter ColorMoments 1 4ad0263809d34caa2635f18348a126f511e7
 s10-brighter Radial 2 c6c4c6c200cbc6c8dcc6c6c5b3c8c6cbffbfc6c091cdc6cbe7c1c6c3b7c8c6c7c9c5c6c6c5c6c6c6
@@ -852,7 +852,7 @@ s10-gamma pixels 0 b04905a637ef5edc
 s10-gamma aHash 1 99665aa5a55a6699
 s10-gamma dHash 2 71ccb22929b2cc71
 s10-gamma pHash 1 041d147f54fa1451
-s10-gamma wHash 1 99665aa5a55a6699
+s10-gamma wHash 2 99665aa5a55a6699
 s10-gamma BMH 1 83c1f18f781e1c388e71e667666633cc33cc6666e6678e711c38781ef18f83c1
 s10-gamma ColorMoments 1 49172366edc54acd234ceb2046e92439f2d4
 s10-gamma Radial 2 d8d6d8d400ded8dbf7d8d8d9dfd8d8daffd3d8d3abded8dcefd5d8d7d4d8d8d8d4d9d8daded7d8d7
@@ -862,7 +862,7 @@ s10-blur pixels 0 b3639391911bbaec
 s10-blur aHash 1 99665aa5a55b669d
 s10-blur dHash 2 71ccb22929b2cc71
 s10-blur pHash 1 061d147f5cfa9651
-s10-blur wHash 1 99665aa5a55a6699
+s10-blur wHash 2 99665aa5a55a6699
 s10-blur BMH 1 83c1f18f781e1c388e71e667666633cc33cc66e6e6678e711c38781ef18f83c3
 s10-blur ColorMoments 1 3e56263d0cb94038263cf35d3c24271512fa
 s10-blur Radial 2 c3c1c3be00c7c3c5dbc3c3c2b0c5c3c8ffbcc3bc8dc9c3c8e6bec3bfb2c5c3c5cbc1c3c2c1c3c3c2
@@ -872,7 +872,7 @@ s10-noise pixels 0 44721c5fa2083c42
 s10-noise aHash 1 99665aa5a55a6699
 s10-noise dHash 2 71ccb22929b2cc71
 s10-noise pHash 1 041d0c7f56fa1c51
-s10-noise wHash 1 99665aa5a55a6699
+s10-noise wHash 2 99665aa5a55a6699
 s10-noise BMH 1 83c1f18f781e1c388e71e667666633cc33cc66e6e6678e611c38781ef18f83c3
 s10-noise ColorMoments 1 3e9326c10cb8407526bdf33d3c672776132d
 s10-noise Radial 2 cac3cace00cdbccce8d1c8d0bcc7b9d1ffc5d4ca96d7c8caf4c6c4bcb6c9ccced6cacac8becfc4ca
@@ -882,7 +882,7 @@ s11-identity pixels 0 1fd327e5d7b27625
 s11-identity aHash 1 f8f8f8f8f8f8f8f8
 s11-identity dHash 2 4848484848484840
 s11-identity pHash 1 00000000000000ff
-s11-identity wHash 1 0f0f0f0f0f0f0f0f
+s11-identity wHash 2 0f0f0f0f0f0f0f0f
 s11-identity BMH 1 b56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56a
 s11-identity ColorMoments 1 3b8027ff0bb23c601dfff73a346807800231
 s11-identity Radial 2 5f60ff5b0062a55a0566c4550668ab540c6cb8500c6da84f1270af4c1371a34c1974a7481a749d49
@@ -892,7 +892,7 @@ s11-scale_down pixels 0 0b3aa535b03ee1e5
 s11-scale_down aHash 1 f0f0f0f0f0f0f0f0
 s11-scale_down dHash 2 0202020202020202
 s11-scale_down pHash 1 00000000000000ff
-s11-scale_down wHash 1 0f0f0f0f0f0f0f0f
+s11-scale_down wHash 2 0f0f0f0f0f0f0f0f
 s11-scale_down BMH 1 bd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7abd7a
 s11-scale_down ColorMoments 1 400027cde8b039001dda117c35400776fba1
 s11-scale_down Radial 2 3b3dff38003c453905418f3401405e35064481300243643208487a2c0347682e074c7927024c692a
@@ -902,7 +902,7 @@ s11-scale_up pixels 0 fbab974d23f05a35
 s11-scale_up aHash 1 f8f8f8f8f8f8f8f8
 s11-scale_up dHash 2 4040404040404040
 s11-scale_up pHash 1 00000000000000ff
-s11-scale_up wHash 1 0707070707070707
+s11-scale_up wHash 2 0707070707070707
 s11-scale_up BMH 1 b54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54ab54a
 s11-scale_up ColorMoments 1 3adb27fc0f673cdb1dfdf4733449077f02e3
 s11-scale_up Radial 2 6a6cff67006fc5650573d6600875c45f0f79c95b117bc059147ec356187fb6562081b5532481ad53
@@ -912,7 +912,7 @@ s11-crop pixels 0 a9501e57b38c8d85
 s11-crop aHash 1 fcfcfcfcfcfcfcfc
 s11-crop dHash 2 1010101010101010
 s11-crop pHash 1 0000000000000055
-s11-crop wHash 1 0000000000000000
+s11-crop wHash 2 0000000000000000
 s11-crop BMH 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 s11-crop ColorMoments 1 3b7627ff0c013c681dfff6ff346607800240
 s11-crop Radial 2 6f70ff6b0073d0690677dd64087acf620e7ed25e1080c85d1683c9591884c0581f87bf562188b855
@@ -922,7 +922,7 @@ s11-brighter pixels 0 d953163ae177dc25
 s11-brighter aHash 1 f8f8f8f8f8f8f8f8
 s11-brighter dHash 2 4848484848484848
 s11-brighter pHash 1 00000000000000ff
-s11-brighter wHash 1 0f0f0f0f0f0f0f0f
+s11-brighter wHash 2 0f0f0f0f0f0f0f0f
 s11-brighter BMH 1 b56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56a
 s11-brighter ColorMoments 1 480027ff0bb248e01dfff73a40e807800231
 s11-brighter Radial 2 5f60ff5b0062a55a0566c4550668ab540c6cb8500c6da84f1270af4c1371a34c1974a7481a749d49
@@ -932,7 +932,7 @@ s11-gamma pixels 0 0a25f8374e43d9a5
 s11-gamma aHash 1 f0f0f0f0f0f0f0f0
 s11-gamma dHash 2 0000000000000000
 s11-gamma pHash 1 00000000000000ff
-s11-gamma wHash 1 0f0f0f0f0f0f0f0f
+s11-gamma wHash 2 0f0f0f0f0f0f0f0f
 s11-gamma BMH 1 b56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56a
 s11-gamma ColorMoments 1 460b247f0aac48d61afff81b436a0700020c
 s11-gamma Radial 2 5f60ff5b0062a55a0566c4550668ab540b6cb8500c6da84f1270af4c1371a34c1974a7481a749d49
@@ -942,7 +942,7 @@ s11-blur pixels 0 a8006e36f0fff8a5
 s11-blur aHash 1 f8f8f8f8f8f8f8f8
 s11-blur dHash 2 4848484848484840
 s11-blur pHash 1 00000000000000ff
-s11-blur wHash 1 0f0f0f0f0f0f0f0f
+s11-blur wHash 2 0f0f0f0f0f0f0f0f
 s11-blur BMH 1 b56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56ab56a
 s11-blur ColorMoments 1 3b7224040afb3c601b04f827346806c101f6
 s11-blur Radial 2 5f60ff5b0062a65a0566c5550668ac540b6cb9500c6da94f1170b04b1371a44c1874a8481a759e48
@@ -952,7 +952,7 @@ s11-noise pixels 0 733e537e3abd386e
 s11-noise aHash 1 f0f8f8f0f8f8f8f8
 s11-noise dHash 2 0000000400000000
 s11-noise pHash 1 41554f3653282aff
-s11-noise wHash 1 0f0f0f0f0f0b0e0f
+s11-noise wHash 2 0f0f0f0f0f0b0e0f
 s11-noise BMH 1 b54ab54ab56ab54aa56aa56ab56ab56ab56ab56ab56aa56ab56ab54ab56aa56a
 s11-noise ColorMoments 1 3b8328240bad3c661e46f736346f0854022f
 s11-noise Radial 2 715aff97185a9e850058bf93347db7464d7dd1421c80bb5e2392de5a2c99aa8d006ab9662481db5c
@@ -962,7 +962,7 @@ s12-identity pixels 0 b5120a4cd973d1b4
 s12-identity aHash 1 ffff8f07078fffff
 s12-identity dHash 2 00101c1c1c1c1000
 s12-identity pHash 1 239c1ce4ec0303fd
-s12-identity wHash 1 0000000000000000
+s12-identity wHash 2 ffffe0e0e0e1ffff
 s12-identity BMH 1 ffffffffffffffff03ff03fe01fc01fc01fc01fc01fe03ffffffffffffffffff
 s12-identity ColorMoments 1 1f9826b12c9d3f4017cfe48c625b21bbd91b
 s12-identity Radial 2 4945ff51d8442e45004c4f4c69464746384a474b55484848424947494e494a47434948494d484848
@@ -972,7 +972,7 @@ s12-scale_down pixels 0 47cd6738afdf9985
 s12-scale_down aHash 1 ffff8f07078fffff
 s12-scale_down dHash 2 00101c1c1c1c1000
 s12-scale_down pHash 1 009c00e4000300fd
-s12-scale_down wHash 1 0000000000000000
+s12-scale_down wHash 2 ffffe0e0e0e0ffff
 s12-scale_down BMH 1 ffffffffffffffff03ff01fe01fc01fc01fc01fc01fe03ffffffffffffffffff
 s12-scale_down ColorMoments 1 1f9326ad2c9d3f4317cde48c625f21b8d91c
 s12-scale_down Radial 2 3d41ff3ea939303a0040443f513c413b2b3f3f3e443d413c373e3c3e423d3e3c393e3c3f433c3c3d
@@ -982,7 +982,7 @@ s12-scale_up pixels 0 0174b13afc59dea1
 s12-scale_up aHash 1 ffff8f07078fffff
 s12-scale_up dHash 2 00101c1c1c1c1000
 s12-scale_up pHash 1 239c1ce46c0303fd
-s12-scale_up wHash 1 0000000000000000
+s12-scale_up wHash 2 ffffe0e0e0e1ffff
 s12-scale_up BMH 1 ffffffffffffffff03ff03fe01fc01fc01fc01fc01fe03ffffffffffffffffff
 s12-scale_up ColorMoments 1 1f9e26b62c9d3f3c17d2e48b625521bfd91b
 s12-scale_up Radial 2 4a48ff51e1432c46004e514d6a4649493a4b494a554a4c49414a4a4a4e484b4b454b48484f4b4748
@@ -992,7 +992,7 @@ s12-crop pixels 0 70e9c7507b81e5fc
 s12-crop aHash 1 ffff8f07078fffff
 s12-crop dHash 2 00181c1c5c3c3800
 s12-crop pHash 1 03dc9ce4ec0303fd
-s12-crop wHash 1 0000000000000000
+s12-crop wHash 2 fff1e0e0e0e0f1ff
 s12-crop BMH 1 ffffffffffff87ff03fe01fe01fc00fc00fc01fc01fe03fe87ffffffffffffff
 s12-crop ColorMoments 1 22d028f62c993d451935e48e5f8c23b5d91f
 s12-crop Radial 2 5854ff62d9532a54005d635c81555655445a575b68575857515957595f595b57515958595e585857
@@ -1002,7 +1002,7 @@ s12-brighter pixels 0 5d26119944101b86
 s12-brighter aHash 1 ffff8f07078fffff
 s12-brighter dHash 2 00101c1c1c1c1000
 s12-brighter pHash 1 239c1ce4ec0303fd
-s12-brighter wHash 1 0000000000000000
+s12-brighter wHash 2 ffffe0e0e0e1ffff
 s12-brighter BMH 1 ffffffffffffffff03ff03fe01fc01fc01fc01fc01fe03ffffffffffffffffff
 s12-brighter ColorMoments 1 2c1826b12c9d4bc017cfe48c6edb21bbd91b
 s12-brighter Radial 2 4945ff51d8442e45004c4f4c69464746384a474b55484848424947494e494a47434948494d484848
@@ -1012,7 +1012,7 @@ s12-gamma pixels 0 23694f0b4a59626b
 s12-gamma aHash 1 ffff8f07078fffff
 s12-gamma dHash 2 00101c1c1c1c1000
 s12-gamma pHash 1 239c1ce4fc0303fd
-s12-gamma wHash 1 0000000000000000
+s12-gamma wHash 2 ffffe0e0e0e1ffff
 s12-gamma BMH 1 ffffffffffffffff03ff03fe01fc01fc01fc01fc01fe03ffffffffffffffffff
 s12-gamma ColorMoments 1 2a2023b7292e4bc017cfe48c68351cf8de99
 s12-gamma Radial 2 4845ff50d8432d44004b4e4b694646463849464a54474847424847484d484a47424948494c474747
@@ -1022,7 +1022,7 @@ s12-blur pixels 0 05c19f5716448590
 s12-blur aHash 1 ffff8f07078fffff
 s12-blur dHash 2 00101c1c1c1c1000
 s12-blur pHash 1 239c1ce4ec0303fd
-s12-blur wHash 1 0000000000000000
+s12-blur wHash 2 fffbe0e0e0e1ffff
 s12-blur BMH 1 ffffffffffffffff03ff03fe01fc01fc01fc01fc01fe03ffcfffffffffffffff
 s12-blur ColorMoments 1 1f9726212bf83f3f1778e4f162592140d9ab
 s12-blur Radial 2 4743ff4fce432d43004a4e4a664444453748464953454646414846484d464846404847484b464746
@@ -1032,7 +1032,7 @@ s12-noise pixels 0 9dcf3b47ac3599d5
 s12-noise aHash 1 ffff8f07078fffff
 s12-noise dHash 2 00b01c1c1c1c1080
 s12-noise pHash 1 439c0fe4cc0323fd
-s12-noise wHash 1 582f208040a05822
+s12-noise wHash 2 dbffe1a040e07e6f
 s12-noise BMH 1 dfbebd1add7afa1f01ef02fe01b8017801e800ac01ae01efffeeff7fdfbae6fb
 s12-noise ColorMoments 1 1f9b26e12ca33f461813e48d626221ebd91c
 s12-noise Radial 2 4924e45aff63542000768e636f665541232a7343275b324c484d3843624848514562385342454944
@@ -1042,7 +1042,7 @@ s13-identity pixels 0 34271958ebcf0bc1
 s13-identity aHash 1 9867679867679898
 s13-identity dHash 2 31cece31cece3131
 s13-identity pHash 1 5aa55a5aa55a255b
-s13-identity wHash 1 1919e6e619e6e619
+s13-identity wHash 2 1919e6e619e6e619
 s13-identity BMH 1 c387c3873c783c783c78c387c387c3873c783c783c783c78c387c387c3873c78
 s13-identity ColorMoments 1 3f9d1905fb3b3f4817adfc333f9a191efb31
 s13-identity Radial 2 afc20aa9ff9760a99eac00c29bb2b3c5a4af9f9caba9b9b6b7b2aaaba9adb1b0b3afaeaeacafafb0
@@ -1052,7 +1052,7 @@ s13-scale_down pixels 0 4976dc1f57f2f77d
 s13-scale_down aHash 1 9867679867679898
 s13-scale_down dHash 2 31ce8431cece3131
 s13-scale_down pHash 1 5aa55a5aa55a255b
-s13-scale_down wHash 1 1919e6e619e6e619
+s13-scale_down wHash 2 1919e6e619e6e619
 s13-scale_down BMH 1 c387c3873c783c783c78c387c387c3873c783c783c783c78c387c387c3873c78
 s13-scale_down ColorMoments 1 3f99190afb6b3f4e17a3fc1e3f991905fb49
 s13-scale_down Radial 2 b3c107adff9e59aea2ad00c59db6b6c5a7b2a4a3aeafbdb9bab5afb0adb2b5b4b7b3b2b2afb3b3b4
@@ -1062,7 +1062,7 @@ s13-scale_up pixels 0 0db9dcf2f0d86747
 s13-scale_up aHash 1 9867679867679898
 s13-scale_up dHash 2 31cec431cece3131
 s13-scale_up pHash 1 5aa55a5aa55a255b
-s13-scale_up wHash 1 1919e6e619e6e619
+s13-scale_up wHash 2 1919e6e619e6e619
 s13-scale_up BMH 1 c387c3873c783c783c78c387c387c3873c783c783c783c78c387c387c3873c78
 s13-scale_up ColorMoments 1 3f9c1906fb423f4917acfc3a3f9a191afb3a
 s13-scale_up Radial 2 afc10aa9ff985fa99fac00c39cb3b3c5a5afa09dabaabab6b7b2abaca9aeb2b1b4b0afafacafb0b0
@@ -1072,7 +1072,7 @@ s13-crop pixels 0 016dc28141ea0a40
 s13-crop aHash 1 9867989867679898
 s13-crop dHash 2 31ce3131cece3131
 s13-crop pHash 1 5a255a5aa55aa55b
-s13-crop wHash 1 1919c6c61919c619
+s13-crop wHash 2 1919e6e63939e639
 s13-crop BMH 1 c3073cf83cf83cf83cf8c307c307c3073cf83cf83cf83cf8c307c307c307c307
 s13-crop ColorMoments 1 3fa318dffaab3f3b174d05e53fa018fcfac4
 s13-crop Radial 2 aec003a6ff9459a49fa900b38cbcc5bfaeaea6a5b0adb2b3aeb1acacaeadb0afafb0aeaeaeaeafaf
@@ -1082,7 +1082,7 @@ s13-brighter pixels 0 465a740951b52009
 s13-brighter aHash 1 9867679867679898
 s13-brighter dHash 2 31cece31cece3131
 s13-brighter pHash 1 5aa55a5aa55a255b
-s13-brighter wHash 1 1919e6e619e6e619
+s13-brighter wHash 2 1919e6e619e6e619
 s13-brighter BMH 1 c387c3873c783c783c78c387c387c3873c783c783c783c78c387c387c3873c78
 s13-brighter ColorMoments 1 4c1d1905fb3b4bc817adfc334c1a191efb31
 s13-brighter Radial 2 afc20aa9ff9760a99eac00c29bb2b3c5a4af9f9caba9b9b6b7b2aaaba9adb1b0b3afaeaeacafafb0
@@ -1092,7 +1092,7 @@ s13-gamma pixels 0 9895196b6c1b013a
 s13-gamma aHash 1 9867f7986767989d
 s13-gamma dHash 2 31cece31cece3131
 s13-gamma pHash 1 5a255a5aa55a24db
-s13-gamma wHash 1 1919e6e619e6e619
+s13-gamma wHash 2 1919e6e619e6e619
 s13-gamma BMH 1 8387c3873c783c783c78c387838783877efc3c783c783c78c3878387c3873c78
 s13-gamma ColorMoments 1 4c351674f1c64c0f153ff2724c30168af1c3
 s13-gamma Radial 2 a5b3239dff8e729d93a200b68ba79eb792a89698a5a2b2abb0a5a2a29fa4a5a5a6a6a5a5a4a4a5a5
@@ -1102,7 +1102,7 @@ s13-blur pixels 0 1d18f165d5772e26
 s13-blur aHash 1 9867679867679899
 s13-blur dHash 2 31cece31cece3131
 s13-blur pHash 1 5aa55a5aa55a255b
-s13-blur wHash 1 1919e6e619e6e619
+s13-blur wHash 2 1919e6e619e6e619
 s13-blur BMH 1 c387c3873c783c783c78c387c387c3873c783c783c783c78c387c387c3873c78
 s13-blur ColorMoments 1 3f6618e4fafa3f11178afbd63f6318fdfaf1
 s13-blur Radial 2 afc109a9ff9760a99eab00c29bb2b3c4a4ae9f9caba9b9b6b7b1aaaba9adb1b0b3afaeaeacaeb0af
@@ -1112,7 +1112,7 @@ s13-noise pixels 0 e30d0c9d03aa75e6
 s13-noise aHash 1 9867679867679898
 s13-noise dHash 2 31cece31cece3131
 s13-noise pHash 1 5aa55a5aa55a255b
-s13-noise wHash 1 1919e6e619e6e619
+s13-noise wHash 2 1919e6e619e6e619
 s13-noise BMH 1 c387c3873c783c783c78c387c387c3877c783c783c783c78c387c387c3873c78
 s13-noise ColorMoments 1 3fa01948fc5d3f4d17e3fdab3fa11955fb73
 s13-noise Radial 2 b3c90fa5ff9d61b3a3af00cc9eb5b9caa7b39e9caeaec1babbb6b1aeacb4b7b2b8afb1b1b1b3b3b3
@@ -1122,7 +1122,7 @@ s14-identity pixels 0 e298fa560e55e825
 s14-identity aHash 1 0f0f0f0f0f0f0f0f
 s14-identity dHash 2 1818181818181818
 s14-identity pHash 1 8800230088002389
-s14-identity wHash 1 f0f0f0f0f0f0f0f0
+s14-identity wHash 2 f0f0f0f0f0f0f0f0
 s14-identity BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-identity ColorMoments 1 35c01e4917d5366023e616843fc0257b1006
 s14-identity Radial 2 b900c7ffac9bc4d7afacc2ccb0b2c1c6b2b5c0c3b3b7bfc1b3b8bebfb4b9bebeb5b9bdbdb5b9bdbc
@@ -1132,7 +1132,7 @@ s14-scale_down pixels 0 4c2b60dd5e6c10a5
 s14-scale_down aHash 1 0f0f0f0f0f0f0f0f
 s14-scale_down dHash 2 1818181818181818
 s14-scale_down pHash 1 8800230088002389
-s14-scale_down wHash 1 f0f0f0f0f0f0f0f0
+s14-scale_down wHash 2 f0f0f0f0f0f0f0f0
 s14-scale_down BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-scale_down ColorMoments 1 35c01e4917d5366023e616843fc0257b1006
 s14-scale_down Radial 2 b500caffa09ec4d4a7adc0c7aab2bec1acb5bcbeaeb6bbbcafb7babab0b7b9b9b1b7b8b8b2b7b8b7
@@ -1142,7 +1142,7 @@ s14-scale_up pixels 0 03748bf010123445
 s14-scale_up aHash 1 0f0f0f0f0f0f0f0f
 s14-scale_up dHash 2 1818181818181818
 s14-scale_up pHash 1 8800230088002389
-s14-scale_up wHash 1 f0f0f0f0f0f0f0f0
+s14-scale_up wHash 2 f0f0f0f0f0f0f0f0
 s14-scale_up BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-scale_up ColorMoments 1 35c01e4917d5366023e616843fc0257b1006
 s14-scale_up Radial 2 ba00c5ffb19ac3d8b3abc2cdb4b1c1c8b5b5c1c5b5b7c0c3b6b8c0c1b6b9c0c0b7b9bfbfb7babfbe
@@ -1152,7 +1152,7 @@ s14-crop pixels 0 3130b274bbf89de1
 s14-crop aHash 1 0f0f0f0f0f0f0f0f
 s14-crop dHash 2 1818181818181818
 s14-crop pHash 1 8800230088002389
-s14-crop wHash 1 f0f0f0f0f0f0f0f0
+s14-crop wHash 2 f0f0f0f0f0f0f0f0
 s14-crop BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-crop ColorMoments 1 35c01e4917d5366023e616843fc0257b1006
 s14-crop Radial 2 b800c7ffab9cc4d6aeacc2cbb0b2c0c6b1b5c0c2b2b7bfc0b3b8bebfb4b8bdbdb4b9bdbcb5b9bcbc
@@ -1162,7 +1162,7 @@ s14-brighter pixels 0 ebf2c88b7e09bc25
 s14-brighter aHash 1 0f0f0f0f0f0f0f0f
 s14-brighter dHash 2 1818181818181818
 s14-brighter pHash 1 8800230088002389
-s14-brighter wHash 1 f0f0f0f0f0f0f0f0
+s14-brighter wHash 2 f0f0f0f0f0f0f0f0
 s14-brighter BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-brighter ColorMoments 1 42401e4917d542e023e616844c40257b1006
 s14-brighter Radial 2 b900c7ffac9bc4d7afacc2ccb0b2c1c6b2b5c0c3b3b7bfc1b3b8bebfb4b9bebeb5b9bdbdb5b9bdbc
@@ -1172,7 +1172,7 @@ s14-gamma pixels 0 ef571eaf85907b25
 s14-gamma aHash 1 0f0f0f0f0f0f0f0f
 s14-gamma dHash 2 1818181818181818
 s14-gamma pHash 1 8800230088002389
-s14-gamma wHash 1 f0f0f0f0f0f0f0f0
+s14-gamma wHash 2 f0f0f0f0f0f0f0f0
 s14-gamma BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-gamma ColorMoments 1 42801b76133f420021610fdb4a802206eff9
 s14-gamma Radial 2 b800c8ffaa9bc4d7aeabc3cbb0b2c1c6b1b5c0c3b2b6bfc0b3b8bfbfb3b8bebeb4b9bebdb4b9bdbc
@@ -1182,7 +1182,7 @@ s14-blur pixels 0 9e451ad870bf0a16
 s14-blur aHash 1 0f0f0f0f0f0f0f0f
 s14-blur dHash 2 1818181818181818
 s14-blur pHash 1 8800230088002389
-s14-blur wHash 1 f0f0f0f0f0f0f0f0
+s14-blur wHash 2 f0f0f0f0f0f0f0f0
 s14-blur BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-blur ColorMoments 1 35bf1e1517a9365f23b2165a3fbf25450feb
 s14-blur Radial 2 b800c8ffa89cc4d6adacc2caaeb2c0c5b0b5bfc1b1b7bebfb2b8bdbeb3b8bdbcb3b9bcbbb4b9bcbb
@@ -1192,7 +1192,7 @@ s14-noise pixels 0 a7992726197e37aa
 s14-noise aHash 1 0f0f0f0f0f0f0f0f
 s14-noise dHash 2 985818181898989a
 s14-noise pHash 1 c8012704c8002389
-s14-noise wHash 1 f0f0f0f0f0f0f0f0
+s14-noise wHash 2 f0f0f0f0f0f0f0f0
 s14-noise BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s14-noise ColorMoments 1 35c31e8617dc3666240c167d3fc725a90ffb
 s14-noise Radial 2 ba00c8ffac9cc5d7b0adc4cdb1b4c2c6b3b5c1c4b2b8bfc1b5b8c0bfb5b9bfbfb5babebeb5babebd
@@ -1202,7 +1202,7 @@ s15-identity pixels 0 0ab8be09e5c61c5b
 s15-identity aHash 1 00000000ffffffff
 s15-identity dHash 2 9808191a62469211
 s15-identity pHash 1 10409c59a60f4e9d
-s15-identity wHash 1 ffffffff00000000
+s15-identity wHash 2 ffffffff00000000
 s15-identity BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-identity ColorMoments 1 32211f440eab45691ff3f3d132211f440eab
 s15-identity Radial 2 dedc00e195e0edddffe0d7dbd2dfe0dfe3dee0e0dadee1e0dfdde3ddd9e2e1dddddbdfe0dcdfddde
@@ -1212,7 +1212,7 @@ s15-scale_down pixels 0 8ebfc2b5838642bd
 s15-scale_down aHash 1 00000000ffffffff
 s15-scale_down dHash 2 8d12ab338a81a629
 s15-scale_down pHash 1 c0d4705d0e6b9e17
-s15-scale_down wHash 1 ffffffff00000000
+s15-scale_down wHash 2 ffffffff00000000
 s15-scale_down BMH 1 00000000000000000000000000000140ffbfffffffffffffffffffffffffffff
 s15-scale_down ColorMoments 1 32831f1b0f0e45d31fa8f4a532831f1b0f0e
 s15-scale_down Radial 2 e4da00e993e9fae3ffe4dee3d0e4e5e7ece4e8e2e0e8e6dee6e8e4e1e1e3e2e6e7e4e2e2e5e7e3e2
@@ -1222,7 +1222,7 @@ s15-scale_up pixels 0 b564d72c762e10e5
 s15-scale_up aHash 1 00000000ffffffff
 s15-scale_up dHash 2 080a191a62461215
 s15-scale_up pHash 1 104a8cd1260e4a95
-s15-scale_up wHash 1 ffffffff00000000
+s15-scale_up wHash 2 ffffffff00000000
 s15-scale_up BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-scale_up ColorMoments 1 32261f4c0e7e456e1ffef38d32261f4c0e7e
 s15-scale_up Radial 2 deda00e294deecddffdfd7dad2dfdfdde2dededed9dee1dedddce3ddd8e0e1dedcd9dfe1dadddddf
@@ -1232,7 +1232,7 @@ s15-crop pixels 0 835db49e9305b67f
 s15-crop aHash 1 00000000ffffffff
 s15-crop dHash 2 8e0d99b142451292
 s15-crop pHash 1 80498c09e68fce95
-s15-crop wHash 1 ffffffff00000000
+s15-crop wHash 2 ffffffff00000000
 s15-crop BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-crop ColorMoments 1 31f31da50cbc457a1e35f57a31f31da50cbc
 s15-crop Radial 2 dddb00e197dfebdcffdfd5d9d1dfdfdee2dcdfded8dce0dfdfdce1dbd7e1e2dddcdadfdedadedcdd
@@ -1242,7 +1242,7 @@ s15-brighter pixels 0 6f65231e99dc637e
 s15-brighter aHash 1 00000000ffffffff
 s15-brighter dHash 2 9808191a62469210
 s15-brighter pHash 1 50409c58a60e4e9d
-s15-brighter wHash 1 ffffffff00000000
+s15-brighter wHash 2 ffffffff00000000
 s15-brighter BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-brighter ColorMoments 1 3e9a1f340e2f513b1ed8eec03e9a1f340e2f
 s15-brighter Radial 2 dfdc00e294e1ebddffe0d9dbd2e0e0dfe3dee0e0dadee2e0dfdde3ded9e1e1dedddbdfe0dce0ddde
@@ -1252,7 +1252,7 @@ s15-gamma pixels 0 49a44f2a7aba0528
 s15-gamma aHash 1 00000000ffffffff
 s15-gamma dHash 2 9c0c091a42469211
 s15-gamma pHash 1 50509c58a60e4edd
-s15-gamma wHash 1 ffffffff00000000
+s15-gamma wHash 2 ffffffff00000000
 s15-gamma BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-gamma ColorMoments 1 3dd11fb9ea6c506a1c8beb833dd11fb9ea6c
 s15-gamma Radial 2 dedb00e199e2efdcffe0d7dbd1e0e1dfe3dddfe0dadde1e0dfdce3ded8e2e2dddddbdfdfdde0dcde
@@ -1262,7 +1262,7 @@ s15-blur pixels 0 d09e2a9423f30bbc
 s15-blur aHash 1 00000000ffffffff
 s15-blur dHash 2 8c08091062469651
 s15-blur pHash 1 10409c59a60f4e95
-s15-blur wHash 1 ffffffff00000000
+s15-blur wHash 2 ffffffff00000000
 s15-blur BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-blur ColorMoments 1 31e81c610b6b45311cf9f62031e81c610b6b
 s15-blur Radial 2 dedb00e195e0edddffdfd7dbd2dfe0dfe3dee0dfdadde1e0dfdde2ddd9e2e0dddddbdfdfdce0dede
@@ -1272,7 +1272,7 @@ s15-noise pixels 0 77967fd7b2d26992
 s15-noise aHash 1 00000000ffffffff
 s15-noise dHash 2 0808191a62469255
 s15-noise pHash 1 50408c59a60b4e95
-s15-noise wHash 1 ffffffff00000000
+s15-noise wHash 2 ffffffff00000000
 s15-noise BMH 1 00000000000000000000000000000000ffffffffffffffffffffffffffffffff
 s15-noise ColorMoments 1 32431f420f9f4563200bf32232481f450f87
 s15-noise Radial 2 dedb00e194e0ecddffdfd7dcd3dee0dfe1dde0e0dadce1e0dedde2ddd9e1e1dddddadfe0dcdfddde
@@ -1282,7 +1282,7 @@ s16-identity pixels 0 cc3a1da5ff3caf49
 s16-identity aHash 1 3326664ccd999b33
 s16-identity dHash 2 e6cedc9cb93b7377
 s16-identity pHash 1 de14dc145cf06401
-s16-identity wHash 1 ccd999b3326664cc
+s16-identity wHash 2 ccd999b3326664cc
 s16-identity BMH 1 e0f070f87078387c383c1c3e1c1e0e1f0e8f878f87c7c3c7c3e3e1e3e1f1f0f1
 s16-identity ColorMoments 1 59ae223fe4cd3f8d24f400b525d2223f1b33
 s16-identity Radial 2 8ca0c90094ff028ee682948975937d90a5888b8e818d888f97898b8e868c8b8e928a8b8d888c8c8d
@@ -1292,7 +1292,7 @@ s16-scale_down pixels 0 356eadeaf1e20d25
 s16-scale_down aHash 1 3326664ccd999b33
 s16-scale_down dHash 2 e6cedc9db93b7377
 s16-scale_down pHash 1 fe10dc105cf06481
-s16-scale_down wHash 1 ccd999b3326664cc
+s16-scale_down wHash 2 ccd999b3326664cc
 s16-scale_down BMH 1 e0f070787078383c383c1c1e1c1e0e8f0e8f87c787c7c3e3c3e3e1f1e1f1f0f8
 s16-scale_down ColorMoments 1 5a212216e4c23f8d24f5fe9e255f22161b3e
 s16-scale_down Radial 2 90a6cb0595ff0095f583959675928495ad8a8e98838e8f939e8c8e96888e9192988d8f948b8f9192
@@ -1302,7 +1302,7 @@ s16-scale_up pixels 0 94d894e838fde06d
 s16-scale_up aHash 1 3326664ccd999b33
 s16-scale_up dHash 2 e6cedc9db93b7377
 s16-scale_up pHash 1 de14dc105cf06401
-s16-scale_up wHash 1 ccd999b3326664cc
+s16-scale_up wHash 2 ccd999b3326664cc
 s16-scale_up BMH 1 e0f070f87078387c383c1c3e1c1e0e1f0e8f878f87c7c3c7c3e3e1e3e1f1f0f1
 s16-scale_up ColorMoments 1 59be223ae4cb3f8e24f400f625c2223a1b35
 s16-scale_up Radial 2 8b9ec80093ff048ce182938675947b8ea3878b8b818d878e96898a8c858b898c91898a8c878b8a8c
@@ -1312,7 +1312,7 @@ s16-crop pixels 0 a1928090d12597cf
 s16-crop aHash 1 3327664ecc9d993b
 s16-crop dHash 2 efcede9c393973f7
 s16-crop pHash 1 bb15ba115af024c9
-s16-crop wHash 1 dc98b9317262e4c4
+s16-crop wHash 2 dc98b9317262e4c4
 s16-crop BMH 1 f0f878f8787c3c7c3c3e1e3e1e1f0f1f8f8f878fc7c7c3c7e3e3e1e3f1f1f0f1
 s16-crop ColorMoments 1 5aa22052e7163fa22528fb8924de205218ea
 s16-crop Radial 2 8387c800a0ff187fba7b8e7d75907484947f84827d877d848b81838280867f848881838281858084
@@ -1322,7 +1322,7 @@ s16-brighter pixels 0 01753f4e0c4f5da4
 s16-brighter aHash 1 3326664ccc999933
 s16-brighter dHash 2 e6cedc9db93b7367
 s16-brighter pHash 1 de54dc545cb46401
-s16-brighter wHash 1 ccd999b3326664cc
+s16-brighter wHash 2 ccd999b3326664cc
 s16-brighter BMH 1 e0f87078707c383c383e1c1e1c1f0e0f8e8f8787c7c7c3c3e3e3e1e1f1f1f0f0
 s16-brighter ColorMoments 1 62851e83e48c4b702402f10c324622221ad7
 s16-brighter Radial 2 8c9dcc0099ff098ede82948e74908190a2888b90818a8b8e968a8a8f858a8d8d918a8b8e888b8d8d
@@ -1332,7 +1332,7 @@ s16-gamma pixels 0 37d03401385df192
 s16-gamma aHash 1 3326664ccc999933
 s16-gamma dHash 2 e6cedc9db93b7367
 s16-gamma pHash 1 fd55f45454e44c81
-s16-gamma wHash 1 ccd999b3326664cc
+s16-gamma wHash 2 ccd999b3326664cc
 s16-gamma BMH 1 e0f87078707c383c383e1c1e1c1f0e0f8e8f8787c7c7c3c3e3e3e1e1f1f1f0f0
 s16-gamma ColorMoments 1 61581cc2e63b4a1b2257e9422f1d255112aa
 s16-gamma Radial 2 8ea3d40099ff1591d68e9b8679948194a48d908f848d8c92988d8e90888d8e91948d8e908a8d8f90
@@ -1342,7 +1342,7 @@ s16-blur pixels 0 bf3e69c4184af0a6
 s16-blur aHash 1 3326664ccd999b33
 s16-blur dHash 2 e6cedc9cb93b7377
 s16-blur pHash 1 de10dc145cf06401
-s16-blur wHash 1 ccd999b3326664cc
+s16-blur wHash 2 ccd999b3326664cc
 s16-blur BMH 1 e0f070f87078387c383c1c3e1c1e0e1f0e8f878f87c7c3c7c3e3e1e3e1f1f0f1
 s16-blur ColorMoments 1 5986224be4d43f5b2389fd9025aa22301b34
 s16-blur Radial 2 8da2c90093ff018fea82948d74937e91a7888c90818c8a90998a8b90868c8d8f948b8c8f888c8d8e
@@ -1352,7 +1352,7 @@ s16-noise pixels 0 e99470ff90aac342
 s16-noise aHash 1 3326664ccd999b33
 s16-noise dHash 2 e6cedc9cb93b7377
 s16-noise pHash 1 da55de145cf06401
-s16-noise wHash 1 ccd999b3326664cc
+s16-noise wHash 2 ccd999b3326664cc
 s16-noise BMH 1 e0f070f87078383c383c1c3e1c1e0e1f0e8f878f87c7c3c7c3e3e1e3e1f1f0f1
 s16-noise ColorMoments 1 594a21f5e4983f952502fdb9264021f51b6f
 s16-noise Radial 2 8ca2c90095ff038ce782968c76947e92a7868d90818d889098898b8f878c8c8d938a8c8e888c8d8e
@@ -1362,7 +1362,7 @@ s17-identity pixels 0 5c9e999a070f6b25
 s17-identity aHash 1 aa55aa55aa55aa55
 s17-identity dHash 2 5aa55aa55aa55aa5
 s17-identity pHash 1 aa00aa00aa00aa01
-s17-identity wHash 1 aa55aa55aa55aa55
+s17-identity wHash 2 aa55aa55aa55aa55
 s17-identity BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-identity ColorMoments 1 4240334000003c0028000000258007800000
 s17-identity Radial 2 c4bbc4bbffb7c4b208c3c4bffeb3c4a900ccc4bdadbdc4ad33d4c4caf0b7c4b285c8c4bba9c2c4b4
@@ -1372,7 +1372,7 @@ s17-scale_down pixels 0 e9118a53a87b9a65
 s17-scale_down aHash 1 aa55aa55aa55aa55
 s17-scale_down dHash 2 5aa55aa55aa55aa5
 s17-scale_down pHash 1 aa00aa00aa00aa01
-s17-scale_down wHash 1 aa55aa55aa55aa55
+s17-scale_down wHash 2 aa55aa55aa55aa55
 s17-scale_down BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-scale_down ColorMoments 1 4240334000003c0028000000258007800000
 s17-scale_down Radial 2 e4dae4daffd8e4d100e5e4def8d7e4ca10eee4dcafe2e4ce42f9e4ecfddfe4dabbe7e4ddc2e8e4dc
@@ -1382,7 +1382,7 @@ s17-scale_up pixels 0 f3bffb73a5cba975
 s17-scale_up aHash 1 aa55aa55aa55aa55
 s17-scale_up dHash 2 5aa55aa55aa55aa5
 s17-scale_up pHash 1 aa00aa00aa00aa01
-s17-scale_up wHash 1 aa55aa55aa55aa55
+s17-scale_up wHash 2 aa55aa55aa55aa55
 s17-scale_up BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-scale_up ColorMoments 1 4240334000003c0028000000258007800000
 s17-scale_up Radial 2 b2a8b2a9fda4b2a111afb2adff9fb29700b7b2ababa8b29b30beb2b6e6a1b29d72b4b2a89eacb29e
@@ -1392,7 +1392,7 @@ s17-crop pixels 0 6181afb9ec132a5d
 s17-crop aHash 1 aa55aa55aa55aa55
 s17-crop dHash 2 5aa55aa55aa55aa5
 s17-crop pHash 1 aa00aa00aa00aa01
-s17-crop wHash 1 aa55aa55aa55aa55
+s17-crop wHash 2 aa55aa55aa55aa55
 s17-crop BMH 1 3373ffffcecccecc33733373cecccecc33733373cecccecc33733373ffffcecc
 s17-crop ColorMoments 1 4240334000003c0028000000258007800000
 s17-crop Radial 2 cec4cec4fdc0cebb00cdcec8ffbdceb200d6cec7bbc7ceb73cdeced4fcc0ceb981d4cec5b2cccebd
@@ -1402,7 +1402,7 @@ s17-brighter pixels 0 61c2275dfe9ae925
 s17-brighter aHash 1 aa55aa55aa55aa55
 s17-brighter dHash 2 5aa55aa55aa55aa5
 s17-brighter pHash 1 aa00aa00aa00aa01
-s17-brighter wHash 1 aa55aa55aa55aa55
+s17-brighter wHash 2 aa55aa55aa55aa55
 s17-brighter BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-brighter ColorMoments 1 4d8032000000488028000000320007800000
 s17-brighter Radial 2 c3b9c3baffb6c3b109c2c3befeb2c3a800cac3bcadbcc3ac33d3c3c9efb6c3b184c7c3baa8c1c3b3
@@ -1412,7 +1412,7 @@ s17-gamma pixels 0 76e2ce720d00b125
 s17-gamma aHash 1 aa55aa55aa55aa55
 s17-gamma dHash 2 5aa55aa55aa55aa5
 s17-gamma pHash 1 aa00aa00aa00aa01
-s17-gamma wHash 1 aa55aa55aa55aa55
+s17-gamma wHash 2 aa55aa55aa55aa55
 s17-gamma BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-gamma ColorMoments 1 4a002e800000468024800000350007800000
 s17-gamma Radial 2 c4bbc4bbffb7c4b208c3c4bffeb4c4a900ccc4bdadbdc4ae33d4c4caf0b7c4b285c8c4bba9c3c4b4
@@ -1422,7 +1422,7 @@ s17-blur pixels 0 bdc90c8fba11bb77
 s17-blur aHash 1 aa55aa55aa55aa55
 s17-blur dHash 2 5aa55aa55aa55aa5
 s17-blur pHash 1 aa00aa00aa00aa01
-s17-blur wHash 1 aa55aa55aa55aa55
+s17-blur wHash 2 aa55aa55aa55aa55
 s17-blur BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-blur ColorMoments 1 42352f4206433bf524e2054f258006eb00a6
 s17-blur Radial 2 d0c6d0c4ffc0d0bd00cfd0c8febcd0b700d9d0c8adcad0b935e2d0d7f5c5d0c094d3d0c8b0d0d0c2
@@ -1432,7 +1432,7 @@ s17-noise pixels 0 81f244bd8ddac4da
 s17-noise aHash 1 aa55aa55aa55aa55
 s17-noise dHash 2 5aa55aa55aa55aa5
 s17-noise pHash 1 eb15ae26ab28aa03
-s17-noise wHash 1 aa55aa55aa55aa55
+s17-noise wHash 2 aa55aa55aa55aa55
 s17-noise BMH 1 33333333cccccccc33333333cccccccc33333333cccccccc33333333cccccccc
 s17-noise ColorMoments 1 42433366fe8d3c062823022c25870853fec1
 s17-noise Radial 2 c7b9c7c8ffb7c3bb03d1c0c2feaec4b400c4cac5aac2c8b135d3c8d1f8b6c8af88c7c5c2aac2c9bf
@@ -1442,7 +1442,7 @@ s18-identity pixels 0 17e6f989e2a9b1c9
 s18-identity aHash 1 c3993e66663ebdc3
 s18-identity dHash 2 0771cccccccc7117
 s18-identity pHash 1 51a54184055f05ef
-s18-identity wHash 1 c3993c66663c99c3
+s18-identity wHash 2 c3993c66663c99c3
 s18-identity BMH 1 1ff007e0c3c3f18ff91f781e3c3c1c381c383c38781cf81ff18fc3c307e00ff0
 s18-identity ColorMoments 1 434826baeb1b3bb826ba14e53c6027501313
 s18-identity Radial 2 87878785008c878dff818784658987877d8987899d848785778a878993858786808987888c868786
@@ -1452,7 +1452,7 @@ s18-scale_down pixels 0 b3e713ece184b9c9
 s18-scale_down aHash 1 c3bd7e66667ebdc3
 s18-scale_down dHash 2 0771cccccccc7107
 s18-scale_down pHash 1 0005000400550045
-s18-scale_down wHash 1 c3993c66663c99c3
+s18-scale_down wHash 2 c3993c66663c99c3
 s18-scale_down BMH 1 0ff007e0c3c3f18ff81f781e3c3c1c381c383c3c781ef81ff18fc3c307e00ff0
 s18-scale_down ColorMoments 1 434a26b9eb193bb626b914e73c5c274f1316
 s18-scale_down Radial 2 8383838100888389ff7e837f5e858383778583869b808380718683868f8283827c85838588828382
@@ -1462,7 +1462,7 @@ s18-scale_up pixels 0 f5576675e5c46d82
 s18-scale_up aHash 1 c39d3e66667ebdc3
 s18-scale_up dHash 2 0771cccccccc7117
 s18-scale_up pHash 1 51a54184055f05ef
-s18-scale_up wHash 1 c3993c66663c99c3
+s18-scale_up wHash 2 c3993c66663c99c3
 s18-scale_up BMH 1 1ff007e0c3c3f18ff91f781e3c3c1c381c383c38781cf81ff18fc3c307e00ff0
 s18-scale_up ColorMoments 1 434826baeb1b3bb826ba14e53c6127501312
 s18-scale_up Radial 2 89898987008e898fff848986678b89897e8b898b9d878986788b898c94888988838b898b8f888988
@@ -1472,7 +1472,7 @@ s18-crop pixels 0 81f5d77784076931
 s18-crop aHash 1 813c7e66667e3c81
 s18-crop dHash 2 3371cc8686cc7133
 s18-crop pHash 1 41840116055e14a9
-s18-crop wHash 1 813c7e66667e3c81
+s18-crop wHash 2 813c7e66667e3c81
 s18-crop BMH 1 07e003c0e187f81ff83f7c3e3c381c781c783c383c3cf83ff81ff18f83c107e0
 s18-crop ColorMoments 1 4614271de73038ec271d18d03d1326e01203
 s18-crop Radial 2 8f8e8f8c10928f93ff888f85009a8e99f4858f885c948e92a78b8f8c85908f90948e8f8e8d8f8e8f
@@ -1482,7 +1482,7 @@ s18-brighter pixels 0 5a0cd6edf6a3b209
 s18-brighter aHash 1 c3993e66663ebdc3
 s18-brighter dHash 2 0771cccccccc7107
 s18-brighter pHash 1 51a56184055f05ef
-s18-brighter wHash 1 c3993c66663c99c3
+s18-brighter wHash 2 c3993c66663c99c3
 s18-brighter BMH 1 1ff007e0c3c3f18ff91f781e3c3c1c381c383c38781cf81ff18fc3c307e00ff0
 s18-brighter ColorMoments 1 4f7c2659ea7b47fb266113e748a126f511e7
 s18-brighter Radial 2 88888886008c888eff838885668a88887d8a888a9c8688867a8a888a91878887808a888a8f878887
@@ -1492,7 +1492,7 @@ s18-gamma pixels 0 a36344f38c7765f3
 s18-gamma aHash 1 c39d3e66667ebdc3
 s18-gamma dHash 2 0771cccccccc7107
 s18-gamma pHash 1 51a56184055f05ef
-s18-gamma wHash 1 c3993c66663c99c3
+s18-gamma wHash 2 c3993c66663c99c3
 s18-gamma BMH 1 1ff807e0c3c3f18ff91f781e3c3c1c381c383c38781cf91ff18fc3c307e00ff0
 s18-gamma ColorMoments 1 4d522359e7c1467223a3f7ad46e92439f2d4
 s18-gamma Radial 2 8181817f00868187ff7b817e6582818075838183917f8180768381838d7f817f77838183887f8180
@@ -1502,7 +1502,7 @@ s18-blur pixels 0 74e084ed74d0d01b
 s18-blur aHash 1 c3993e66663ebdc3
 s18-blur dHash 2 0771cccccccc7117
 s18-blur pHash 1 51a54184055f05ef
-s18-blur wHash 1 c3993c66663c99c3
+s18-blur wHash 2 c3993c66663c99c3
 s18-blur BMH 1 1ff007e0c3c3f18ff91f781e3c3c1c381c383c38781cf81ff18fc3c307e00ff0
 s18-blur ColorMoments 1 4311268eeb1b3b7d268d14db3c24271512fa
 s18-blur Radial 2 87868785008b878dff818783618987877b8987899d8487857689878993858785808887888c868786
@@ -1512,7 +1512,7 @@ s18-noise pixels 0 6885d9420cf482ac
 s18-noise aHash 1 c3993e66667ebdc3
 s18-noise dHash 2 0771cccccccc7117
 s18-noise pHash 1 51a54184075f05ef
-s18-noise wHash 1 c3993c66663c99c3
+s18-noise wHash 2 c3993c66663c99c3
 s18-noise BMH 1 1ff807e0c3c3f18ff91f781e3c381c381c383c38781cf81ff18fc3c307e00ff0
 s18-noise ColorMoments 1 434b26dbeb0b3bbe26e114e13c672776132d
 s18-noise Radial 2 8c88868800928d91ff878c84678a8f88838a888a9f858d8d78918e92978d8b8b838b8f91968b8c8c
@@ -1522,7 +1522,7 @@ s19-identity pixels 0 2ad0806327981325
 s19-identity aHash 1 d9d9d9d9d9d9d9d9
 s19-identity dHash 2 2d2d2d2d2d2d2d2d
 s19-identity pHash 1 00000000000000ff
-s19-identity wHash 1 9393939393939393
+s19-identity wHash 2 9393939393939393
 s19-identity BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-identity ColorMoments 1 3a0027f3128d3d801df6f2163420077e037a
 s19-identity Radial 2 7576ff710079dd6e0f7cd56c1e7ec16b2e7fb66a3d7ea46c4c7d976d5a7a877169777c7373757376
@@ -1532,7 +1532,7 @@ s19-scale_down pixels 0 2352e28d311485e5
 s19-scale_down aHash 1 d9d9d9d9d9d9d9d9
 s19-scale_down dHash 2 2d2d2d2d2d2d2d2d
 s19-scale_down pHash 1 00000000000000ff
-s19-scale_down wHash 1 9393939393939393
+s19-scale_down wHash 2 9393939393939393
 s19-scale_down BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-scale_down ColorMoments 1 3a0027f3128d3d801df6f2163420077e037a
 s19-scale_down Radial 2 6c6dff680070c4661073c7631d74ad632d75a7623a7492644a738965576f7769656d6f6b6d6a666d
@@ -1542,7 +1542,7 @@ s19-scale_up pixels 0 fc12abea6a2dca35
 s19-scale_up aHash 1 c9c9c9c9c9c9c9c9
 s19-scale_up dHash 2 2d2d2d2d2d2d2d2d
 s19-scale_up pHash 1 00000000000000ff
-s19-scale_up wHash 1 9393939393939393
+s19-scale_up wHash 2 9393939393939393
 s19-scale_up BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-scale_up ColorMoments 1 3adb27fc0f673cdb1dfdf4733449077f02e3
 s19-scale_up Radial 2 7577ff72007ade6f127dd56d1f7fc36c2e80b66b3e7fa36d4f7d976e5b7b897168797e7472767676
@@ -1552,7 +1552,7 @@ s19-crop pixels 0 f853d0302dda1c85
 s19-crop aHash 1 4949494949494949
 s19-crop dHash 2 a9a9a9a9a9a9a9a9
 s19-crop pHash 1 0000000000000055
-s19-crop wHash 1 d2d2d2d2d2d2d2d2
+s19-crop wHash 2 d2d2d2d2d2d2d2d2
 s19-crop BMH 1 6d936d936d936d936d936d936d936d936d936d936d936d936d936d936d936d93
 s19-crop ColorMoments 1 39d627f113093d9f1df5f1b93418077d0392
 s19-crop Radial 2 7475ff710079db6e117cd26b217dbd6b327eb06b427c9d6d537b8f6f62787e726f75757476737175
@@ -1562,7 +1562,7 @@ s19-brighter pixels 0 31586f6674faef25
 s19-brighter aHash 1 d9d9d9d9d9d9d9d9
 s19-brighter dHash 2 2d2d2d2d2d2d2d2d
 s19-brighter pHash 1 00000000000000ff
-s19-brighter wHash 1 9393939393939393
+s19-brighter wHash 2 9393939393939393
 s19-brighter BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-brighter ColorMoments 1 468027f3128d4a001df6f21640a0077e037a
 s19-brighter Radial 2 7576ff710079dd6e0f7cd56c1e7ec16b2e7fb66a3d7ea46c4c7d976d5a7a877169777c7373757376
@@ -1572,7 +1572,7 @@ s19-gamma pixels 0 7ab6554f2e348c25
 s19-gamma aHash 1 c9c9c9c9c9c9c9c9
 s19-gamma dHash 2 2d2d2d2d2d2d2d2d
 s19-gamma pHash 1 00000000000000ff
-s19-gamma wHash 1 9393939393939393
+s19-gamma wHash 2 9393939393939393
 s19-gamma BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-gamma ColorMoments 1 44ad247410ed49da1af7f37a432606fe033f
 s19-gamma Radial 2 7576ff710079dd6e107dd56c1e7ec16b2e7fb66a3d7ea46c4c7d976d5b7a867169777c7373757376
@@ -1582,7 +1582,7 @@ s19-blur pixels 0 c90514c7ffe457a5
 s19-blur aHash 1 d9d9d9d9d9d9d9d9
 s19-blur dHash 2 2d2d2d2d2d2d2d2d
 s19-blur pHash 1 00000000000000ff
-s19-blur wHash 1 9393939393939393
+s19-blur wHash 2 9393939393939393
 s19-blur BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-blur ColorMoments 1 39f7256b11793d801c11f2ff342007040340
 s19-blur Radial 2 7576ff71007add6f107dd56c1f7ec16b2f7fb56b3d7ea36c4d7d966e5c7a86716a777b7474747276
@@ -1592,7 +1592,7 @@ s19-noise pixels 0 4645cfdb85e7b872
 s19-noise aHash 1 c9c9c9c9c9c9c9c9
 s19-noise dHash 2 2d2d2d2d2d2d2d2d
 s19-noise pHash 1 49154f26d3482aff
-s19-noise wHash 1 9393939393939393
+s19-noise wHash 2 9393939393939393
 s19-noise BMH 1 495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b495b
 s19-noise ColorMoments 1 3a03281d128d3d861e29f21634270853036c
 s19-noise Radial 2 7676ff5b0581eb6c008ef267117fdb6e2a76c773317ea077638ea27465897276646f7471746f7184
@@ -1602,7 +1602,7 @@ s20-identity pixels 0 92c7499f9e265711
 s20-identity aHash 1 ff8f070707078fff
 s20-identity dHash 2 001c1c0e0e1e1c00
 s20-identity pHash 1 9ce4ec23209b036d
-s20-identity wHash 1 ffe1c0c0c0c0e1ff
+s20-identity wHash 2 ffe1c0c0c0c0e1ff
 s20-identity BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-identity ColorMoments 1 30782f0b266434de1cf3e86053a52903de88
 s20-identity Radial 2 e5e240e100eac8e6ede7ffe6fee4ebe4e7e5e8e5eae4e4e4e0e5e3e5e4e5e2e5e3e5e3e6e8e4e4e5
@@ -1612,7 +1612,7 @@ s20-scale_down pixels 0 ae332ec59ccfa741
 s20-scale_down aHash 1 ff8f070707078fff
 s20-scale_down dHash 2 001c1c0e0e1c1c00
 s20-scale_down pHash 1 00e40023009b006d
-s20-scale_down wHash 1 ffe1c0c0c0c0e1ff
+s20-scale_down wHash 2 ffe1c0c0c0c0e1ff
 s20-scale_down BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-scale_down ColorMoments 1 30742f0a266734e01cf3e85e53a82902de85
 s20-scale_down Radial 2 dfdb5adb00e5d2e3f2e2ffe0f7dee6dee3dee1dedededaded5e0dde0dde0e1dfdde0dfe1e4dedde0
@@ -1622,7 +1622,7 @@ s20-scale_up pixels 0 3bff3418faef45ea
 s20-scale_up aHash 1 ff8f070707078fff
 s20-scale_up dHash 2 001c1c0e0e1c1c00
 s20-scale_up pHash 1 9ce4ec23209b136d
-s20-scale_up wHash 1 ffe1c0c0c0c0e1ff
+s20-scale_up wHash 2 ffe1c0c0c0c0e1ff
 s20-scale_up BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-scale_up ColorMoments 1 307b2f0c266134db1cf4e86253a22904de8b
 s20-scale_up Radial 2 e5e236e200e9c3e7e9e7fde6ffe4ebe3e6e5e7e5ebe4e3e5e1e6e4e6e6e4e2e6e3e4e4e6e7e3e5e5
@@ -1632,7 +1632,7 @@ s20-crop pixels 0 3900c7cf2a71b3ff
 s20-crop aHash 1 ff8f070303078fff
 s20-crop dHash 2 103c4e0e0e4e1c10
 s20-crop pHash 1 dc606c2320db136d
-s20-crop wHash 1 ffe0e0c0c0e0e0ff
+s20-crop wHash 2 ffe0e0c0c0e0e0ff
 s20-crop BMH 1 ffffffff03fe00fc00f800f800f800f000f000f800f800f800fc03feffffffff
 s20-crop ColorMoments 1 356a301e211a31d21d9ceba14f5429f3e324
 s20-crop Radial 2 cac96cc500d1e0ccffcae3c9cbc9c0cac4cac5cac8cacdcacdcacccacbcac8cac9cac8cacbc9caca
@@ -1642,7 +1642,7 @@ s20-brighter pixels 0 ee536f376c400b29
 s20-brighter aHash 1 ff8f070707078fff
 s20-brighter dHash 2 001c1c0e0e1e1c00
 s20-brighter pHash 1 9ce4ec23209b036d
-s20-brighter wHash 1 ffe1c0c0c0c0e1ff
+s20-brighter wHash 2 ffe1c0c0c0c0e1ff
 s20-brighter BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-brighter ColorMoments 1 3cf82f0b2664415e1cf3e86060252903de88
 s20-brighter Radial 2 e5e240e100eac8e6ede7ffe6fee4ebe4e7e5e8e5eae4e4e4e0e5e3e5e4e5e2e5e3e5e3e6e8e4e4e5
@@ -1652,7 +1652,7 @@ s20-gamma pixels 0 877b9ecd0bf66995
 s20-gamma aHash 1 ff8f070707078fff
 s20-gamma dHash 2 001c1c0e0e1e1c00
 s20-gamma pHash 1 9ce4cc23209b036d
-s20-gamma wHash 1 ffe1c0c0c0c0e1ff
+s20-gamma wHash 2 ffe1c0c0c0c0e1ff
 s20-gamma BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-gamma ColorMoments 1 39b42b6d2370415e1cf3e8605b922339e342
 s20-gamma Radial 2 e4e240e000e9c7e5ebe6ffe5fde3eae3e5e4e7e4e9e3e4e4dfe5e2e5e4e4e1e4e2e4e2e5e7e3e3e4
@@ -1662,7 +1662,7 @@ s20-blur pixels 0 170ffd9722bcdcc0
 s20-blur aHash 1 ff8f070707078fff
 s20-blur dHash 2 001c1c0e0e1e1c10
 s20-blur pHash 1 9ce4ec23209b136d
-s20-blur wHash 1 ffe1c0c0c0c0e1ff
+s20-blur wHash 2 ffe1c0c0c0c0e1ff
 s20-blur BMH 1 ffffffff07ff01fe00fc00f800f800f800f800f800f800fc01fc07ffffffffff
 s20-blur ColorMoments 1 30782e7725ea34dc1c98e8ad53a22883def4
 s20-blur Radial 2 e3e049df00e8cae5f1e5ffe4fce2eae2e6e3e5e3e7e2e1e2dde3e0e3e1e3dfe3e1e3e1e4e6e2e3e3
@@ -1672,7 +1672,7 @@ s20-noise pixels 0 b50dd095b5d0aa58
 s20-noise aHash 1 ff8f070707078fff
 s20-noise dHash 2 001c1c0e4e1e1c10
 s20-noise pHash 1 5ce44c23209b036d
-s20-noise wHash 1 ffe1c0c0c0c0e1ff
+s20-noise wHash 2 ffe1c0c0c0c0e1ff
 s20-noise BMH 1 ffffffff87ff01fe01fc00f800f800f800f800f800f800fc01fe07ffffffffff
 s20-noise ColorMoments 1 307b2f33266834e31d2ce86053ab292ade88
 s20-noise Radial 2 d6c43ccf00f3eed6bce6ffe4c5e5efb9bb9bdbb49aecb0cde3e2d5e5e2cbbee9cefdbfddded7dbca
@@ -1682,7 +1682,7 @@ s21-identity pixels 0 d8af6ed60534446b
 s21-identity aHash 1 b649b649b649b6b6
 s21-identity dHash 2 649b649b649b6464
 s21-identity pHash 1 6a6a956a946a9469
-s21-identity wHash 1 046c926d926d926d
+s21-identity wHash 2 6c6d926d926d926d
 s21-identity BMH 1 713c8ec38ec38ee3713c713c8ec38ec3713c713cf1188ec38ec3713c713c8ec3
 s21-identity ColorMoments 1 3f9c186901333f6718a2fe9a3f7d1967012c
 s21-identity Radial 2 c8d29cb7aeacffae00ca47ca3accf4b672b562cb4fcc96dfd1e3c9ccc6c1d7c8d2cebdcdbecacec9
@@ -1692,7 +1692,7 @@ s21-scale_down pixels 0 772e76ec8f0f7a80
 s21-scale_down aHash 1 b649b649b649b6b6
 s21-scale_down dHash 2 649b649b649b6464
 s21-scale_down pHash 1 6a6a956a94689561
-s21-scale_down wHash 1 646d926d926d926d
+s21-scale_down wHash 2 646d926d926d926d
 s21-scale_down BMH 1 711c8ee38ee3713c711c711c8ee38ee3711c711c8ee38ee38ee3711c711c8ee3
 s21-scale_down ColorMoments 1 3f94187201683f6d1890fe6a3f7f196700b1
 s21-scale_down Radial 2 d8dd90c5bebfffbd00d535d740dbf7c57ac459db4cdf9ef1e1f2dbddd7d2e6d8e1ddccdccddbdfda
@@ -1702,7 +1702,7 @@ s21-scale_up pixels 0 23ca8e2112d99a16
 s21-scale_up aHash 1 b649b649b649b6b6
 s21-scale_up dHash 2 649b649b649b6464
 s21-scale_up pHash 1 6a6a956a946a9469
-s21-scale_up wHash 1 646d926d926d926d
+s21-scale_up wHash 2 646d926d926d926d
 s21-scale_up BMH 1 713c8ec38ec38ee3713c713c8ec38ec3713c713cb4cb8ec38ec3713c713c8ee3
 s21-scale_up ColorMoments 1 3f9b186b013c3f68189ffeab3f7d196700ca
 s21-scale_up Radial 2 cbd49bbab1afffb200cc47cd3ccff6b874b862cd50cf98e2d4e5cccfc9c4dacbd5d2c0cfc1cdd1cc
@@ -1712,7 +1712,7 @@ s21-crop pixels 0 4dc7d55bcf10fe60
 s21-crop aHash 1 c9c936c936c9c936
 s21-crop dHash 2 9b9b649b649b9b64
 s21-crop pHash 1 e0e01fe01fe01fe1
-s21-crop wHash 1 6c93936c936c9393
+s21-crop wHash 2 6c93936c936c9393
 s21-crop BMH 1 f1388ec78ec771387138f1388ec78ec7f1387138f1388ec78ec7f1387138f138
 s21-crop ColorMoments 1 3f9418a8fb763f6e189104423f7e183f01fb
 s21-crop Radial 2 d2ddaabea9b3ffb800d456d03dd8e8bd83c95fcc8bd4c0eddeeee0d6d5c9cfd0d0dad1d8d3d2d4d1
@@ -1722,7 +1722,7 @@ s21-brighter pixels 0 0608f6e91e9075e3
 s21-brighter aHash 1 b649b649b649b6b6
 s21-brighter dHash 2 649b649b649b6464
 s21-brighter pHash 1 6a6a956a946a9469
-s21-brighter wHash 1 046c926d926d926d
+s21-brighter wHash 2 6c6d926d926d926d
 s21-brighter BMH 1 713c8ec38ec38ee3713c713c8ec38ec3713c713cf1188ec38ec3713c713c8ec3
 s21-brighter ColorMoments 1 4c1c186901334be718a2fe9a4bfd1967012c
 s21-brighter Radial 2 c8d29cb7aeacffae00ca47ca3accf4b672b562cb4fcc96dfd1e3c9ccc6c1d7c8d2cebdcdbecacec9
@@ -1732,7 +1732,7 @@ s21-gamma pixels 0 f13fad44cbe1e8ad
 s21-gamma aHash 1 b649b649b649b6b6
 s21-gamma dHash 2 649b649b649b6464
 s21-gamma pHash 1 6a6a946a946a946b
-s21-gamma wHash 1 494d926d926d926d
+s21-gamma wHash 2 494d926d926d926d
 s21-gamma BMH 1 61189ee70cc3dff76118f13c0ec30ec3f13c6118ffff0cc39ee7711871188ee7
 s21-gamma ColorMoments 1 4c4615e1f2394c11161af2304c0d16cef1d1
 s21-gamma Radial 2 c5e09799b598ffa200e32cf130bde9b36bc25ec051cd9bced4cfd6c6c5b1dac0d2d4b9cfb8c8ccc7
@@ -1742,7 +1742,7 @@ s21-blur pixels 0 d008d4d79098c883
 s21-blur aHash 1 b649b649b649b6b6
 s21-blur dHash 2 649b649b649b6464
 s21-blur pHash 1 6a6a956a946a1469
-s21-blur wHash 1 6c6c926d926d926d
+s21-blur wHash 2 6c6c926d926d926d
 s21-blur BMH 1 713c8ee78ee79ee7713cf13c8ee78ee7f13c713cffff8ee78ee7713c713c8ee7
 s21-blur ColorMoments 1 3f641829013a3f2f1863fe5a3f441929ff6a
 s21-blur Radial 2 c9d39db9aeadffb000cb49cb3bcdf5b673b562cb51cc96e0d2e4cacec6c2d8c9d2d0bfcdbfcacfca
@@ -1752,7 +1752,7 @@ s21-noise pixels 0 c2ef70a52c504b96
 s21-noise aHash 1 b649b649b649b6b6
 s21-noise dHash 2 649b649b649b6464
 s21-noise pHash 1 6a6a956a956a946b
-s21-noise wHash 1 4c6d926d926d926d
+s21-noise wHash 2 4c6d926d926d926d
 s21-noise BMH 1 713c8ec38ec38cc7713c713c8ee38ee37138713cf5898ee38ee3713c71388ec3
 s21-noise ColorMoments 1 3f9f18aefeb23f6d18eb02a73f8419a6031f
 s21-noise Radial 2 c8d69dacadb1ffae00c848cb3cd3efb06bb760c350cc97ddd7e2cad1c5bfd5cad2ccbacabbcccccd
@@ -1762,7 +1762,7 @@ s22-identity pixels 0 ace00e47d9869e25
 s22-identity aHash 1 0f0f0f0f0f0f0f0f
 s22-identity dHash 2 1818181818181818
 s22-identity pHash 1 0900220089002289
-s22-identity wHash 1 f0f0f0f0f0f0f0f0
+s22-identity wHash 2 f0f0f0f0f0f0f0f0
 s22-identity BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-identity ColorMoments 1 366023e616843fc0257b100635c01e4917d5
 s22-identity Radial 2 46ff44003d64442740544432414e4437414b443a4249443d4348453e4348453f4347454044474541
@@ -1772,7 +1772,7 @@ s22-scale_down pixels 0 9b3e7c1995ef15a5
 s22-scale_down aHash 1 0f0f0f0f0f0f0f0f
 s22-scale_down dHash 2 1818181818181818
 s22-scale_down pHash 1 0900220089002289
-s22-scale_down wHash 1 f0f0f0f0f0f0f0f0
+s22-scale_down wHash 2 f0f0f0f0f0f0f0f0
 s22-scale_down BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-scale_down ColorMoments 1 366023e616843fc0257b100635c01e4917d5
 s22-scale_down Radial 2 4aff48003b62482a40534836424e483c444c493f454a4942464a4944474a4945474a494648494a47
@@ -1782,7 +1782,7 @@ s22-scale_up pixels 0 44ca313cc3cc7f45
 s22-scale_up aHash 1 0f0f0f0f0f0f0f0f
 s22-scale_up dHash 2 1818181818181818
 s22-scale_up pHash 1 0900220089002289
-s22-scale_up wHash 1 f0f0f0f0f0f0f0f0
+s22-scale_up wHash 2 f0f0f0f0f0f0f0f0
 s22-scale_up BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-scale_up ColorMoments 1 366023e616843fc0257b100635c01e4917d5
 s22-scale_up Radial 2 45ff42003e64422640544230404e4236414b42394149423b4248423c4247423d4246433e4246433f
@@ -1792,7 +1792,7 @@ s22-crop pixels 0 df2e25f0396ffa19
 s22-crop aHash 1 0f0f0f0f0f0f0f0f
 s22-crop dHash 2 1818181818181818
 s22-crop pHash 1 0900220089002289
-s22-crop wHash 1 f0f0f0f0f0f0f0f0
+s22-crop wHash 2 f0f0f0f0f0f0f0f0
 s22-crop BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-crop ColorMoments 1 366023e616843fc0257b100635c01e4917d5
 s22-crop Radial 2 47ff44003d63442740544432414e4538424b453b4249453d4348453f434845404447454144474542
@@ -1802,7 +1802,7 @@ s22-brighter pixels 0 afb5a4a8c74b3025
 s22-brighter aHash 1 0f0f0f0f0f0f0f0f
 s22-brighter dHash 2 1818181818181818
 s22-brighter pHash 1 0900220089002289
-s22-brighter wHash 1 f0f0f0f0f0f0f0f0
+s22-brighter wHash 2 f0f0f0f0f0f0f0f0
 s22-brighter BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-brighter ColorMoments 1 42e023e616844c40257b100642401e4917d5
 s22-brighter Radial 2 46ff44003d64442740544432414e4437414b443a4249443d4348453e4348453f4347454044474541
@@ -1812,7 +1812,7 @@ s22-gamma pixels 0 008927135391f725
 s22-gamma aHash 1 0f0f0f0f0f0f0f0f
 s22-gamma dHash 2 1818181818181818
 s22-gamma pHash 1 0100000001000089
-s22-gamma wHash 1 f0f0f0f0f0f0f0f0
+s22-gamma wHash 2 f0f0f0f0f0f0f0f0
 s22-gamma BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-gamma ColorMoments 1 420021610fdb4a802206eff942801b76133f
 s22-gamma Radial 2 46ff44003d6344273f544432414e4437414b443a4249443d4348453e4348453f4347454044474541
@@ -1822,7 +1822,7 @@ s22-blur pixels 0 fe07b484d00a24d2
 s22-blur aHash 1 0707070f0f0f0f0f
 s22-blur dHash 2 1818181818181818
 s22-blur pHash 1 0900220089002289
-s22-blur wHash 1 f0f0f0f0f0f0f0f0
+s22-blur wHash 2 f0f0f0f0f0f0f0f0
 s22-blur BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff80ff80ff80ff80ff80ff80ff80ff
 s22-blur ColorMoments 1 365f23b2165a3fbf25450feb35bf1e1517a9
 s22-blur Radial 2 48ff46003c6345283f534633414e4639424b463c4349463e43494640444846414548464245484743
@@ -1832,7 +1832,7 @@ s22-noise pixels 0 859c91a9db0dd64c
 s22-noise aHash 1 00080d020f0f0f0f
 s22-noise dHash 2 5818181818181898
 s22-noise pHash 1 4901260089002289
-s22-noise wHash 1 f0f0f0f0f0f0f0f0
+s22-noise wHash 2 f0f0f0f0f0f0f0f0
 s22-noise BMH 1 00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
 s22-noise ColorMoments 1 36632411167d3fc625ac100635c71e7a17d3
 s22-noise Radial 2 47ff44003d64442740554533414e4538414b453b4249443d4349453f434845404448454144474542
@@ -1842,7 +1842,7 @@ s23-identity pixels 0 532dc0a355705f7c
 s23-identity aHash 1 00000000ffffffff
 s23-identity dHash 2 458d8e170c92e625
 s23-identity pHash 1 0cba845b98634607
-s23-identity wHash 1 ffffffff00000000
+s23-identity wHash 2 ffffffff00000000
 s23-identity BMH 1 00000000000000000000000000000080fbffffffffffffffffffffffffffffff
 s23-identity ColorMoments 1 32f322ac150732f322ac150745122380ef95
 s23-identity Radial 2 e6de00ee9ae4fae7ffe2e4e9d3e9e7e2f2e5e7e5e0ece5e0ebe5e1e4e8e6e3e9e4e5e7e3e3e6eae2
@@ -1852,7 +1852,7 @@ s23-scale_down pixels 0 04588134a08aaf02
 s23-scale_down aHash 1 00000000ffffffff
 s23-scale_down dHash 2 63a18605651d17a9
 s23-scale_down pHash 1 2088a651f811a677
-s23-scale_down wHash 1 ffffffff00000000
+s23-scale_down wHash 2 ffffffff00000000
 s23-scale_down BMH 1 000000000000000000000000000049d0f9d4ffffffffffffffffffffffffffff
 s23-scale_down ColorMoments 1 32fc229514a232fc229514a24523235aef1e
 s23-scale_down Radial 2 e9d900fa9be9ffedfbe5eae9dceee8e3f2eef5eae2ebe6e8eae1e7eae7eee8ecebe6eae9e6eae9e9
@@ -1862,7 +1862,7 @@ s23-scale_up pixels 0 2ced8b1be58f0c90
 s23-scale_up aHash 1 00000000ffffffff
 s23-scale_up dHash 2 558d86130872e545
 s23-scale_up pHash 1 0cba14d9d8634627
-s23-scale_up wHash 1 ffffffff00000000
+s23-scale_up wHash 2 ffffffff00000000
 s23-scale_up BMH 1 00000000000000000000000000000482fbffffffffffffffffffffffffffffff
 s23-scale_up ColorMoments 1 330522ac14f0330522ac14f045232380ef69
 s23-scale_up Radial 2 e4dd00ea9ae2f9e6ffe0e1e7d3e7e5e0f0e3e5e3dfebe3deeae2dfe2e8e4dfe7e0e4e8e2dee3eae0
@@ -1872,7 +1872,7 @@ s23-crop pixels 0 0f027a96cf3fff20
 s23-crop aHash 1 00000000ffffffff
 s23-crop dHash 2 458d82b68a92c769
 s23-crop pHash 1 649a223980632e05
-s23-crop wHash 1 ffffffff00000000
+s23-crop wHash 2 ffffffff00000000
 s23-crop BMH 1 00000000000000000000000000000a10efbfffffffffffffffffffffffffffff
 s23-crop ColorMoments 1 32b6218813d832b6218813d84524225bf07f
 s23-crop Radial 2 e4dd00eb9be4f7e6ffdfe2e5d0e6e4e1f1e4e4e3e0ebe0ddebe3dfe4e5e3e2e7e1e2e9e1dfe6e8e0
@@ -1882,7 +1882,7 @@ s23-brighter pixels 0 5e27ac9a35200b8c
 s23-brighter aHash 1 00000000ffffffff
 s23-brighter dHash 2 458d8e170c52e66d
 s23-brighter pHash 1 08ba845bd8634607
-s23-brighter wHash 1 ffffffff00000000
+s23-brighter wHash 2 ffffffff00000000
 s23-brighter BMH 1 00000000000000000000000000000080fbffffffffffffffffffffffffffffff
 s23-brighter ColorMoments 1 3f2f222212913f2f22221291506821c0eaa2
 s23-brighter Radial 2 e5de00ed98e4f8e7ffe1e4e9d4e8e6e3f2e4e7e5e1ece4dfece4e0e3e8e6e2e9e3e4e8e3e3e6eae1
@@ -1892,7 +1892,7 @@ s23-gamma pixels 0 75de510170827a36
 s23-gamma aHash 1 00000000ffffffff
 s23-gamma dHash 2 458d8e172d92e569
 s23-gamma pHash 1 08ba945b98624607
-s23-gamma wHash 1 ffffffff00000000
+s23-gamma wHash 2 ffffffff00000000
 s23-gamma BMH 1 00000000000000000000000000000080fbffffffffffffffffffffffffffffff
 s23-gamma ColorMoments 1 3dbe2320ea993dbe2320ea994f4d20b4e5fb
 s23-gamma Radial 2 e5dd00ee9ce3f8e6ffe1e4e8d2e8e9e3f1e2e6e5e2ece2e0ebe3e0e4e8e4e1e9e4e5e9e3e1e6e9e2
@@ -1902,7 +1902,7 @@ s23-blur pixels 0 b743938eddef278e
 s23-blur aHash 1 00000000ffffffff
 s23-blur dHash 2 458d8a970c52e665
 s23-blur pHash 1 08ba845b98430607
-s23-blur wHash 1 ffffffff00000000
+s23-blur wHash 2 ffffffff00000000
 s23-blur BMH 1 00000000000000000000000000000080fbffffffffffffffffffffffffffffff
 s23-blur ColorMoments 1 32b91c050ee532b91c050ee544d81cb9f46a
 s23-blur Radial 2 e6de00ee9ae5fbe7ffe2e4e9d4e9e7e3f2e5e7e6e0ebe5e1ebe6e1e4e8e6e3e9e6e4e7e4e5e7e9e3
@@ -1912,7 +1912,7 @@ s23-noise pixels 0 1c7ba83e33e056b8
 s23-noise aHash 1 00000000ffffffff
 s23-noise dHash 2 45858e171dd2e66d
 s23-noise pHash 1 08ba045b98630607
-s23-noise wHash 1 ffffffff00000000
+s23-noise wHash 2 ffffffff00000000
 s23-noise BMH 1 00000000000000000000000000000482fbffffffffffffffffffffffffffffff
 s23-noise ColorMoments 1 331e2285156f3322228e156245092360ef1b
 s23-noise Radial 2 e5de00ed9ae4f9e6ffe2e4ead4e8e7e2f1e5e7e5e1ebe5e0ebe5e0e4e8e6e3e9e4e4e8e3e4e6eae2

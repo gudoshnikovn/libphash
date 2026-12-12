@@ -598,7 +598,10 @@ static void test_stored_digests_keep_their_protection() {
  * hand-built one or one saved by a 2.0 release holds) is compared by its kind alone. */
 static void test_digest_revisions() {
     for (int a = 0; a < PH_ALGORITHM_COUNT; a++) {
-        ASSERT_INT_EQ(a == PH_ALGO_RADIAL || a == PH_ALGO_DHASH || a == PH_ALGO_MHASH ? 2 : 1,
+        ASSERT_INT_EQ(a == PH_ALGO_WHASH || a == PH_ALGO_RADIAL || a == PH_ALGO_DHASH ||
+                              a == PH_ALGO_MHASH
+                          ? 2
+                          : 1,
                       ph_algorithm_revision((ph_algorithm_t)a));
     }
     ASSERT_INT_EQ(0, ph_algorithm_revision((ph_algorithm_t)-1));

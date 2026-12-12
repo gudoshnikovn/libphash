@@ -21,16 +21,20 @@ static void whash_remove_max_haar_ll(float *d, int size) {
     }
 }
 
-/* The median of an 8x8 band and its bits, as ph_median_bitpack() sets them: the mean of
- * the two central values, a bit set where a value is above it, bit i for value i. */
+/* Keep the entire median group on the side that gives the more balanced hash. */
 static uint64_t whash_bits(const float ll[64], float *median) {
     float sorted[64];
     memcpy(sorted, ll, sizeof(sorted));
     sort_floats(sorted, 64);
     *median = (sorted[31] + sorted[32]) * 0.5f;
+    int above = 0, below = 0;
+    for (int i = 0; i < 64; i++) {
+        above += ll[i] > *median;
+        below += ll[i] < *median;
+    }
     uint64_t bits = 0;
     for (int i = 0; i < 64; i++) {
-        if (ll[i] > *median) {
+        if (ll[i] > *median || (below > above && ll[i] == *median)) {
             bits |= 1ULL << i;
         }
     }

@@ -168,7 +168,7 @@ void test_remove_max_haar_ll_on_a_solid_fill() {
  * discovered by someone hashing thumbnails.
  *
  * Ties are excluded from the comparison: when several LL coefficients land exactly on the
- * median, which one clears a `>` is decided by the rounding of the cascade, and the block
+ * median, rounding in the cascade can split the group, and the block
  * means computed in double do not reproduce that. Side 32 of this fixture has a seven-way
  * tie and is exactly the case in question. */
 static uint64_t whash_full_from_block_means(const uint8_t *px, int w, int h,
@@ -321,7 +321,30 @@ static uint64_t whash_full_with_complete_levels(ph_context_t *ctx, int remove_ma
     free(d);
     free(ta);
     free(tb);
-    return ph_median_bitpack(ll, PH_CORE_HASH_SIZE * PH_CORE_HASH_SIZE);
+    /* Independent reference: compare the two possible bit counts. */
+    float sorted[64];
+    memcpy(sorted, ll, sizeof(sorted));
+    for (int i = 1; i < 64; i++) {
+        int j = i;
+        while (j > 0 && sorted[j - 1] > ll[i]) {
+            sorted[j] = sorted[j - 1];
+            j--;
+        }
+        sorted[j] = ll[i];
+    }
+    uint64_t strict = 0, inclusive = 0;
+    int above = 0, at_least = 0;
+    for (int i = 0; i < 64; i++) {
+        if (ll[i] > sorted[32]) {
+            strict |= 1ULL << i;
+            above++;
+        }
+        if (ll[i] >= sorted[32]) {
+            inclusive |= 1ULL << i;
+            at_least++;
+        }
+    }
+    return abs(at_least - 32) < abs(above - 32) ? inclusive : strict;
 }
 
 void test_whash_full_matches_complete_levels() {
@@ -368,7 +391,20 @@ void test_whash_full_matches_complete_levels() {
     PASS("test_whash_full_matches_complete_levels");
 }
 
+static void test_whash_median_ties(void) {
+    float ll[64] = {0};
+    ASSERT_UINT64_EQ(0, ph_median_bitpack(ll, 64));
+    ll[0] = -1;
+    ASSERT_UINT64_EQ(UINT64_MAX - 1, ph_median_bitpack(ll, 64));
+    ll[0] = 1;
+    ASSERT_UINT64_EQ(1, ph_median_bitpack(ll, 64));
+    ll[63] = -1;
+    ASSERT_UINT64_EQ(1, ph_median_bitpack(ll, 64));
+    PASS("test_whash_median_ties");
+}
+
 int main() {
+    test_whash_median_ties();
     test_whash_full_ll_band_is_the_block_mean();
     test_whash_full_matches_complete_levels();
     test_whash_e2e();

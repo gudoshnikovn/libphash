@@ -355,7 +355,7 @@ void test_phash_of_a_uniform_image_is_near_zero(void) {
  *
  *   ph_context_set_phash_params(ctx, n, 1)  -- the hash is 1x1 = one coefficient, the DC
  *       term, and pHash thresholds against the median of the AC coefficients only. With
- *       one coefficient there are no AC terms, ph_median_bitpack_from() sees
+ *       one coefficient there are no AC terms, ph_median_bitpack_margin() sees
  *       median_from >= n and returns 0. Every image would hash to 0.
  *   ph_context_set_block_params(ctx, 1)     -- one block, whose value is its own median,
  *       and the threshold is `>=`. Every image would hash to 0x01.

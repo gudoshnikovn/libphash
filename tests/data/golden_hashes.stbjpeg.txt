@@ -1,7 +1,7 @@
 photo.jpeg aHash 1 000c6461c1c3ffff
 photo.jpeg dHash 2 b159cdc98b1f1f1e
 photo.jpeg pHash 1 7eb66192bc394247
-photo.jpeg wHash 1 ffffc38386263100
+photo.jpeg wHash 2 ffffc38386263100
 photo.jpeg BMH 1 0000c201881f0b0038083e0838c83c003f800fe00fe01ff0ffffffffffffffff
 photo.jpeg ColorMoments 1 439424a9e5aa407a22e0e88238c82384eb16
 photo.jpeg Radial 2 5961ff08006d0058692e68574d59546e476259676160486a576156536061625855586253515b6062
@@ -10,7 +10,7 @@ photo.jpeg ColorHash 1 000000000000000000000000000000000000000000000000000000000
 photo_copy.jpeg aHash 1 000c6461c1c3ffff
 photo_copy.jpeg dHash 2 b159cdc98b1f1f1e
 photo_copy.jpeg pHash 1 7eb66192bc394247
-photo_copy.jpeg wHash 1 ffffc38386263100
+photo_copy.jpeg wHash 2 ffffc38386263100
 photo_copy.jpeg BMH 1 0000c201881f0b0038083e0838c83c003f800fe00fe01ff0ffffffffffffffff
 photo_copy.jpeg ColorMoments 1 439424a9e5aa407a22e0e88238c82384eb16
 photo_copy.jpeg Radial 2 5961ff08006d0058692e68574d59546e476259676160486a576156536061625855586253515b6062
@@ -19,7 +19,7 @@ photo_copy.jpeg ColorHash 1 0000000000000000000000000000000000000000000000000000
 photo_color_changed.jpeg aHash 1 000c6461c1c3ffff
 photo_color_changed.jpeg dHash 2 b159cdc98b1f1e1c
 photo_color_changed.jpeg pHash 1 7eb66192bc394247
-photo_color_changed.jpeg wHash 1 ffffc38386263100
+photo_color_changed.jpeg wHash 2 ffffc38386263100
 photo_color_changed.jpeg BMH 1 0000c201881f0b0438083e0838c83c003f800fe00fe01ff0ffffffffffffffff
 photo_color_changed.jpeg ColorMoments 1 53072706e29b3f832331e88822d919c1f721
 photo_color_changed.jpeg Radial 2 585bff030071035c693066544b5a536c496259665e5f4767576054535f60615855576053515a5f62
@@ -28,7 +28,7 @@ photo_color_changed.jpeg ColorHash 1 0000000000000000000000000000000000000000000
 photo_rotated_90.jpeg aHash 1 1f07634303333f0f
 photo_rotated_90.jpeg dHash 2 6c1e879786e6fcdc
 photo_rotated_90.jpeg pHash 1 a7a313dc73c92c25
-photo_rotated_90.jpeg wHash 1 f2fcccc0c2c6e0f8
+photo_rotated_90.jpeg wHash 2 f2fcccc0c2c6e0f8
 photo_rotated_90.jpeg BMH 1 40ff40fe00fe04f874f004f004f006f006f002f0f0f1f0f9fcffa0ff2aff08ff
 photo_rotated_90.jpeg ColorMoments 1 43302422e65640aa22dee87539d32322eb34
 photo_rotated_90.jpeg Radial 2 a77200964eddffc5b7bc98879ac4ac9495ada69faea9b7a2a497aaa6ada69eaca3a59da69fb1a0a7
@@ -37,7 +37,7 @@ photo_rotated_90.jpeg ColorHash 1 0000000000000000000000000000000000000000000000
 photo.png aHash 1 ffffffffffffffff
 photo.png dHash 2 0000000000000000
 photo.png pHash 1 0100000101000139
-photo.png wHash 1 0000000000000000
+photo.png wHash 2 0000000000000000
 photo.png BMH 1 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 photo.png ColorMoments 1 7f8000000000000000000000000000000000
 photo.png Radial 2 00000000000000000000000000000000000000000000000000000000000000000000000000000000
@@ -46,7 +46,7 @@ photo.png ColorHash 1 0000000000000000000000000000000000000000000000000000000000
 photo_complex.png aHash 1 000001071f7fffff
 photo_complex.png dHash 2 ffffffffffffffff
 photo_complex.png pHash 1 0000000000000001
-photo_complex.png wHash 1 fffffef8e0800000
+photo_complex.png wHash 2 fffffef8e0800000
 photo_complex.png BMH 1 000000000000000000c000f000f800fe80ffe0fff8fffcffffffffffffffffff
 photo_complex.png ColorMoments 1 3f4324ef04293f4524f3043f3f401a3f0246
 photo_complex.png Radial 2 67ff0b00303e72727a6c635c5d61696a6d6866636365686869676665656667686867666666666767
@@ -55,7 +55,7 @@ photo_complex.png ColorHash 1 000000000000008500007b0000000000000000000000000047
 photo.webp aHash 1 ffff3e0000000020
 photo.webp dHash 1 fcf2f0f6e4e6e4c3
 photo.webp pHash 1 72906cc77dc339a1
-photo.webp wHash 1 1c0008085cfeffff
+photo.webp wHash 2 1c0008085cfeffff
 photo.webp BMH 1 fffffffffffffffffcfff8fff069e0b1c008d0009000e000000040007800f803
 photo.webp ColorMoments 1 229f243f2732326927d9254c3af12bd22073
 photo.webp Radial 2 cfab00c374ffbed4eac8e4c8e1cec6cdc8dcbdd4cfc2d7cfd2cdd0cfd2d0cad4c8d1cecbd1cbd2cc
@@ -64,7 +64,7 @@ photo.webp ColorHash 1 000000000000000000000000000000000000000000000000000000000
 photo_complex.webp aHash 1 000001071f7fffff
 photo_complex.webp dHash 1 ffffffffffffffff
 photo_complex.webp pHash 1 0000000000010011
-photo_complex.webp wHash 1 fffffef8e0800000
+photo_complex.webp wHash 2 fffffef8e0800000
 photo_complex.webp BMH 1 000000000000000000c000f000f800fe80ffe0fff8fffcffffffffffffffffff
 photo_complex.webp ColorMoments 1 3f3224dcfadd3f5124e6fd6c3f251a1900fb
 photo_complex.webp Radial 2 67ff0b00303e72737a6d635d5e61696a6d696663646568686a686665656668686867676666666768

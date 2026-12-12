@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and enum on Linux, macOS and Windows, and the shared library with `abidiff` on
   Linux (#17).
 - **Hash revisions: a stored hash tells which values of its algorithm it holds.**
-  `ph_algorithm_revision()` returns an algorithm's revision, 2 for Radial and 1 for the others. A
+  `ph_algorithm_revision()` returns an algorithm's revision, 2 for dHash, mHash, Radial
+  and wHash and 1 for the others. A
   patch release never changes the values an algorithm computes; a minor release that does
   raises that algorithm's revision and lists the change in this changelog under "Hash
   changes", so only that algorithm's stored hashes are recomputed. Every computed
@@ -63,6 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   image of both quality corpora and the test data (#64).
 
 ### Hash changes
+
+- **BREAKING CHANGES — wHash revision 1 → 2. Recompute stored wHash digests.**
+  FAST and FULL now set bits for values equal to the median when that brings
+  the count closer to 32. This preserves outlines on bright backgrounds that
+  previously hashed to zero. Of 192 synthetic inputs, 23 changed (#60).
 
 - **dHash and mHash revision 1 → 2. Recompute stored hashes for both algorithms.**
   stb_image_resize2 v2.51 computes Mitchell coefficients more precisely and can

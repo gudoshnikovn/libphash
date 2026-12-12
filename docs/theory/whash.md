@@ -8,7 +8,7 @@ image: assets/generated/social/whash.png
 
 Shrink the image to 16×16, split it with one level of the Haar wavelet into a half-size
 average and three bands of differences, and keep the average: 64 values, one per 2×2
-block. Each bit records whether its value is above the median of the 64. The differences
+block. The median separates the bright cells from the dark ones. The differences
 are computed and set aside, so what the hash describes is where the image is light and
 where dark, at the scale of an 8×8 grid, the same layout aHash reads, cut at the median
 instead of the mean.
@@ -84,15 +84,17 @@ the hash.
 ![The 8×8 LL band of the example, its values, with the cells above the median highlighted](../assets/generated/whash/ll-band.dark.svg#only-dark){ width="480" }
 
 **5. Threshold at the median.** With 64 values the median $m$ is the mean of the 32nd and
-33rd smallest, and a bit is set where its value is above it:
+33rd smallest. Read the band row by row. Set a bit for each value above $m$ and
+clear it for each value below $m$. For values equal to $m$, choose the same bit for
+the whole group. Set it only if that brings the number of ones closer to 32.
+A uniform band therefore gives zero.
 
-$$
-b_i = \begin{cases} 1 & L_i > m \\ 0 & L_i \le m \end{cases}
-\qquad i = 0 \dots 63 ,
-$$
+For example, if 48 cells are white and 16 are darker, the median is white.
+Revision 1 cleared all 64 bits. Revision 2 sets the 48 white bits, preserving
+the outline of the darker object. On a black background the 16 lighter cells
+alone set bits.
 
-with the band read row by row, $L_i = L_{\lfloor i/8 \rfloor,\, i \bmod 8}$. Unless values
-tie at the median, exactly 32 bits are set. An edit that lifts one value above the median
+Without a tie at the median, exactly 32 bits are set. An edit that lifts one value above the median
 therefore pushes another one below it, and two hashes of the same image tend to differ
 in an even number of bits.
 
@@ -218,7 +220,7 @@ other edits move it by a pair of bits at most, at their strongest. On the synthe
 images cropping spreads widest. Several of them are regular patterns, stripes, checks and
 rings, whose block means sit close together, and a crop that shifts the pattern against
 the grid reorders many of them at once; a uniform field, like the background of a disc,
-gives many equal means, which the median splits by the smallest change.
+gives many equal means. A small edit can split that group.
 
 ### Copies and different images
 
@@ -349,12 +351,12 @@ contrast, where they do not:
   has 32 bits set, so a value that crosses the median pushes another one back across it,
   and a reordering costs two bits where it costs aHash one.
 - **Noise on the synthetic images: wHash moves more.** Their flat areas give many equal
-  block means, which tie at the median; noise breaks the tie one way or the other. On
+  block means. Noise can split a group that originally shared one bit value. On
   photographs ties are rare, and neither hash moves.
 
 Separating copies from different images, the two are close on both corpora (the tables
 of this page and of [aHash's](ahash.md#copies-and-different-images)). The median also
-sets exactly half of the bits on every image, which a mean does not:
+sets exactly half of the bits whenever the two middle values differ.
 
 --8<-- "docs/assets/generated/whash/ahash-bits.md"
 
@@ -459,18 +461,15 @@ LL value then drops by the same amount, $2^k \mu$, and so does the median: every
 comparison $L_i > m$ comes out as before. The median threshold has already removed what
 the option is meant to remove.
 
-The one exception is a value that equals the median. As computed, it sets no bit; after
-the subtraction, the extra transform and its inverse leave it a rounding error above or
-below the median, and that error decides its bit. On an image with a uniform area many
-values tie: here is the synthetic image where the option changes the most bits.
+Rounding in the extra transform and its inverse can split a group of equal values.
+Here is the synthetic image where the option changes the most bits.
 
 ![A synthetic image of a disc on a uniform field, its LL band with and without the mean subtracted, and the bits the subtraction changes outlined](../assets/generated/whash/removal.light.svg#only-light)
 ![A synthetic image of a disc on a uniform field, its LL band with and without the mean subtracted, and the bits the subtraction changes outlined](../assets/generated/whash/removal.dark.svg#only-dark)
 
-The uniform background gives more than half of the band one value, which is therefore
-the median, and as computed none of it is above: the hash is all zeros. With the mean
-subtracted, each of those values lands a little above or below the median by rounding
-alone. On photographs ties are rarer; in the fast mode, whose grid holds whole numbers,
+The uniform background gives many cells the same value. Without mean removal
+these cells share one bit value. After removal, rounding can put them on opposite
+sides of the median. On photographs ties are rarer; in the fast mode, whose grid holds whole numbers,
 they still occur. Each mode's hash against the same mode's with the option on:
 
 --8<-- "docs/assets/generated/whash/modes-removal.md"

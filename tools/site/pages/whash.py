@@ -272,7 +272,7 @@ def _write_modes_tables(tool, out):
 
 def _vs_ahash(tool, out):
     """wHash against aHash over both corpora, edit by edit (two_hashes_by_edit()); and how
-    many bits aHash sets, which the median fixes at half for wHash."""
+    many bits aHash sets, compared with 32 for a tie-free wHash."""
     two_hashes_by_edit(tool, out, "vs-ahash", (("ahash", "aHash"), ("whash", "wHash")),
                        VS_AHASH, SHORT)
 

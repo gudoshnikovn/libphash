@@ -625,10 +625,11 @@ PH_API ph_error_t ph_context_set_whash_mode(ph_context_t *ctx, ph_whash_mode_t m
  *        @c remove_max_haar_ll). Off by default.
  *
  * Zeroing the coarsest LL coefficient and reconstructing subtracts the image mean from
- * every sample, which shifts the working LL band and its median alike: the only bits it
- * can change are those of values that tie with the median, and it decides them by
- * rounding error. Offered for callers who mirror ImageHash's configuration, where it is
- * on. See docs/theory/whash.md.
+ * every sample, shifting the working LL band and its median alike. Rounding can
+ * split a group of equal values that wHash would otherwise keep together.
+ * The group gets set bits only if that brings the total closer to 32.
+ * Offered for callers who mirror ImageHash's configuration, where it is on. See
+ * docs/theory/whash.md.
  *
  * @param ctx The context.
  * @param enable Non-zero to zero the coarsest LL coefficient before the working
@@ -932,6 +933,9 @@ PH_NODISCARD PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out
 /**
  * @brief Wavelet hash: the low-frequency Haar band of a grayscale reduction, thresholded
  *        at its median.
+ *
+ * @changed{2.1.0} Revision 2 sets bits for values equal to the median only when
+ * doing so brings the number of set bits closer to 32.
  *
  * The scale and depth come from ph_context_set_whash_mode(); the coarsest band can be
  * zeroed with ph_context_set_whash_remove_max_haar_ll(). What the band amounts to, and

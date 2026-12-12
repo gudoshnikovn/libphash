@@ -77,17 +77,12 @@ void ph_compute_moments(const uint8_t *data, size_t num_pixels, int channels,
 PH_NODISCARD ph_error_t ph_dct2_partial(const float *dct_mat, const uint8_t *input, int dct_size,
                                         int reduction_size, float *out);
 
+/* wHash keeps equal coefficients together and sets as close to half the bits as
+ * possible. At equal distances it chooses fewer set bits. */
 uint64_t ph_median_bitpack(const float *values, int n);
 
-/* As above, but the median is taken over values[median_from..n-1] only, while every one
- * of the n values still gets a bit. pHash thresholds its 8x8 DCT block against the median
- * of its 63 AC coefficients, leaving the DC term out of the decision but not out of the
- * hash; median_from = 1 is that. median_from = 0 is ph_median_bitpack(). */
-uint64_t ph_median_bitpack_from(const float *values, int n, int median_from);
-
-/* As ph_median_bitpack_from(), with the threshold raised above the median by `margin`
- * times the range (maximum minus minimum) of values[median_from..n-1]: a value within that
- * margin above the median gets a 0 like the values below it. */
+/* pHash sets bits strictly above the median plus margin times the range.
+ * Only values[median_from..n-1] determine the threshold, excluding DC for pHash. */
 uint64_t ph_median_bitpack_margin(const float *values, int n, int median_from, float margin);
 
 /* pHash's threshold margin, as a fraction of the AC coefficients' range. With a plain

@@ -129,7 +129,7 @@ reference implementation for the sake of a convention:
 | aHash | `>=` the mean | MSB first, `1ULL << (63 - i)`, row-major | The tie is unpinned by the source, and no reference implementation is cited to defer to: `>=`, to agree with BMH. The order is the source's own ("left to right, top to bottom using big-endian"), the only layout any of the nine sources states. |
 | dHash | left `<` right | MSB first, `1ULL << (63 - i)`, row-major | Same source, same statement of the order. |
 | pHash | `>` the median plus a margin | LSB first, `1ULL << i`, DCT block row-major | `>` as pHash's `ph_dct_imagehash()`; the order is undefined by Zauner or Krawetz, a choice not verified against pHash's own code. |
-| wHash | `>` the median | LSB first, `1ULL << i`, low band row-major | `>` as ImageHash's `whash()`; the order is undefined, and not verified against ImageHash's layout. |
+| wHash | Median with balanced ties | LSB first, `1ULL << i`, low band row-major | Revision 2 keeps tied values together. The order is undefined, and not verified against ImageHash's layout. |
 | mHash | `>` the window mean | MSB first within each byte, windows in raster order | pHash's `ph_mh_imagehash()` construction; neither source states the direction. The packing matches how pHash's own page describes it. |
 | BMH | `>=` the median | LSB first within each byte, blocks in raster order | `>=` is Zauner's equation 3.9, the one place among the nine sources that states a direction; the paper defines a bit sequence, not a byte layout. |
 
@@ -303,7 +303,7 @@ own: LSB first (see [Constants no source defines](#constants-no-source-defines))
 | Threshold is the median plus 0.1 % of the AC range, not the bare median | deliberate | Coefficients crowding the median decide their bits by noise; the margin sends them to 0 together. Measured below: false matches at 95 % recall on photographs halve. `ph_dct_imagehash()` thresholds at the bare median, so pHash values differ from it. |
 | `>` rather than `≥` | matches pHash's code | Zauner's 3.10 says `≥`; `ph_dct_imagehash()` writes `>`, and so does this. With floating-point coefficients the two differ only on an exact tie against the median, i.e. on degenerate input such as a solid color. `>` because it is pinned to the reference implementation's code, which outranks a library-wide convention. |
 | Area-average resampling | undefined | No source specifies a filter. Zauner's account of pHash has a 7×7 mean filter and then a resize, so an exact area average — each value the mean of the region it covers, shared with aHash, wHash and BMH — is at least the same kind of operation. |
-| Grayscale coefficients | pinned | As for aHash — see §1. `ph_median_bitpack_from()` (shared with wHash) operates on the DCT of the grayscale buffer, so the same BT.601 triple applies here too. |
+| Grayscale coefficients | pinned | As for aHash — see §1. `ph_median_bitpack_margin()` operates on the DCT of the grayscale buffer, so the same BT.601 triple applies here too. |
 
 **What the DC term actually costs, measured.** The explanation quoted above — that DC
 "will throw off the average" of the other 63 — holds for a mean and not for the median
@@ -406,7 +406,7 @@ to obtain a deterministic hash discards what the paper demonstrates.
 It belongs in a related-work list, not in an attribution header.
 
 **wHash is an algorithm of this library**: an unkeyed Haar descriptor, justified by
-measurement (separability 4.10, third of the nine) rather than by a citation. A keyed
+measurement (separability 3.81) rather than by a citation. A keyed
 algorithm would break determinism, which is the premise this library is built on. The gap
 is not in the implementation: none of the papers in [`references.md`](references.md)
 describes an unkeyed wavelet hash.
@@ -430,7 +430,7 @@ close to aHash's grid thresholded at its median, and the two modes to each other
 
 - `PH_WHASH_FAST` (default): exact area average to a fixed 16×16, divide by 255, one Haar
   level (orthonormal, both sums and differences divided by √2), take the top-left 8×8,
-  median, `>`.
+  threshold at the median with balanced ties.
 - `PH_WHASH_FULL`: `image_scale` = largest power of two ≤ the smaller dimension, floored
   at 8; cascade Haar levels down to 8×8; same median and comparison.
 
@@ -438,11 +438,11 @@ close to aHash's grid thresholded at its median, and the two modes to each other
 
 | Difference | Class | Note |
 |---|---|---|
-| `remove_max_haar_ll` implemented, defaults to off | deliberate (a proved identity, except at ties) | Under a median threshold the operation changes nothing but ties, here and in ImageHash. Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else (verified: max deviation 1.9e-07 against `orig − mean`, on a cascade whose round-trip error is 4.2e-07). A constant subtracted from every sample shifts every working-LL coefficient and their median by that same constant, so `value > median` is unchanged for every coefficient off the median. A coefficient on it sets no bit as computed, and after the extra transform pair lands a rounding error above or below, which decides its bit. Ties come from flat regions, which the synthetic corpus is rich in: there 41 of its 192 images (24 originals and their 168 edited copies) change in the fast mode, 532 bit flips in total, and separability falls 4.10 → 3.41; a disc on a flat field hashes to all zeros as computed and flips 31 bits. Photographs tie less, but in the fast mode, whose 16×16 grid holds whole numbers, some do: the three test fixtures hash identically in both modes, and over 200 photographs the fast mode changes on about one in ten by a bit or two, the full mode on none ([measured](theory/whash.md#remove_max_haar_ll)). Omitting it does not leave brightness in the hash: the +25 brightness row of the property test is 0.008 without the removal and 0.039 with it. Exposed as `ph_context_set_whash_remove_max_haar_ll()` for callers mirroring ImageHash's configuration; default off, because the only thing it can do is let rounding error decide ties. Pinned by `test_remove_max_haar_ll_subtracts_the_mean`, `test_remove_max_haar_ll_leaves_the_hash_alone` and `test_remove_max_haar_ll_on_a_solid_fill`. |
+| `remove_max_haar_ll` implemented, defaults to off | deliberate (a proved identity, except at ties) | Under a median threshold the operation changes nothing but ties, here and in ImageHash. Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else (verified: max deviation 1.9e-07 against `orig − mean`, on a cascade whose round-trip error is 4.2e-07). A constant subtracted from every sample shifts every working-LL coefficient and their median by that same constant, so `value > median` is unchanged for every coefficient off the median. Rounding can split tied coefficients and change their bits ([measurements](theory/whash.md#remove_max_haar_ll)). Exposed as `ph_context_set_whash_remove_max_haar_ll()` for callers mirroring ImageHash's configuration; default off, because the only thing it can do is let rounding error decide ties. Pinned by `test_remove_max_haar_ll_subtracts_the_mean`, `test_remove_max_haar_ll_leaves_the_hash_alone` and `test_remove_max_haar_ll_on_a_solid_fill`. |
 | Default mode fixes the scale at 16×16 | deliberate | `PH_WHASH_FULL` implements the power-of-two rule. Speed/robustness trade-off. |
 | Area-average resampling (fast mode) and box resampling (full mode), where the reference implementation resamples with PIL's `LANCZOS` | undefined | Neither ImageHash's own choice of `LANCZOS` nor this library's averaging filters is asked for by anything upstream of ImageHash — there being no primary source for wHash at all (see above), there is nothing to conform to or diverge from, only a reference implementation to differ from by choice. Averaging was picked because it is cheap and a defensible low-pass step ahead of a wavelet decomposition that is itself a filter bank; the fast mode's 16×16 comes from the exact area average shared with aHash, pHash and BMH, the full mode's power-of-two size from `ph_resize_box()`. |
 | Grayscale coefficients | pinned | As for aHash — see §1. |
-| Tie (`value == median` → `>`) | matches the reference implementation | Same convention ImageHash's `whash` uses ("what the reference implementation does" above). Not changed to `≥` for the same reason as pHash's: an actual reference implementation to match beats a general convention adopted for everything that has neither. |
+| Ties at the median | deliberate | Revision 2 sets the entire group only if doing so brings the bit count closer to 32. This keeps outlines on white backgrounds that a strict comparison loses ([measurements](guide/libraries.md)). |
 
 ---
 

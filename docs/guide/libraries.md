@@ -48,14 +48,14 @@ What the panels show, family by family:
   an exact area average (see [Image preparation](../theory/preparation.md)); on these
   photographs the Lanczos grid leaves different pictures further apart, so the cutoff at
   the same FAR is looser and takes in more of the turned and cropped copies.
-- **wHash.** libphash's finds no copies at this FAR, because no cutoff qualifies: 47
-  product photographs on a white background all hash to `0000000000000000`, and their
-  1,081 pairs alone are more than one negative in a thousand. On such an image more than
-  half of the 8×8 band is the same white, the median is that white, and no value is
-  above it. imagehash's wHash compares with its median the same way, but by default
-  first removes the mean of the image in floating point (`remove_max_haar_ll`); the
-  rounding leaves the white cells unequal, and its hashes of those photographs differ.
-  With the removal turned off, imagehash gives some of them the same all-zero hash.
+- **wHash.** In revision 1, 47 product photographs on white backgrounds shared
+  an all-zero hash. Their 1,081 pairs exceeded the false-positive budget even at
+  distance zero. Revision 2 keeps cells equal to the median together and sets
+  their bits only when that brings the total closer to 32. This preserves the
+  outlines of products on white backgrounds. At a distance of at most three bits,
+  libphash now finds 80.6% of copies. At 95% recall, the false-positive rate
+  rises from 16.1% to 18.1%. Imagehash removes the image mean
+  by default, which can split ties through floating-point rounding.
 - **mHash.** OpenCV's finds more copies, keeping the turned and cropped ones that
   libphash's and pHash's lose. Its kernel is not the Marr–Hildreth operator:
   `getMHKernel()` computes `(2 - a) * exp(a / 2)` where pHash's `GetMHKernel()` computes
@@ -108,7 +108,7 @@ What the panels show, family by family:
 Most of the time on the large photograph is the decoding, which every library pays: at
 20 megapixels the cheap hashes of libphash, OpenCV and imagehash cost about the same. The
 differences are in the work after it. The timing record and the time axis of
-the chart above still use Radial revision 1. For revision 2, see the
+the chart above still use revision 1 of Radial and wHash. For Radial revision 2, see the
 [hash-only measurements](../theory/radial.md#cost).
 
 ??? info "How this was measured"

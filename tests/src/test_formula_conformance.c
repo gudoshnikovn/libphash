@@ -161,7 +161,7 @@ static void test_dct2_of_constant_image(void) {
      * Leaving DC out of the median does not help here and is not meant to: a solid
      * colour has no structure to hash, which is Starkweather's "completely flat image
      * information" as quoted in docs/references.md. The DC bit is set, as always. */
-    uint64_t hash = ph_median_bitpack_from(out, R * R, 1);
+    uint64_t hash = ph_median_bitpack_margin(out, R * R, 1, 0.0f);
     ASSERT(hash & 1u); /* bit 0 is DC, and it is set */
 
     printf("test_dct2_of_constant_image: PASSED\n");
@@ -212,7 +212,7 @@ static void test_dct_dc_coefficient_dominates_and_its_bit_is_constant(void) {
                        (double)out[i], (double)out[0]);
         }
 
-        uint64_t hash = ph_median_bitpack_from(out, R * R, 1);
+        uint64_t hash = ph_median_bitpack_margin(out, R * R, 1, 0.0f);
         ASSERT(hash & 1u);
     }
 
@@ -261,8 +261,8 @@ static void test_dct_median_ignores_dc_without_changing_the_hash(void) {
         float out[8 * 8];
         ASSERT_OK(ph_dct2_partial(ph_get_dct_matrix_32(), input, N, R, out));
 
-        uint64_t with_dc = ph_median_bitpack_from(out, R * R, 0);
-        uint64_t without_dc = ph_median_bitpack_from(out, R * R, 1);
+        uint64_t with_dc = ph_median_bitpack_margin(out, R * R, 0, 0.0f);
+        uint64_t without_dc = ph_median_bitpack_margin(out, R * R, 1, 0.0f);
 
         uint64_t diff = with_dc ^ without_dc;
         int changed = 0;
