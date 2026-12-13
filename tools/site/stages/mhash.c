@@ -1,6 +1,7 @@
 /* site_stages: mHash. */
 #include "stages.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -278,3 +279,49 @@ static int mhash_direct_row(ph_context_t *ctx, json_t *row, const char *path) {
 int mode_mhash_direct(int argc, char **argv) {
     return for_each_image(argc, argv, mhash_direct_row);
 }
+
+/* --8<-- [start:variants] */
+/* Change only the exponent sign, or translate the equalized grid one pixel right. */
+static int mhash_variants_row(ph_context_t *ctx, json_t *row, const char *path) {
+    (void)path;
+    const int n = PH_MH_IMAGE_SIZE;
+    mhash_stages_t s = {0};
+    if (mhash_run(ctx, PH_MH_ALPHA, PH_MH_LEVEL, n, &s)) {
+        mhash_free(&s);
+        return 1;
+    }
+    uint8_t *scratch = malloc(ph_mh_block_sums_scratch(n, s.side / 2));
+    if (!scratch) {
+        mhash_free(&s);
+        return fail("out of memory", NULL);
+    }
+    json_hexbytes(row, "default", s.digest, PH_MH_BYTES);
+    float positive[PH_MH_MAX_KERNEL_SIDE * PH_MH_MAX_KERNEL_SIDE];
+    for (int i = 0; i < s.side * s.side; i++) {
+        int x = i % s.side - s.side / 2, y = i / s.side - s.side / 2;
+        double a = (x * x + y * y) / 4.0;
+        positive[i] = (float)((2 - a) * exp(a / 2));
+    }
+    ph_mh_block_sums(s.norm, n, s.block, positive, s.side, scratch, s.blocks);
+    mhash_bits(s.blocks, s.digest);
+    json_hexbytes(row, "positive", s.digest, PH_MH_BYTES);
+
+    for (int y = 0; y < n; y++) {
+        uint8_t *p = s.norm + y * n;
+        memmove(p + 1, p, (size_t)n - 1);
+    }
+    for (int sign = 0; sign <= 1; sign++) {
+        ph_mh_block_sums(s.norm, n, s.block, sign ? positive : s.kernel, s.side, scratch, s.blocks);
+        mhash_bits(s.blocks, s.digest);
+        json_hexbytes(row, sign ? "positive_shift" : "default_shift", s.digest, PH_MH_BYTES);
+    }
+    free(scratch);
+    mhash_free(&s);
+    return 0;
+}
+
+int mode_mhash_variants(int argc, char **argv) {
+    return for_each_image(argc, argv, mhash_variants_row);
+}
+
+/* --8<-- [end:variants] */

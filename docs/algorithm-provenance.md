@@ -520,6 +520,12 @@ the normalization sizes: on a corpus near a normalization size the base image is
 resampled at all while its transformed copies are, and the measurement rewards the
 setting that happens to match the corpus.
 
+OpenCV's MarrHildrethHash uses a positive exponent in its Gaussian factor.
+The outer taps then dominate the block sum, approximating a negated local average.
+We retain pHash's negative exponent to preserve the Laplacian of Gaussian.
+The [controlled comparison](theory/mhash.md#why-opencv-keeps-more-shifted-copies)
+isolates the sign and measures how far a one-pixel translation moves each hash.
+
 Two properties follow:
 
 - **This library's property corpus understates any algorithm that normalizes to a size

@@ -13,7 +13,7 @@ from draw.timing_tables import ms
 from measure import corpus
 from measure.cache import cached
 from measure.digests import digest_bits
-from measure.separability import COPY_STRENGTHS
+from measure.separability import COPY_STRENGTHS, separability, variant_distances
 from measure.timing import measure_timing
 from measure.tool import run_lines, run_stages
 
@@ -286,6 +286,7 @@ def figures(tool, image, out_dir):
     _cost_figure(tool, out)
     _patch_figure(tool, out)
     _write_direct(tool, st, out)
+    _write_variants(tool, out)
     _write_facts(st, kernel, out)
 
 
@@ -414,3 +415,19 @@ def _write_direct(tool, st, out):
     write_text(out, "direct.md",
                "| Images | Response computed in | Against the folded block sums |\n"
                "|---|---|---|\n" + "\n".join(example + lines))
+
+
+# --8<-- [start:variants]
+def _write_variants(tool, out):
+    lines = ["| Corpus | Exponent | d′ | Mean bits changed by a one-pixel shift |",
+             "|---|---|---:|---:|"]
+    for data in corpus.measure_settings(tool, "mhash-variants").values():
+        if not data["n"]:
+            continue
+        for key, exponent in (("default", "−a/2"), ("positive", "+a/2")):
+            copies, different = variant_distances(data["images"], key, _bits)
+            dprime, _, _ = separability(copies, different, True)
+            shifts = [_apart(img[0][key], img[0][key + "_shift"]) for img in data["images"]]
+            lines.append(f"| {data['label']} | {exponent} | {dprime:.2f} | {np.mean(shifts):.1f} |")
+    write_text(out, "variants.md", "\n".join(lines))
+# --8<-- [end:variants]

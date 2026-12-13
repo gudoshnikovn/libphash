@@ -38,6 +38,7 @@ static const struct {
     {"whash-modes", "<image>...", 1, 1, mode_whash_modes, "wHash's modes against aHash's grid"},
     {"mhash", "<image> <outdir>", 2, 0, mode_mhash, "mHash's stages, scales and sizes"},
     {"mhash-direct", "<image>...", 1, 1, mode_mhash_direct, "mHash against its definition"},
+    {"mhash-variants", "<image>...", 1, 1, mode_mhash_variants, "mHash kernel and shift"},
     {"bmh", "<image> <outdir>", 2, 0, mode_bmh, "BMH's stages, four block sizes"},
     {"bmh-variants", "<image>...", 1, 1, mode_bmh_variants, "BMH at each block size"},
     {"radial", "<image> <outdir>", 2, 0, mode_radial, "Radial's stages, sigmas and gammas"},

@@ -157,6 +157,7 @@ int mode_whash(int argc, char **argv);
 int mode_whash_modes(int argc, char **argv);
 int mode_mhash(int argc, char **argv);
 int mode_mhash_direct(int argc, char **argv);
+int mode_mhash_variants(int argc, char **argv);
 int mode_bmh(int argc, char **argv);
 int mode_bmh_variants(int argc, char **argv);
 int mode_radial(int argc, char **argv);

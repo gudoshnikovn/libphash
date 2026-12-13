@@ -411,6 +411,39 @@ size moves none of their bits, a patch moves some.
 How the nine algorithms compare is on
 [choosing an algorithm](choosing.md).
 
+### Why OpenCV keeps more shifted copies
+
+A detail crossing a block boundary moves its positive response into one block
+and leaves part of its negative surround in another. That changes both sums and
+can move the local mean used for all nine comparisons. A small rotation moves
+details furthest near the corners. Cropping and resizing move them by different
+amounts across the grid. Neither edit needs to remove a feature to flip its bits.
+
+OpenCV's [MarrHildrethHash kernel](https://github.com/opencv/opencv_contrib/blob/eca97a4adb2fa32afc82478947d7f049fce57ee1/modules/img_hash/src/marr_hildreth_hash.cpp#L29)
+uses $(2-a)\exp(+a/2)$. With the positive exponent the large negative weights
+near the four corners dominate. Summing the response over a block combines four
+offset patches into something close to a negated neighborhood average. With
+$\exp(-a/2)$ the weights decay and the filter responds to local changes in intensity.
+
+--8<-- "docs/assets/generated/mhash/variants.md"
+
+Here only the exponent sign changes in libphash. The separation d′ uses the same
+moderate edits and different-image pairs as above. The last column is a separate
+experiment on the originals. Move the equalized 512×512 grid one pixel right,
+repeat its left edge and count changed bits out of 576. Higher separation with
+the positive sign measures a different filter. For the complete implementations,
+see the [library comparison](../guide/libraries.md).
+
+??? info "How this was measured"
+
+    ```c title="tools/site/stages/mhash.c"
+    --8<-- "tools/site/stages/mhash.c:variants"
+    ```
+
+    ```python title="tools/site/pages/mhash.py"
+    --8<-- "tools/site/pages/mhash.py:variants"
+    ```
+
 ## Cost
 
 The combined filter reads the source directly. It saves five bytes of temporary
