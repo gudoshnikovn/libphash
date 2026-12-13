@@ -17,7 +17,7 @@
 11 src/hashes/mhash.c
 1 src/hashes/multi.c
 6 src/hashes/phash.c
-34 src/hashes/radial.c
+36 src/hashes/radial.c
 3 src/hashes/whash.c
 12 src/image/color.c
 14 src/image/filters.c
