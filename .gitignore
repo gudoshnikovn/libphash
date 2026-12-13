@@ -6,13 +6,10 @@
 *.dll
 obj/
 
-# Executables (tests, benchmark)
-test_*
+# Benchmark executable (the Makefile's tests build into build/make-tests/)
 /bench_hash
 /bench_hash.d
 /bench_hash.dSYM/
-!tests/**/test_*.c
-!tests/**/*.h
 
 # IDEs and Editors
 .vscode/

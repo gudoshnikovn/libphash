@@ -41,8 +41,9 @@ make format                    # clang-format 23 -i; the diff after this must be
 make debug && make test -j8    # -fsanitize=address,undefined rebuild, then rerun the suite
 ```
 
-`make test -j8` runs the tests side by side, each test's output in `test_<name>.log`,
-printed when it fails; without `-j` they run one at a time.
+`make test -j8` runs the tests side by side, each test's output in `build/make-tests/test_<name>.log`,
+printed when it fails; without `-j` they run one at a time. `make clean-tests` removes
+only the tests' output; `make clean` removes every build output, `build/` included.
 
 `make format` requires clang-format **23** and refuses to run with any other major
 version, because a different major formats the same code differently. Install the

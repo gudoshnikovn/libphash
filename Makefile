@@ -119,9 +119,13 @@ SRCS = $(wildcard $(SRC_DIR)/*.c) $(wildcard $(HASH_DIR)/*.c) $(wildcard $(IMAGE
        $(filter-out $(LOADER_DIR)/png_libpng.c,$(wildcard $(LOADER_DIR)/*.c))
 OBJS = $(SRCS:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
 
-# Tests
+# Tests. Binaries, their .d files and logs go to TEST_OUT, and each test runs with it as the
+# working directory, so the scratch files tests write by relative path land there too and
+# the checkout stays clean. Under build/, which `make clean` removes.
+TEST_OUT = build/make-tests
 TEST_SRCS = $(wildcard $(TEST_DIR)/test_*.c)
-TEST_BINS = $(TEST_SRCS:$(TEST_DIR)/%.c=%) test_abi_short_enums
+TEST_NAMES = $(TEST_SRCS:$(TEST_DIR)/%.c=%) test_abi_short_enums
+TEST_BINS = $(TEST_NAMES:%=$(TEST_OUT)/%)
 
 # Header dependencies: every compile writes a .d next to its output (-MMD) listing the
 # headers it read, with an empty rule per header (-MP) so a deleted header does not stop
@@ -206,28 +210,36 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 # Test compilation
 # test_abi.c built again under -fshort-enums, which shrinks any public enum without its
 # width spacer. Header-only by design, so it is not linked against the library.
-test_abi_short_enums: $(TEST_DIR)/test_abi.c $(GENERATED_DIR)/phash_version.h
+$(TEST_OUT)/test_abi_short_enums: $(TEST_DIR)/test_abi.c $(GENERATED_DIR)/phash_version.h
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -fshort-enums $< -o $@ $(LDFLAGS)
 
-test_%: $(TEST_DIR)/test_%.c $(LIB_NAME)
+$(TEST_OUT)/test_%: $(TEST_DIR)/test_%.c $(LIB_NAME)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(DEPFLAGS) $< $(LIB_NAME) -o $@ $(LDFLAGS)
+
+# `make test_phash` builds one test; run it as build/make-tests/test_phash.
+# A static pattern rule: a plain `test_%` would also match build/make-tests/test_x by its
+# file name.
+$(TEST_NAMES): test_%: $(TEST_OUT)/test_%
+	@:
 
 # Run all tests. Each test is its own target, so `make test -j8` runs them side by side:
 # they share no files (each names its own scratch files) and none depends on timing.
-# A test's output goes to <test>.log and is printed when it fails; make starts no new
+# A test's output goes to $(TEST_OUT)/<test>.log and is printed when it fails; make starts no new
 # test after a failure.
-TEST_RUNS = $(TEST_BINS:%=run-%)
+TEST_RUNS = $(TEST_NAMES:%=run-%)
 
 test: $(TEST_RUNS)
 	@echo "ALL TESTS PASSED"
 
 # Not .PHONY: make skips pattern rules for phony targets. No file named run-* is ever
 # made, so the recipe runs every time anyway.
-run-%: %
-	@if ./$* >$*.log 2>&1; then \
+run-%: $(TEST_OUT)/%
+	@if (cd $(TEST_OUT) && ./$* >$*.log 2>&1); then \
 		echo "PASS $*"; \
 	else \
-		cat $*.log; \
+		cat $(TEST_OUT)/$*.log; \
 		echo "FAIL $*"; \
 		exit 1; \
 	fi
@@ -317,8 +329,13 @@ install-test:
 	./scripts/release/smoke_install.sh shared
 	./scripts/release/smoke_make_install.sh
 
+# clean-tests removes only what the tests leave: binaries, logs, scratch files and the
+# tests' coverage data, all in TEST_OUT. clean removes every build output, build/ included.
+clean-tests:
+	rm -rf $(TEST_OUT)
+
 clean:
-	rm -rf $(OBJ_DIR) $(GENERATED_DIR) *.a *.o *.d test_* bench_hash bench_hash.dSYM build .cache docs/coverage
+	rm -rf $(OBJ_DIR) $(GENERATED_DIR) *.a *.o *.d bench_hash bench_hash.dSYM build .cache docs/coverage
 	find . -name "*.gcda" -delete
 	find . -name "*.gcno" -delete
 	find . -name "*.gcov" -delete
@@ -341,6 +358,6 @@ docker-test: docker-build
 docker-shell: docker-build
 	docker run --rm -it $(DOCKER_IMAGE) bash
 
-.PHONY: all debug test clean format docs site site-serve quality quality-check libraries benchmark coverage coverage-cmake docker-build docker-test docker-shell install uninstall install-test
+.PHONY: $(TEST_NAMES) all debug test clean clean-tests format docs site site-serve quality quality-check libraries benchmark coverage coverage-cmake docker-build docker-test docker-shell install uninstall install-test
 
 -include $(OBJS:.o=.d) $(TEST_BINS:%=%.d) bench_hash.d
