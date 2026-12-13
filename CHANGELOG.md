@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ph_compute_radial_profile()` and `ph_radial_profile_similarity()` search across
+  rotations and optionally reflections. The 180-byte `ph_radial_profile_t` is
+  separate from `ph_digest_t`. Existing Radial hashes are unchanged (#40).
+
 - `ph_decoder_revision()` identifies the decoder and its pixel-output revision for
   each format. Store the string separately from the algorithm revision to identify
   files affected by a decoder change without changing `ph_digest_t` (#70).

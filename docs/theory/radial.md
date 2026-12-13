@@ -404,6 +404,7 @@ vertical axis has odd coefficients near zero, and its mirror image keeps the dig
     checks the digest against `ph_compute_radial_hash()`, and scores it against the
     original's with `ph_radial_similarity()`. The score on the profiles is the same
     formula applied to the 180 variances instead of the 40 bytes, computed in Python.
+    The last column uses the public profile functions on the inscribed circle.
 
     ```python title="tools/site/pages/radial.py"
     --8<-- "tools/site/pages/radial.py:rotation"
@@ -426,6 +427,29 @@ vertical axis has odd coefficients near zero, and its mirror image keeps the dig
 
 How the nine algorithms compare is on
 [choosing an algorithm](choosing.md).
+
+### Searching at any rotation
+
+Use [`ph_compute_radial_profile()`](../api/digests.md#ph_compute_radial_profile)
+when the same picture can appear at an arbitrary angle. It keeps one byte per
+degree before the DCT. Each line spans the diameter of the centered inscribed
+circle. Turning the picture now moves the same features along the angle axis
+without bringing the corners into view. Resampling and blur can still change
+the values. A crop that moves the center can disrupt the match, and differences
+near the ends of a panorama may go unseen.
+
+The working grid, blur, gamma, standardization and byte scaling follow Radial.
+Each diameter has as many samples as the shorter working side has pixels.
+The angle and sample counts are fixed. Store the 180 bytes of
+`ph_radial_profile_t.data` separately from the 40-byte digest, with the same
+preparation settings for indexing and lookup.
+
+[`ph_radial_profile_similarity()`](../api/compare.md#ph_radial_profile_similarity)
+tries all cyclic shifts and returns the highest Pearson correlation. Pass zero
+for rotations alone or a nonzero third argument to try reflections too.
+The latter doubles the number of shifts and can raise scores for unrelated
+pictures. Measure a cutoff for the chosen policy on your own pairs. A constant
+profile gives `PH_ERR_NO_STRUCTURE` and leaves the score untouched.
 
 ## Cost
 

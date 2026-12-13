@@ -693,6 +693,11 @@ On `tests/data/photo.jpeg`, `test_radial_rotation_on_a_photograph` measures
 0.994 at 1°, 0.953 at 3°, 0.571 at 15°, 0.496 at 90° and 1.000 at 180°.
 See [the rotation sweep](theory/radial.md#turning-the-image).
 
+The [rotation search profile](theory/radial.md#searching-at-any-rotation) is a
+libphash extension. It restricts the lines to the inscribed circle and compares
+quantized angular variances directly, with optional reversal for reflections.
+The original digest and its comparison retain the source's DCT construction.
+
 ---
 
 ## 8. ColorHash — color histogram

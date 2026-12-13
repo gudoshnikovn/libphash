@@ -94,6 +94,7 @@ static void test_batch_options_layout(void) {
 
 /* ph_digest_t is all bytes: the same offsets on every target, and alignment 1. */
 static void test_digest_layout(void) {
+    ASSERT_INT_EQ(180, (int)sizeof(ph_radial_profile_t));
     ASSERT_INT_EQ(136, (int)sizeof(ph_digest_t));
     ASSERT_INT_EQ(1, (int)_Alignof(ph_digest_t));
     ASSERT_INT_EQ(0, (int)offsetof(ph_digest_t, data));

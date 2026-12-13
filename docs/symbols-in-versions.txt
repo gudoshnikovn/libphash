@@ -63,6 +63,7 @@ ph_compute_mhash                         2.0.0
 ph_compute_multi                         2.0.0
 ph_compute_phash                         2.0.0
 ph_compute_radial_hash                   2.0.0
+ph_compute_radial_profile                2.1.0
 ph_compute_whash                         2.0.0
 ph_context_get_dimensions                2.0.0
 ph_context_get_gray_weights              2.0.0
@@ -149,6 +150,9 @@ ph_load_from_file                        2.0.0
 ph_load_from_memory                      2.0.0
 ph_load_from_pixels                      2.0.0
 PH_RADIAL_PCC_THRESHOLD                  2.0.0
+ph_radial_profile_similarity             2.1.0
+ph_radial_profile_t                      2.1.0
+ph_radial_profile_t.data                 2.1.0
 ph_radial_similarity                     2.0.0
 ph_similarity                            2.0.0
 ph_similarity_digest                     2.0.0

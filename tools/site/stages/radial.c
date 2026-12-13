@@ -269,6 +269,7 @@ int mode_radial(int argc, char **argv) {
  * structure): one JSON line per image, the reference first. */
 int mode_radial_profiles(int argc, char **argv) {
     ph_digest_t ref = {0};
+    ph_radial_profile_t circle_ref = {{0}}, circle;
     for (int i = 0; i < argc; i++) {
         ph_context_t *ctx = NULL;
         if (load_image(&ctx, argv[i])) {
@@ -277,7 +278,8 @@ int mode_radial_profiles(int argc, char **argv) {
         radial_stages_t s;
         ph_digest_t d;
         int bad = radial_run(ctx, &radial_variants[RADIAL_DEFAULT], &s) ||
-                  ph_compute_radial_hash(ctx, &d) != PH_SUCCESS;
+                  ph_compute_radial_hash(ctx, &d) != PH_SUCCESS ||
+                  ph_compute_radial_profile(ctx, &circle) != PH_SUCCESS;
         ph_free(ctx);
         if (bad) {
             radial_free(&s);
@@ -285,6 +287,7 @@ int mode_radial_profiles(int argc, char **argv) {
         }
         if (i == 0) {
             ref = d;
+            circle_ref = circle;
         }
         json_t j = json_begin(stdout);
         json_string(&j, "file", argv[i]);
@@ -294,6 +297,11 @@ int mode_radial_profiles(int argc, char **argv) {
             json_double(&j, "similarity", pcc);
         } else {
             json_null(&j, "similarity");
+        }
+        if (ph_radial_profile_similarity(&circle_ref, &circle, 0, &pcc) == PH_SUCCESS) {
+            json_double(&j, "circle", pcc);
+        } else {
+            json_null(&j, "circle");
         }
         json_end(&j);
         radial_free(&s);

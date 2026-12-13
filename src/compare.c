@@ -165,18 +165,9 @@ PH_API double ph_similarity_digest(const ph_digest_t *a, const ph_digest_t *b) {
  * invented -- 1.0 would declare two unrelated faint or flat images a perfect match -- so
  * the answer is PH_ERR_NO_STRUCTURE, and the caller decides what "no data" means.
  */
-PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *b,
-                                       double *out_pcc) {
-    if (!out_pcc || !a || !b) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    if (ph_digest_revisions_differ(a, b)) {
-        return PH_ERR_REVISION_MISMATCH;
-    }
-    if (!ph_digests_comparable_as(a, b, PH_DIGEST_KIND_COEFFICIENTS)) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-
+static ph_error_t radial_peak(const uint8_t *a, const uint8_t *b, int n, int mirror,
+                              double *out_pcc) {
+    _Static_assert(PH_DIGEST_MAX_BYTES <= sizeof(ph_radial_profile_t), "cyclic buffer too small");
     /* Exactly, in integers. The bytes are whole numbers, so with sums over i of a_i, b_i,
      * a_i^2, b_i^2 and, at shift d, a_i * b_(i-d):
      *
@@ -184,20 +175,19 @@ PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *
      *   sum (a_i - mean_a)^2                 = (n * sum a^2 - (sum a)^2) / n
      *
      * and the n cancels between numerator and denominator. Each of these is an exact
-     * integer -- at most 128 bytes of at most 255, so every one stays below 2^31 and their
+     * integer -- at most 180 bytes of at most 255, so every one stays below 2^31 and their
      * products in int64_t -- and the variances do not depend on the shift: a cyclic shift
      * permutes the terms of a sum of squares without changing it. The peak is taken over
      * the exact numerators, and the one division and one square root come last. Rounding
      * therefore happens twice, not at every one of the n^2 additions a floating-point sum
      * would make, and the result does not depend on the order of any sum: no compiler, SIMD
      * width or FMA contraction can move it. */
-    const int n = a->size;
     int64_t sum_a = 0, sum_b = 0, sum_aa = 0, sum_bb = 0;
     for (int i = 0; i < n; i++) {
-        sum_a += a->data[i];
-        sum_b += b->data[i];
-        sum_aa += a->data[i] * a->data[i];
-        sum_bb += b->data[i] * b->data[i];
+        sum_a += a[i];
+        sum_b += b[i];
+        sum_aa += a[i] * a[i];
+        sum_bb += b[i] * b[i];
     }
     const int64_t var_a = n * sum_aa - sum_a * sum_a;
     const int64_t var_b = n * sum_bb - sum_b * sum_b;
@@ -207,23 +197,25 @@ PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *
 
     /* b twice over, so b_((i - d) mod n) is b2[i + n - d] and the inner loop has no
      * modulo in it. */
-    uint8_t b2[2 * PH_DIGEST_MAX_BYTES];
-    for (int i = 0; i < n; i++) {
-        b2[i] = b2[i + n] = b->data[i];
-    }
+    uint8_t b2[2 * sizeof(ph_radial_profile_t)];
     int64_t peak_num = INT64_MIN;
-    for (int d = 0; d < n; d++) {
-        const uint8_t *bd = b2 + n - d;
-        /* Each product fits 16 bits (255^2 = 65025) and the sum, at most 128 of them, 24:
-         * byte by byte into a 16-bit product is what the compiler widens in one SIMD
-         * multiply-accumulate. */
-        uint32_t dot = 0;
+    for (int reverse = 0; reverse <= mirror; reverse++) {
         for (int i = 0; i < n; i++) {
-            dot += (uint16_t)(a->data[i] * bd[i]);
+            b2[i] = b2[i + n] = b[reverse ? n - 1 - i : i];
         }
-        const int64_t num = n * (int64_t)dot - sum_a * sum_b;
-        if (num > peak_num) {
-            peak_num = num;
+        for (int d = 0; d < n; d++) {
+            const uint8_t *bd = b2 + n - d;
+            /* Each product fits 16 bits (255^2 = 65025) and the sum, at most 180 of them, 24:
+             * byte by byte into a 16-bit product is what the compiler widens in one SIMD
+             * multiply-accumulate. */
+            uint32_t dot = 0;
+            for (int i = 0; i < n; i++) {
+                dot += (uint16_t)(a[i] * bd[i]);
+            }
+            const int64_t num = n * (int64_t)dot - sum_a * sum_b;
+            if (num > peak_num) {
+                peak_num = num;
+            }
         }
     }
 
@@ -241,6 +233,30 @@ PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *
     }
     *out_pcc = peak;
     return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *b,
+                                       double *out_pcc) {
+    if (!out_pcc || !a || !b) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (ph_digest_revisions_differ(a, b)) {
+        return PH_ERR_REVISION_MISMATCH;
+    }
+    if (!ph_digests_comparable_as(a, b, PH_DIGEST_KIND_COEFFICIENTS)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+
+    return radial_peak(a->data, b->data, a->size, 0, out_pcc);
+}
+
+PH_API ph_error_t ph_radial_profile_similarity(const ph_radial_profile_t *a,
+                                               const ph_radial_profile_t *b, int include_mirror,
+                                               double *out_pcc) {
+    if (!a || !b || !out_pcc) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    return radial_peak(a->data, b->data, sizeof(a->data), include_mirror != 0, out_pcc);
 }
 
 static const char PH_HEX_DIGITS[] = "0123456789abcdef";

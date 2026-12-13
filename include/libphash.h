@@ -226,10 +226,8 @@ typedef enum {
                                      ///< started. Returned by ph_hash_files_ex() /
                                      ///< ph_hash_buffers_ex() and stored in the `status` of
                                      ///< every item they never reached.
-    PH_ERR_NO_STRUCTURE = -13,       ///< ph_radial_similarity() was given a digest with no
-                                     ///< structure to compare: the all-zero digest
-                                     ///< ph_compute_radial_hash() returns for an image with no
-                                     ///< angular structure (flat, or radially symmetric).
+    PH_ERR_NO_STRUCTURE = -13,       ///< A Radial digest or profile has constant bytes, so
+                                     ///< its Pearson correlation is undefined.
     PH_ERR_REVISION_MISMATCH = -14,  ///< Two digests compared state different revisions of
                                      ///< their algorithm (see ph_algorithm_revision()): its
                                      ///< values changed between the two releases that computed
@@ -465,14 +463,13 @@ PH_API void ph_free(ph_context_t *ctx);
  */
 
 /**
- * @brief Sets the gamma value applied by ph_compute_radial_hash(), and by nothing else.
+ * @brief Sets gamma for ph_compute_radial_hash() and ph_compute_radial_profile().
  *
  * Applied to the blurred grayscale image before the radial projections:
  * `out = (in / max)^gamma * max`, where `max` is the brightest value in it, as pHash
  * applies it. The default, 1.0, is the identity, and the step is skipped.
  *
- * @warning Despite living on the context, this setting affects **only** the Radial
- *          hash; every other algorithm ignores it. See docs/theory/radial.md.
+ * @warning Only the two Radial functions use this setting. See docs/theory/radial.md.
  *
  * @param ctx The context.
  * @param gamma The gamma value (e.g., 1.0). Must be finite and in (0.001, 1000]; NaN and
@@ -545,6 +542,7 @@ PH_API ph_error_t ph_context_set_phash_params(ph_context_t *ctx, int dct_size, i
  *
  * The digest is 40 bytes whatever the settings, so digests computed with different ones
  * cannot be told apart by size. Compare only digests computed alike.
+ * Only @p sigma also affects ph_compute_radial_profile().
  *
  * @changed{2.1.0} Radial revision 2 defaults to sigma 1 and samples each line
  * once per pixel of the longer working side (up to 4096 points). Calling
@@ -1439,6 +1437,46 @@ PH_NODISCARD PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *
  * @ingroup digests
  */
 PH_NODISCARD PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_digest);
+
+/**
+ * @brief Angular variances for rotation search, one byte per degree over a half turn.
+ * @since 2.1.0
+ * @ingroup digests
+ */
+typedef struct {
+    uint8_t data[180]; ///< Quantized profile starting at the horizontal. @since 2.1.0
+} ph_radial_profile_t;
+
+/**
+ * @brief Computes a rotation-tolerant Radial profile on the inscribed circle.
+ *
+ * Uses the Radial working image, sigma and gamma. The angle count is fixed at 180
+ * and the sample count equals the shorter working side. The projection and sample
+ * settings of ph_context_set_radial_params() apply only to ph_compute_radial_hash().
+ * Compare profiles with ph_radial_profile_similarity(). An image without angular
+ * structure gives an all-zero profile. On failure @p out_profile is untouched.
+ * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for a NULL argument,
+ *         @c PH_ERR_EMPTY_IMAGE before loading or @c PH_ERR_ALLOCATION_FAILED.
+ * @since 2.1.0
+ * @ingroup digests
+ */
+PH_NODISCARD PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx,
+                                                         ph_radial_profile_t *out_profile);
+
+/**
+ * @brief Finds the peak Pearson correlation over all 180 cyclic shifts.
+ *
+ * A nonzero @p include_mirror also tries the reversed profile at every shift.
+ * On success @p out_pcc receives the peak in [0, 1]. Choose a threshold for
+ * your images and mirror policy. On failure the output is unchanged.
+ * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for a NULL pointer or
+ *         @c PH_ERR_NO_STRUCTURE if either profile is constant.
+ * @since 2.1.0
+ * @ingroup compare
+ */
+PH_NODISCARD PH_API ph_error_t ph_radial_profile_similarity(const ph_radial_profile_t *a,
+                                                            const ph_radial_profile_t *b,
+                                                            int include_mirror, double *out_pcc);
 
 // --- Comparison Functions ---
 

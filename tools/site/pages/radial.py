@@ -395,7 +395,7 @@ def rotation_sweep(tool, base, angles):
     for a, row in zip(angles, rows[1:]):
         p, shift = peak_profile_correlation(ref, np.array(row["radial"]["variance"]))
         out.append({"angle": a, "digest": row["similarity"], "profile": p, "shift": shift,
-                    "variance": row["radial"]["variance"]})
+                    "circle": row["circle"], "variance": row["radial"]["variance"]})
     return rows[0], out
 # --8<-- [end:rotation]
 
@@ -455,11 +455,12 @@ def _rotation_figures(tool, base, out):
     save(shifted, out, "rotation-profile")
     save(sweep_fig, out, "rotation")
     lines = ["| Rotation | Digests: `ph_radial_similarity()` | Profiles: best shift | "
-             "Shift found |", "|---|---|---|---|"]
+             "Shift found | Inscribed circle: `ph_radial_profile_similarity()` |",
+             "|---|---|---|---|---|"]
     for a in TABLE_ANGLES:
         r = by[a]
         lines.append(f"| {a}° | {FORMAT.format(r['digest'])} | {FORMAT.format(r['profile'])} | "
-                     f"{r['shift']} |")
+                     f"{r['shift']} | {r['circle']:.5f} |")
     write_text(out, "rotation-table.md", "\n".join(lines))
     first = next(a for a in angles if by[a]["digest"] < REFERENCE[0])
     write_text(out, "rotation-numbers.md",

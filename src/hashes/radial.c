@@ -214,6 +214,89 @@ uint8_t *ph_radial_prepare(ph_context_t *ctx, int w, int h) {
     return blurred;
 }
 
+static int standardize(double *projection_variances, int projections) {
+    double sum_v = 0.0, sum_v_sq = 0.0;
+    for (int i = 0; i < projections; i++) {
+        sum_v += projection_variances[i];
+        sum_v_sq += projection_variances[i] * projection_variances[i];
+    }
+    double mean_v = sum_v / (double)projections;
+    double spread_sq = sum_v_sq / (double)projections - mean_v * mean_v;
+    if (mean_v <= PH_RADIAL_MIN_MEAN_VARIANCE ||
+        spread_sq <= PH_RADIAL_MIN_RELATIVE_SPREAD * mean_v * mean_v) {
+        return 0;
+    }
+    double spread = sqrt(spread_sq);
+    for (int i = 0; i < projections; i++) {
+        projection_variances[i] = (projection_variances[i] - mean_v) / spread;
+    }
+
+    return 1;
+}
+
+static void quantize(const double *coefficients, int count, uint8_t *out) {
+    double min_c = coefficients[0];
+    double max_c = coefficients[0];
+    for (int k = 1; k < count; k++) {
+        if (coefficients[k] < min_c) {
+            min_c = coefficients[k];
+        }
+        if (coefficients[k] > max_c) {
+            max_c = coefficients[k];
+        }
+    }
+
+    double span = max_c - min_c;
+    if (span <= 0.0) {
+        /* A constant vector has no range to map onto the byte scale. */
+        memset(out, 0, ph_size(count));
+        return;
+    }
+    for (int k = 0; k < count; k++) {
+        double q = coefficients[k] >= max_c ? 255.0 : 255.0 * (coefficients[k] - min_c) / span;
+        out[k] = (uint8_t)(q < 0.0 ? 0.0 : q > 255.0 ? 255.0 : q);
+    }
+}
+
+PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile_t *out_profile) {
+    if (!ctx || !out_profile) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (!ctx->image.is_loaded) {
+        return PH_ERR_EMPTY_IMAGE;
+    }
+    int w = ctx->image.width, h = ctx->image.height;
+    ph_radial_size(&w, &h);
+    int diameter = w < h ? w : h;
+    if (diameter < 2) {
+        memset(out_profile, 0, sizeof(*out_profile));
+        return PH_SUCCESS;
+    }
+    uint8_t *blurred = ph_radial_prepare(ctx, w, h);
+    if (!blurred) {
+        return PH_ERR_ALLOCATION_FAILED;
+    }
+
+    /* A fixed radius keeps each diameter inside the image at every rotation. */
+    enum {
+        angles = sizeof(out_profile->data),
+    };
+
+    double values[angles];
+    for (int i = 0; i < angles; i++) {
+        values[i] = ph_projection_variance(blurred, w, h, (w - 1) * 0.5, (h - 1) * 0.5,
+                                           (diameter - 1) * 0.5, (float)ph_cospi(i, angles),
+                                           (float)ph_sinpi(i, angles), diameter);
+    }
+    free(blurred);
+    if (standardize(values, angles)) {
+        quantize(values, angles, out_profile->data);
+    } else {
+        memset(out_profile, 0, sizeof(*out_profile));
+    }
+    return PH_SUCCESS;
+}
+
 PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_digest) {
     if (!ctx || !out_digest) {
         return PH_ERR_INVALID_ARGUMENT;
@@ -292,25 +375,12 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
      * and nothing for this descriptor to say. It yields an all-zero digest, as pHash does,
      * and ph_radial_similarity() refuses to score it. The two bounds are measured next to
      * PH_RADIAL_MIN_RELATIVE_SPREAD. */
-    double sum_v = 0.0, sum_v_sq = 0.0;
-    for (int i = 0; i < projections; i++) {
-        sum_v += projection_variances[i];
-        sum_v_sq += projection_variances[i] * projection_variances[i];
-    }
-    double mean_v = sum_v / (double)projections;
-    double spread_sq = sum_v_sq / (double)projections - mean_v * mean_v;
-    if (mean_v <= PH_RADIAL_MIN_MEAN_VARIANCE ||
-        spread_sq <= PH_RADIAL_MIN_RELATIVE_SPREAD * mean_v * mean_v) {
+    if (!standardize(projection_variances, projections)) {
         ph_arena_release(ctx, arena_mark);
         free(blurred);
         ph_digest_begin(out_digest, ctx, PH_ALGO_RADIAL);
         return PH_SUCCESS;
     }
-    double spread = sqrt(spread_sq);
-    for (int i = 0; i < projections; i++) {
-        projection_variances[i] = (projection_variances[i] - mean_v) / spread;
-    }
-
     /* The transform, and the whole point of it: it decorrelates neighbouring angles and
      * compresses 180 numbers into the 40 that carry the shape of the profile. */
     double coefficients[PH_RADIAL_COEFFS];
@@ -329,31 +399,6 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
      * caller's digest is written only on success. */
     ph_digest_begin(out_digest, ctx, PH_ALGO_RADIAL);
 
-    /* Quantise as pHash does: affine map from [min, max] over the 40 coefficients onto
-     * 0..255. */
-    double min_c = coefficients[0];
-    double max_c = coefficients[0];
-    for (int k = 1; k < PH_RADIAL_COEFFS; k++) {
-        if (coefficients[k] < min_c) {
-            min_c = coefficients[k];
-        }
-        if (coefficients[k] > max_c) {
-            max_c = coefficients[k];
-        }
-    }
-
-    double span = max_c - min_c;
-    if (span <= 0.0) {
-        /* Unreachable for a non-flat image -- coefficient 0 is the sum of the variances
-         * and the rest are differences -- but the map is undefined here, so say so
-         * rather than divide by zero. */
-        memset(out_digest->data, 0, PH_RADIAL_COEFFS);
-        return PH_SUCCESS;
-    }
-    for (int k = 0; k < PH_RADIAL_COEFFS; k++) {
-        double q = coefficients[k] >= max_c ? 255.0 : 255.0 * (coefficients[k] - min_c) / span;
-        out_digest->data[k] = (uint8_t)(q < 0.0 ? 0.0 : q > 255.0 ? 255.0 : q);
-    }
-
+    quantize(coefficients, PH_RADIAL_COEFFS, out_digest->data);
     return PH_SUCCESS;
 }

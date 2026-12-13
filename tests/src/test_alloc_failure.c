@@ -140,6 +140,7 @@ static blob_t read_file(const char *path) {
 typedef struct {
     uint64_t ahash, dhash, phash, whash_fast, whash_full;
     ph_digest_t bmh, mhash, color, moments, radial;
+    ph_radial_profile_t profile;
     int valid;
 } golden_t;
 
@@ -198,6 +199,20 @@ static void hash_battery(ph_context_t *ctx, golden_t *out, const golden_t *ref) 
     DIGEST_HASH(ph_compute_color_hash, color, "ph_compute_color_hash");
     DIGEST_HASH(ph_compute_color_moments_hash, moments, "ph_compute_color_moments_hash");
     DIGEST_HASH(ph_compute_radial_hash, radial, "ph_compute_radial_hash");
+
+    ph_radial_profile_t profile;
+    memset(&profile, 0xA5, sizeof(profile));
+    const ph_radial_profile_t before = profile;
+    int ok = check("ph_compute_radial_profile", ph_compute_radial_profile(ctx, &profile), allowed);
+    if (!ok && memcmp(&before, &profile, sizeof(profile)) != 0) {
+        defect("ph_compute_radial_profile wrote to the output on failure");
+    }
+    if (ok && out) {
+        out->profile = profile;
+    }
+    if (ok && ref && ref->valid && memcmp(&profile, &ref->profile, sizeof(profile)) != 0) {
+        defect("ph_compute_radial_profile returned a different profile after allocation failure");
+    }
 
 #undef U64_HASH
 #undef DIGEST_HASH

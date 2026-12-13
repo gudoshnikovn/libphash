@@ -562,7 +562,58 @@ static void test_radial_working_grid(void) {
     PASS("test_radial_working_grid");
 }
 
+static void test_profile(void) {
+    ph_context_t *ctx = NULL;
+    ASSERT_OK(ph_create(&ctx));
+    ph_radial_profile_t a = {{1}}, b = {{0}};
+    double score = -1;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_radial_profile(NULL, &a));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_radial_profile(ctx, NULL));
+    ASSERT_INT_EQ(PH_ERR_EMPTY_IMAGE, ph_compute_radial_profile(ctx, &a));
+    ASSERT_INT_EQ(1, a.data[0]);
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(NULL, &b, 0, &score));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, NULL, 0, &score));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, &b, 0, NULL));
+    uint8_t flat[16] = {0};
+    for (int w = 1; w <= 4; w++) {
+        ASSERT_OK(ph_load_from_pixels(ctx, flat, w, 4, 1, 0));
+        ASSERT_OK(ph_compute_radial_profile(ctx, &a));
+        ASSERT(memcmp(&a, &b, sizeof(a)) == 0);
+        ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_radial_profile_similarity(&a, &b, 1, &score));
+        ASSERT(score == -1);
+    }
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
+    ASSERT_OK(ph_compute_radial_profile(ctx, &a));
+    ASSERT_OK(ph_context_set_radial_params(ctx, 90, 12, 1.0f));
+    ASSERT_OK(ph_compute_radial_profile(ctx, &b));
+    ASSERT(memcmp(&a, &b, sizeof(a)) == 0);
+    for (int i = 0; i < 180; i++) {
+        b.data[i] = a.data[(179 - i + 17) % 180];
+    }
+    ASSERT_OK(ph_radial_profile_similarity(&a, &b, 0, &score));
+    ASSERT(score < 0.999);
+    ASSERT_OK(ph_radial_profile_similarity(&a, &b, 1, &score));
+    ASSERT_FLOAT_EQ(1.0, score, 1e-12);
+    const int angles[] = {1, 5, 30, 90, 137};
+    ph_context_t *turned = NULL;
+    ASSERT_OK(ph_create(&turned));
+    for (size_t i = 0; i < sizeof(angles) / sizeof(angles[0]); i++) {
+        image_t_rot r =
+            rotate_about_centre(ctx->image.raw_rgb, ctx->image.width, ctx->image.height, angles[i]);
+        ASSERT_OK(ph_load_from_pixels(turned, r.px, r.w, r.h, 3, 0));
+        ASSERT_OK(ph_compute_radial_profile(turned, &b));
+        free(r.px);
+        ASSERT_OK(ph_radial_profile_similarity(&a, &b, 0, &score));
+        printf("  profile %d degrees: %.5f\n", angles[i], score);
+        ASSERT(score > 0.95);
+    }
+    ph_free(turned);
+    ph_free(ctx);
+    PASS("test_profile");
+}
+
 int main() {
+    test_profile();
     test_radial_working_grid();
     test_bilinear_unit();
     test_radial_sees_banner_ends();
