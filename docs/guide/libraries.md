@@ -108,6 +108,13 @@ differences are in the work after it. The timing record and the time axis of
 the chart above still use revision 1 of Radial and wHash. For Radial revision 2, see the
 [hash-only measurements](../theory/radial.md#cost).
 
+The JPEG timings use full resolution. With libjpeg-turbo you can
+[request a smaller decode](performance.md#making-it-cheaper) before hashing.
+That saves work even for aHash, but changes the input pixels. The quality scores
+above do not establish recall for that setting. See the
+[paired timings and digest differences](../theory/preparation.md#decoding-at-a-reduced-scale)
+before choosing a scale.
+
 ??? info "How this was measured"
 
     One thread; each run reads the file, decodes it and hashes it, as a program that

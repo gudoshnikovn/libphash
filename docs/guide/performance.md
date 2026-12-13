@@ -119,7 +119,13 @@ it. On a 20-megapixel JPEG, loaded and hashed:
   a fraction of the pixels: the saving is largest with the hashes that cost the most per
   pixel. It changes the hash, a little for most algorithms and more for mHash
   ([Decoding at a reduced scale](../theory/preparation.md#decoding-at-a-reduced-scale)),
-  and applies to JPEG only.
+  and applies only to JPEGs decoded by libjpeg-turbo. Full resolution is the default.
+  For a collection of large photographs, try the smallest decode that still covers
+  the largest working grid you need. For example, a quarter-scale decode of the
+  large photograph above still covers mHash’s 512×512 grid. Check recall at your
+  threshold before adopting it. Record the scale and decoder with the index and use
+  the same policy for queries. The hash revision describes the computation on the
+  decoded pixels and cannot tell you how they were decoded.
 - **Load as grayscale**, with
   [`ph_context_set_load_grayscale()`](../api/loading.md#ph_context_set_load_grayscale), when
   every hash you compute is a grayscale one: on a JPEG, a part of the load is saved.
