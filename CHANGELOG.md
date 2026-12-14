@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bindings can initialize, read and apply a whole configuration with
+  `ph_config_init()`, `ph_context_get_config()` and `ph_context_set_config()`.
+  Each setter has a matching getter. The public header exposes defaults, limits
+  and `PH_HASH_FLAG()` and can be parsed before version header generation with
+  compilers supporting `__has_include`. `ph_error_name()` and `ph_digest_kind_name()`
+  return stable names for diagnostics and serialization (#19).
+
 - `ph_compute_radial_profile()` and `ph_radial_profile_similarity()` search across
   rotations and optionally reflections. The 180-byte `ph_radial_profile_t` is
   separate from `ph_digest_t`. Existing Radial hashes are unchanged (#40).

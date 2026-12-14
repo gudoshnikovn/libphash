@@ -148,8 +148,113 @@ void test_config_block_size() {
     printf("  [PASS] Block Size (BMH)\n");
 }
 
+static void test_snapshot(void) {
+    ph_context_t *ctx, *worker;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_create(&worker));
+
+    struct {
+        ph_config_t cfg;
+        int guard;
+    } future = {.guard = 42};
+
+    ph_config_t *cfg = &future.cfg;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_config_init(NULL, sizeof(*cfg)));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_config_init(cfg, sizeof(*cfg) - 1));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(ctx, cfg));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, cfg));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(ctx, NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, NULL));
+    ASSERT_OK(ph_config_init(cfg, sizeof(future)));
+    ASSERT_INT_EQ(PH_DEFAULT_RADIAL_SAMPLES, cfg->radial_samples);
+    ASSERT_OK(ph_context_set_config(worker, cfg));
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo_color_changed.jpeg"));
+    uint64_t original, after;
+    ASSERT_OK(ph_compute_ahash(ctx, &original));
+    cfg->gray_r = 1;
+    cfg->gray_g = 0;
+    cfg->gray_b = 0;
+    cfg->auto_orient = 0;
+    cfg->gamma = 2;
+    cfg->alpha_mode = PH_ALPHA_FORCE_INT32_;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, cfg));
+    ASSERT_OK(ph_compute_ahash(ctx, &after));
+    ASSERT_UINT64_EQ(original, after);
+    float gamma;
+    ASSERT_OK(ph_context_get_gamma(ctx, &gamma));
+    ASSERT_FLOAT_EQ(PH_DEFAULT_GAMMA, gamma, 0.0001);
+    cfg->alpha_mode = PH_ALPHA_IGNORE;
+    cfg->load_grayscale = -1;
+    ASSERT_OK(ph_context_set_config(ctx, cfg));
+    ASSERT_OK(ph_compute_ahash(ctx, &after));
+    ASSERT_MSG(original != after, "gray cache survived configuration change");
+    ASSERT_OK(ph_context_get_config(ctx, cfg));
+    ASSERT_INT_EQ(128, cfg->gray_r);
+    ASSERT_INT_EQ(1, cfg->load_grayscale);
+    ASSERT_INT_EQ(42, future.guard);
+    ASSERT_UINT64_EQ(sizeof(future), cfg->struct_size);
+    ASSERT_OK(ph_context_set_config(worker, cfg));
+    ph_free(ctx);
+    ph_config_t readback = {0};
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(worker, NULL));
+    ASSERT_OK(ph_context_get_gamma(worker, &readback.gamma));
+    ASSERT_MSG(readback.gamma == cfg->gamma, "gamma differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_phash_params(worker, NULL, NULL));
+    ASSERT_OK(ph_context_get_phash_params(worker, &readback.phash_dct_size,
+                                          &readback.phash_reduction_size));
+    ASSERT_MSG(readback.phash_dct_size == cfg->phash_dct_size, "phash_dct_size differs");
+    ASSERT_MSG(readback.phash_reduction_size == cfg->phash_reduction_size,
+               "phash_reduction_size differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_radial_params(worker, NULL, NULL, NULL));
+    ASSERT_OK(ph_context_get_radial_params(worker, &readback.radial_projections,
+                                           &readback.radial_samples, &readback.radial_sigma));
+    ASSERT_MSG(readback.radial_projections == cfg->radial_projections,
+               "radial_projections differs");
+    ASSERT_MSG(readback.radial_samples == cfg->radial_samples, "radial_samples differs");
+    ASSERT_MSG(readback.radial_sigma == cfg->radial_sigma, "radial_sigma differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_mhash_params(worker, NULL, NULL, NULL));
+    ASSERT_OK(ph_context_get_mhash_params(worker, &readback.mhash_alpha, &readback.mhash_level,
+                                          &readback.mhash_size));
+    ASSERT_MSG(readback.mhash_alpha == cfg->mhash_alpha, "mhash_alpha differs");
+    ASSERT_MSG(readback.mhash_level == cfg->mhash_level, "mhash_level differs");
+    ASSERT_MSG(readback.mhash_size == cfg->mhash_size, "mhash_size differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_block_params(worker, NULL));
+    ASSERT_OK(ph_context_get_block_params(worker, &readback.block_size));
+    ASSERT_MSG(readback.block_size == cfg->block_size, "block_size differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_whash_mode(worker, NULL));
+    ASSERT_OK(ph_context_get_whash_mode(worker, &readback.whash_mode));
+    ASSERT_MSG(readback.whash_mode == cfg->whash_mode, "whash_mode differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_max_pixels(worker, NULL));
+    ASSERT_OK(ph_context_get_max_pixels(worker, &readback.max_pixels));
+    ASSERT_MSG(readback.max_pixels == cfg->max_pixels, "max_pixels differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_load_grayscale(worker, NULL));
+    ASSERT_OK(ph_context_get_load_grayscale(worker, &readback.load_grayscale));
+    ASSERT_MSG(readback.load_grayscale == cfg->load_grayscale, "load_grayscale differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_alpha_mode(worker, NULL));
+    ASSERT_OK(ph_context_get_alpha_mode(worker, &readback.alpha_mode));
+    ASSERT_MSG(readback.alpha_mode == cfg->alpha_mode, "alpha_mode differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_auto_orient(worker, NULL));
+    ASSERT_OK(ph_context_get_auto_orient(worker, &readback.auto_orient));
+    ASSERT_MSG(readback.auto_orient == cfg->auto_orient, "auto_orient differs");
+    ph_free(worker);
+}
+
+static void test_names(void) {
+    ASSERT_INT_EQ(0, strcmp("PH_ERR_IO", ph_error_name(PH_ERR_IO)));
+    ASSERT_INT_EQ(0, strcmp("PH_SUCCESS", ph_error_name(PH_SUCCESS)));
+    ASSERT_INT_EQ(0, strcmp("unknown", ph_error_name((ph_error_t)-2)));
+    ASSERT_INT_EQ(0, strcmp("bits", ph_digest_kind_name(PH_DIGEST_KIND_BITS)));
+    ASSERT_INT_EQ(0, strcmp("unknown", ph_digest_kind_name((ph_digest_kind_t)-1)));
+    ASSERT_INT_EQ(PH_HASH_AHASH, PH_HASH_FLAG(PH_ALGO_AHASH));
+    ASSERT_INT_EQ(PH_HASH_DHASH, PH_HASH_FLAG(PH_ALGO_DHASH));
+    ASSERT_INT_EQ(PH_HASH_PHASH, PH_HASH_FLAG(PH_ALGO_PHASH));
+    ASSERT_INT_EQ(PH_HASH_WHASH, PH_HASH_FLAG(PH_ALGO_WHASH));
+}
+
 int main() {
     printf("Running Configuration Tests...\n");
+    test_snapshot();
+    test_names();
     test_config_gray_weights();
     test_config_gray_weights_read_back();
     test_config_phash_params();

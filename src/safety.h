@@ -9,10 +9,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Default cap on width*height before decoding a pixel buffer (decompression-bomb
- * protection). Overridable via ph_context_set_max_pixels(); 0 disables it. */
-#define PH_DEFAULT_MAX_PIXELS ((uint64_t)256 * 1024 * 1024)
-
 /* A dimension, count or index as a size_t, for size and address arithmetic.
  *
  * Dimensions reach the library as int -- through the public API and the configuration --

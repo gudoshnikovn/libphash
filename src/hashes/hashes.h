@@ -31,8 +31,7 @@
 /* The one place a digest's size and kind are decided (src/hashes/algorithm.c).
  * ph_digest_info() reports it, and every ph_compute_* that returns a digest starts from
  * ph_digest_begin(), so the two cannot disagree. `algo` must be a valid ph_algorithm_t. */
-void ph_digest_shape(const struct ph_context_config *config, ph_algorithm_t algo, uint8_t *size,
-                     uint8_t *kind);
+void ph_digest_shape(const ph_config_t *config, ph_algorithm_t algo, uint8_t *size, uint8_t *kind);
 
 /* Zeroes *out, sets its size and kind from ph_digest_shape(), and its algorithm and
  * revision. */
@@ -128,10 +127,10 @@ void ph_haar_2d_level_inverse(float *data, int size, int stride, float *temp_row
 const float *ph_get_dct_matrix_32(void);
 
 #define PH_HASH_FLAGS_ALL     (PH_HASH_AHASH | PH_HASH_DHASH | PH_HASH_PHASH | PH_HASH_WHASH)
-#define PH_DCT_SIZE           32
-#define PH_DCT_REDUCTION_SIZE 8             // We use the top-left 8x8 coefficients
-#define PH_CORE_HASH_SIZE     8             // Standard 8x8 grid for ahash/dhash/phash
-#define PH_BLOCK_SIZE         16            // 16x16 grid for BMH
+#define PH_DCT_SIZE           PH_DEFAULT_PHASH_DCT_SIZE
+#define PH_DCT_REDUCTION_SIZE PH_DEFAULT_PHASH_REDUCTION_SIZE
+#define PH_CORE_HASH_SIZE     8 // Standard 8x8 grid for ahash/dhash/phash
+#define PH_BLOCK_SIZE         PH_DEFAULT_BLOCK_SIZE
 #define PH_HAAR_SCALE         1.41421356237 // sqrt(2) for Haar wavelet normalization
 /* Radial: 180 angles over [0, pi) -- the Radon transform is symmetric, so 180 covers the
  * whole circle -- reduced by a 1D DCT to 40 coefficients, which are the hash. Both
@@ -146,8 +145,8 @@ const float *ph_get_dct_matrix_32(void);
  *   3x3 windows of that grid, stride 4, give 8 * 8 = 64 windows of 9 values
  *   64 * 9 = 576 bits = 72 bytes
  */
-#define PH_MH_ALPHA           2.0f
-#define PH_MH_LEVEL           1.0f
+#define PH_MH_ALPHA           PH_DEFAULT_MHASH_ALPHA
+#define PH_MH_LEVEL           PH_DEFAULT_MHASH_LEVEL
 #define PH_MH_EQUALIZE_LEVELS 256
 #define PH_MH_GRID            31
 
@@ -156,23 +155,23 @@ const float *ph_get_dct_matrix_32(void);
  * because the ratio between the kernel's scale and the block grid is the one thing in
  * this algorithm that decides what it sees. The default is pHash's: a sweep of the
  * alternatives finds none better -- see docs/algorithm-provenance.md. */
-#define PH_MH_IMAGE_SIZE       512
-#define PH_MH_MIN_IMAGE_SIZE   (PH_MH_GRID * 2)
-#define PH_MH_MAX_IMAGE_SIZE   4096
+#define PH_MH_IMAGE_SIZE       PH_DEFAULT_MHASH_SIZE
+#define PH_MH_MIN_IMAGE_SIZE   PH_MHASH_SIZE_MIN
+#define PH_MH_MAX_IMAGE_SIZE   PH_MHASH_SIZE_MAX
 #define PH_MH_BLOCK_PIXELS     16
-#define PH_MH_MAX_KERNEL_SIDE  65
+#define PH_MH_MAX_KERNEL_SIDE  PH_MHASH_KERNEL_SIDE_MAX
 #define PH_MH_WINDOW           3
 #define PH_MH_WINDOW_STRIDE    4
 #define PH_MH_WINDOWS_PER_AXIS 8
 #define PH_MH_BITS  (PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOW * PH_MH_WINDOW)
 #define PH_MH_BYTES (PH_MH_BITS / 8)
 
-#define PH_RADIAL_PROJECTIONS   180
+#define PH_RADIAL_PROJECTIONS   PH_DEFAULT_RADIAL_PROJECTIONS
 #define PH_RADIAL_COEFFS        40
 #define PH_RADIAL_SHORT_SIDE    256
-#define PH_RADIAL_DEFAULT_SIGMA 1.0f
+#define PH_RADIAL_DEFAULT_SIGMA PH_DEFAULT_RADIAL_SIGMA
 /* Internal sentinel. Explicit sample counts still start at two. */
-#define PH_RADIAL_AUTO_SAMPLES  0
+#define PH_RADIAL_AUTO_SAMPLES  PH_DEFAULT_RADIAL_SAMPLES
 
 int ph_radial_samples(int w, int h);
 void ph_radial_size(int *w, int *h);
@@ -186,7 +185,7 @@ double ph_radial_radius(int w, int h, float c, float sn);
  * rejects it instead. Lower bound is a bare `> 0.0f`: that same function leaves `dst`
  * entirely unwritten for a non-positive sigma (a precondition, not a clamp), so 0 or
  * negative values must never reach it. */
-#define PH_RADIAL_MAX_SIGMA (64.0f / 3.0f)
+#define PH_RADIAL_MAX_SIGMA PH_RADIAL_SIGMA_MAX
 
 /* When an image has no angular structure for Radial to describe. No source specifies it;
  * both bounds are this library's, set by measurement. The projection variances are in
@@ -217,8 +216,8 @@ double ph_radial_radius(int w, int h, float c, float sn);
 /* Hard upper bounds for the pHash DCT: ph_dct2_partial() uses a fixed
  * 32*8 stack scratch buffer, and the resulting hash must fit into 64 bits
  * (reduction_size^2 <= 64). Anything above is rejected, never clamped. */
-#define PH_DCT_MAX_SIZE           32
-#define PH_DCT_MAX_REDUCTION_SIZE 8
+#define PH_DCT_MAX_SIZE           PH_PHASH_DCT_SIZE_MAX
+#define PH_DCT_MAX_REDUCTION_SIZE PH_PHASH_REDUCTION_SIZE_MAX
 
 /* Hard lower bound for reduction_size. The DC coefficient takes no part in choosing the
  * threshold (ph_median_bitpack_margin(dct_out, n = reduction_size^2, median_from = 1, ...))
@@ -237,7 +236,7 @@ double ph_radial_radius(int w, int h, float c, float sn);
  * At 2 and 3 most unrelated images collide; 4 is the first size at which nearly every
  * distinct image gets its own hash. Above it the gain is gradual, a trade of length for
  * precision that stays the caller's choice. 1 would leave no AC bit at all. */
-#define PH_DCT_MIN_REDUCTION_SIZE 4
+#define PH_DCT_MIN_REDUCTION_SIZE PH_PHASH_REDUCTION_SIZE_MIN
 
 /* Hard upper bounds for the remaining tunable parameters. Every one of them is
  * derived from a real limit of the implementation, not picked as a round number; the
@@ -253,14 +252,14 @@ double ph_radial_radius(int w, int h, float c, float sn);
  * fits exactly; 33*33 = 1089 bits = 137 bytes does not. The two _Static_asserts below
  * tie the bound to PH_DIGEST_MAX_BYTES rather than to a literal.
  * block_size affects BMH only -- mHash has its own parameters. */
-#define PH_BLOCK_MAX_SIZE 32
+#define PH_BLOCK_MAX_SIZE PH_BLOCK_SIZE_MAX
 
 /* Hard lower bound for block_size. At block_size == 1 the grid is a single block
  * whose mean is itself; the "median" of one value is that same value, the threshold is
  * ">= median", so the comparison is always true and the one output bit is always 1 --
  * digest 0x01 for every image, regardless of content. 2 is the smallest grid that can
  * produce blocks with different means and therefore a content-dependent bit pattern. */
-#define PH_BLOCK_MIN_SIZE 2
+#define PH_BLOCK_MIN_SIZE PH_BLOCK_SIZE_MIN
 
 /* Each projection requires one bilinear read per sample. Capping both
  * dimensions at 4096 bounds a configured grid at 2^24 reads, including
@@ -269,9 +268,9 @@ double ph_radial_radius(int w, int h, float c, float sn);
  *
  * The lower bound on projections is a hard one: a DCT of an n-element vector has n
  * coefficients, so fewer angles than PH_RADIAL_COEFFS cannot produce the hash at all. */
-#define PH_RADIAL_MIN_PROJECTIONS PH_RADIAL_COEFFS
-#define PH_RADIAL_MAX_PROJECTIONS 4096
-#define PH_RADIAL_MAX_SAMPLES     4096
+#define PH_RADIAL_MIN_PROJECTIONS PH_RADIAL_PROJECTIONS_MIN
+#define PH_RADIAL_MAX_PROJECTIONS PH_RADIAL_PROJECTIONS_MAX
+#define PH_RADIAL_MAX_SAMPLES     PH_RADIAL_SAMPLES_MAX
 
 /* Hard lower bound for samples. Variance is undefined-in-effect for a single
  * observation: with one sample per projection, every projection's variance is exactly 0
@@ -279,7 +278,7 @@ double ph_radial_radius(int w, int h, float c, float sn);
  * catch -- so at samples == 1 the digest is all zeroes for every image,
  * independent of content. 2 is the smallest sample count for which a projection's variance
  * can be nonzero. */
-#define PH_RADIAL_MIN_SAMPLES 2
+#define PH_RADIAL_MIN_SAMPLES PH_RADIAL_SAMPLES_MIN
 
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert((PH_BLOCK_MAX_SIZE * PH_BLOCK_MAX_SIZE + 7) / 8 <= PH_DIGEST_MAX_BYTES,

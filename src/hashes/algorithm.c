@@ -53,8 +53,7 @@ static int ph_algorithm_is_valid(ph_algorithm_t algo) {
 /* A uint64_t hash as a digest: 8 bytes, most significant first. */
 #define PH_UINT64_DIGEST_BYTES 8
 
-void ph_digest_shape(const struct ph_context_config *config, ph_algorithm_t algo, uint8_t *size,
-                     uint8_t *kind) {
+void ph_digest_shape(const ph_config_t *config, ph_algorithm_t algo, uint8_t *size, uint8_t *kind) {
     switch (algo) {
         case PH_ALGO_AHASH:
         case PH_ALGO_DHASH:
@@ -109,8 +108,8 @@ PH_API ph_error_t ph_digest_info(const ph_context_t *ctx, ph_algorithm_t algo, s
     if (!ph_algorithm_is_valid(algo)) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    struct ph_context_config defaults;
-    const struct ph_context_config *config = &defaults;
+    ph_config_t defaults;
+    const ph_config_t *config = &defaults;
     if (ctx) {
         config = &ctx->config;
     } else {

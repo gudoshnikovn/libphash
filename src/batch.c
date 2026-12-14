@@ -231,7 +231,7 @@ typedef void (*ph_batch_process_fn)(ph_context_t *ctx, void *item, uint32_t flag
 /* Everything about one batch call beyond its items: the configuration every worker
  * context starts from (NULL = ph_create()'s defaults) and the caller's callbacks. */
 typedef struct {
-    const struct ph_context_config *config;
+    const ph_config_t *config;
     ph_batch_continue_fn should_continue;
     ph_batch_progress_fn on_progress;
     void *user_data;
@@ -543,7 +543,7 @@ static ph_error_t ph_hash_batch(void *items_base, size_t item_stride, size_t n, 
 
     /* The template's configuration is copied here, on the calling thread, so no worker
      * ever reads the caller's context. */
-    struct ph_context_config config;
+    ph_config_t config;
     ph_batch_hooks_t hooks = {
         .config = NULL,
         .should_continue = options->should_continue,

@@ -7,18 +7,18 @@
 #include <libphash.h>
 #include <stdio.h>
 
-/* Every context that computes hashes to be compared with each other is configured by
- * this one function, so that they all compute them alike. Each setter returns
- * PH_ERR_INVALID_ARGUMENT for a value out of range and leaves the context as it was. */
+/* Start from library defaults. If any setting is refused, none takes effect. */
 static ph_error_t configure(ph_context_t *ctx) {
-    ph_error_t err;
-    if ((err = ph_context_set_max_pixels(ctx, 50u * 1000u * 1000u)) != PH_SUCCESS ||
-        (err = ph_context_set_alpha_mode(ctx, PH_ALPHA_BLEND_WHITE)) != PH_SUCCESS ||
-        (err = ph_context_set_gray_weights(ctx, 1, 1, 1)) != PH_SUCCESS ||
-        (err = ph_context_set_block_params(ctx, 8)) != PH_SUCCESS) {
+    ph_config_t config;
+    ph_error_t err = ph_config_init(&config, sizeof(config));
+    if (err != PH_SUCCESS) {
         return err;
     }
-    return PH_SUCCESS;
+    config.max_pixels = 50u * 1000u * 1000u;
+    config.alpha_mode = PH_ALPHA_BLEND_WHITE;
+    config.gray_r = config.gray_g = config.gray_b = 1;
+    config.block_size = 8;
+    return ph_context_set_config(ctx, &config);
 }
 
 static int fail(ph_context_t *ctx, const char *what, ph_error_t err) {
@@ -43,8 +43,8 @@ int main(int argc, char **argv) {
         return fail(ctx, "configure", err);
     }
 
-    /* The grayscale weights are stored normalized to a sum of 128, so they are the one
-     * setting with a getter. A digest's size follows from the settings too. */
+    /* The grayscale weights are stored normalized to a sum of 128, as the getter shows. A digest's
+     * size follows from the settings too. */
     int r, g, b;
     size_t bmh_size;
     if (ph_context_get_gray_weights(ctx, &r, &g, &b) != PH_SUCCESS ||

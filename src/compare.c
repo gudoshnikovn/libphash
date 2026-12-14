@@ -270,6 +270,10 @@ static const char *const PH_DIGEST_KIND_NAMES[] = {
 };
 #define PH_DIGEST_KIND_COUNT (sizeof(PH_DIGEST_KIND_NAMES) / sizeof(*PH_DIGEST_KIND_NAMES))
 
+PH_API const char *ph_digest_kind_name(ph_digest_kind_t kind) {
+    return (unsigned)kind < PH_DIGEST_KIND_COUNT ? PH_DIGEST_KIND_NAMES[kind] : "unknown";
+}
+
 _Static_assert(PH_DIGEST_KIND_COUNT == PH_DIGEST_KIND_VECTOR16 + 1,
                "every digest kind needs a name in its text form");
 /* The longest algorithm and revision part: the longest name and a uint8_t revision. */

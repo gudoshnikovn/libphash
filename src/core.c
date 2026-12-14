@@ -8,6 +8,40 @@
 #include <stdlib.h>
 #include <string.h>
 
+PH_API const char *ph_error_name(ph_error_t err) {
+    switch (err) {
+        case PH_SUCCESS:
+            return "PH_SUCCESS";
+        case PH_ERR_ALLOCATION_FAILED:
+            return "PH_ERR_ALLOCATION_FAILED";
+        case PH_ERR_INVALID_ARGUMENT:
+            return "PH_ERR_INVALID_ARGUMENT";
+        case PH_ERR_EMPTY_IMAGE:
+            return "PH_ERR_EMPTY_IMAGE";
+        case PH_ERR_IMAGE_TOO_LARGE:
+            return "PH_ERR_IMAGE_TOO_LARGE";
+        case PH_ERR_UNSUPPORTED_FORMAT:
+            return "PH_ERR_UNSUPPORTED_FORMAT";
+        case PH_ERR_CORRUPT_DATA:
+            return "PH_ERR_CORRUPT_DATA";
+        case PH_ERR_DECODER_UNAVAILABLE:
+            return "PH_ERR_DECODER_UNAVAILABLE";
+        case PH_ERR_IO:
+            return "PH_ERR_IO";
+        case PH_ERR_REQUIRES_COLOR:
+            return "PH_ERR_REQUIRES_COLOR";
+        case PH_ERR_CANCELLED:
+            return "PH_ERR_CANCELLED";
+        case PH_ERR_NO_STRUCTURE:
+            return "PH_ERR_NO_STRUCTURE";
+        case PH_ERR_REVISION_MISMATCH:
+            return "PH_ERR_REVISION_MISMATCH";
+        case PH_ERR_FORCE_INT32_:
+        default:
+            return "unknown";
+    }
+}
+
 PH_API const char *ph_get_error_string(ph_error_t err) {
     switch (err) {
         case PH_SUCCESS:

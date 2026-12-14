@@ -5,11 +5,9 @@ description: 'All thirteen libphash context settings with their defaults, when e
 
 # Configuring a context
 
-A context carries its settings next to the image: thirteen `ph_context_set_*()`
-functions, each with a default that a freshly created context already has. This page lists
-all of them, says when each one is read, which ones change the value of a hash, and how to
-give every context in a program, and every worker of a batch, the same configuration. What
-a setting does to a particular hash, measured, is on that algorithm's page.
+A context holds an image and thirteen settings. Change one with its setter or
+apply a complete [configuration](../api/params.md#ph_config_t) in one call.
+The tables below show which settings affect each hash and when they take effect.
 
 ## Every setting
 
@@ -101,8 +99,9 @@ Every setting except the size limit can change a value:
 
 ## Reading the configuration back
 
-[`ph_context_get_gray_weights()`](../api/params.md#ph_context_get_gray_weights) is the only
-getter. The grayscale weights are the one setting stored differently from what was passed:
+Each setter has a matching getter. For example,
+[`ph_context_get_gray_weights()`](../api/params.md#ph_context_get_gray_weights)
+returns the weights used for conversion. Before storage,
 they are scaled to a sum of 128, the red and green shares rounded down and blue taking the
 rest, so (1, 1, 1) is stored as (42, 42, 44). Every other setter stores its value as given,
 a flag as on or off, so the value the program passed is the value in use.
@@ -114,10 +113,20 @@ algorithm's is fixed.
 
 ## The same settings everywhere
 
-There is no function that copies one context's settings into another. A program that
-hashes on several threads, where each thread has its own context, configures every
-context with one function, so that a new setting cannot reach some contexts and miss
-others (the `configure()` function in the example below).
+Initialize a local `ph_config_t cfg` with
+[`ph_config_init(&cfg, sizeof(cfg))`](../api/params.md#ph_config_init).
+This fills in the defaults and records the size of the caller's buffer. To start
+from an existing context, call
+[`ph_context_get_config(source, &cfg)`](../api/params.md#ph_context_get_config)
+before editing the fields. Check each return value before continuing.
+
+Call [`ph_context_set_config(worker, &cfg)`](../api/params.md#ph_context_set_config)
+for each worker before starting its thread. Each context keeps its own copy.
+A failed update leaves all previous settings intact. A successful update leaves
+the current image loaded. To change how that image is decoded, load it again.
+
+A snapshot can represent automatic Radial sampling with `radial_samples = 0`.
+The individual Radial setter still requires an explicit count of at least two.
 
 The batch functions take the configuration from a template instead:
 [`ph_hash_files_ex()`](../api/batch.md#ph_hash_files_ex) and

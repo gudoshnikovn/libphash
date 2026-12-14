@@ -121,9 +121,9 @@ ph_error_t ph_apply_exif_orientation(uint8_t **data, int *width, int *height, in
  * from different images no better: the same on photographs, a little worse for aHash,
  * wHash, BMH and mHash on synthetic images (measured in docs/theory/preparation.md). A
  * closer decimal approximation does not track discrimination, so this triple is kept. */
-#define PH_GRAY_R 38
-#define PH_GRAY_G 75
-#define PH_GRAY_B 15
+#define PH_GRAY_R PH_DEFAULT_GRAY_R
+#define PH_GRAY_G PH_DEFAULT_GRAY_G
+#define PH_GRAY_B PH_DEFAULT_GRAY_B
 
 /* Grayscale weights are integers over PH_GRAY_WEIGHT_SCALE, and the conversion divides by
  * it with a right shift: every pixel is (r*wr + g*wg + b*wb) >> PH_GRAY_WEIGHT_SHIFT.
@@ -142,20 +142,18 @@ _Static_assert(PH_GRAY_R + PH_GRAY_G + PH_GRAY_B == PH_GRAY_WEIGHT_SCALE,
  * before the power step and rescales by the same maximum after, so a gamma of 1.0 is
  * exactly a no-op regardless of image content (see ph_apply_gamma(),
  * src/image/color.c). docs/algorithm-provenance.md section 7 has the measurements. */
-#define PH_DEFAULT_GAMMA 1.0f
-#define PH_GAMMA_EPSILON 0.001f
+
+#define PH_GAMMA_EPSILON PH_GAMMA_MIN_EXCLUSIVE
 
 /* Upper bound on gamma, which is the exponent applied to a pixel (see PH_DEFAULT_GAMMA
  * above). With PH_GAMMA_EPSILON it keeps the exponent inside [0.001, 1000], a range
  * symmetric about 1.0 in log scale; ph_context_set_gamma()'s isfinite() check rejects
  * NaN and infinity. */
-#define PH_GAMMA_MAX 1000.0f
 
 /* Upper bound on r + g + b in ph_context_set_gray_weights(). The weights are
  * normalized to sum to 128 via (w * 128) / sum, and with sum <= INT_MAX / 255 the
  * product w * 128 (w <= sum) stays well inside int. Expressed against 255 rather than
  * 128 so that the un-normalized weights are also safe to multiply by a full-range
  * 8-bit sample, should any future code path do so. */
-#define PH_GRAY_WEIGHT_MAX_SUM ((long long)INT_MAX / 255)
 
 #endif /* PH_IMAGE_IMAGE_H */
