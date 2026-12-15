@@ -23,6 +23,9 @@ the reserved bytes in `ph_digest_t`. Treat `ph_context_t` as opaque. Skip width 
 private headers and deprecated functions. Read [build features](../api/build.md#ph_get_build_features)
 directly. Both the descriptor and its strings belong to the library.
 
+For logs, use `ph_error_name()` for error codes and `ph_digest_kind_name()` for
+digest kinds. Keep the numeric values available to callers.
+
 ## Configure a worker
 
 Initialize a [configuration](../api/params.md#ph_config_init) with the size of the
@@ -35,6 +38,14 @@ can change. Use `ph_context_get_config()` to capture the effective settings.
 Serialize all calls on one context, including reads of diagnostics. If a binding
 releases its runtime lock during a library call, hold a separate lock on that
 context. Separate workers may share a read-only configuration snapshot.
+
+## Inspect an encoded buffer
+
+Use `ph_detect_format()` for a quick signature check. Report the format with
+`ph_format_name()` and the decoder with `ph_format_decoder()`. A null decoder
+means this build cannot decode the format. To read dimensions, initialize a
+`ph_image_info_t info` with `ph_image_info_init(&info, sizeof(info))` and pass
+it to `ph_probe_memory()`. A readable header does not guarantee a successful load.
 
 ## Pass pixels and streams
 

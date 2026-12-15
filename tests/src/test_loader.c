@@ -1057,7 +1057,23 @@ static void test_truncated_pixel_data_rejected(void) {
     PASS("test_truncated_pixel_data_rejected");
 }
 
+/* Simulate a decoder accepting a header the metadata probe cannot parse. */
+static void test_metadata_fallback(void) {
+    const uint8_t header[] = {0xFF, 0xD8};
+    for (int channels = 1; channels <= 4; channels++) {
+        ph_image_info_t info;
+        ph_describe_decoded_image(header, sizeof(header), 23, 17, channels, &info);
+        ASSERT_INT_EQ(PH_FORMAT_JPEG, info.format);
+        ASSERT_INT_EQ(23, info.width);
+        ASSERT_INT_EQ(17, info.height);
+        ASSERT_INT_EQ(channels, info.channels);
+        ASSERT_INT_EQ(channels % 2 == 0, info.has_alpha);
+        ASSERT_INT_EQ(1, info.orientation);
+    }
+}
+
 int main() {
+    test_metadata_fallback();
     test_stb_path_limits();
     test_jpeg_marker_boundaries();
     test_truncated_input_rejected_in_every_build();

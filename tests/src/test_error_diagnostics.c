@@ -593,6 +593,13 @@ static int oom_row_shim_effective(void) {
 #endif
 }
 
+static ptrdiff_t empty_stream(void *user, uint8_t *dst, size_t capacity) {
+    (void)user;
+    (void)dst;
+    (void)capacity;
+    return 0;
+}
+
 static void row_allocation_failed(ph_context_t *ctx) {
     if (!oom_row_shim_effective()) {
         printf("  %-28s -> SKIPPED (allocator shim does not intercept this build)\n",
@@ -610,6 +617,13 @@ static void row_allocation_failed(ph_context_t *ctx) {
     ph_shim_reset();
     ASSERT_INT_EQ(PH_SUCCESS, baseline);
     ASSERT(n > 0);
+
+    ph_shim_arm(1);
+    ph_error_t stream_error = ph_load_from_callback(ctx, empty_stream, NULL, 16);
+    ph_shim_disarm();
+    ph_shim_reset();
+    ASSERT_INT_EQ(PH_ERR_ALLOCATION_FAILED, stream_error);
+    ASSERT_INT_EQ(0, ph_is_loaded(ctx));
 
     /* Leak accounting across these injected failures is not this row's job -- that is
      * swept exhaustively, scenario by scenario with a fresh context each time, by

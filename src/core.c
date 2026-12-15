@@ -109,22 +109,6 @@ PH_API ph_error_t ph_create(ph_context_t **out_ctx) {
     return PH_SUCCESS;
 }
 
-/* Picks the right EXIF-orientation scanner for the encoded (still-compressed)
- * bytes based on magic, or reports "no transform needed" (1) for anything else. */
-static int ph_scan_orientation(const uint8_t *data, size_t len) {
-    static const uint8_t png_sig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-    if (len >= 2 && data[0] == 0xFF && data[1] == 0xD8) {
-        return ph_exif_orientation_from_jpeg(data, len);
-    }
-    if (ph_magic_is_webp(data, len)) {
-        return ph_exif_orientation_from_webp(data, len);
-    }
-    if (len >= 8 && memcmp(data, png_sig, 8) == 0) {
-        return ph_exif_orientation_from_png(data, len);
-    }
-    return 1;
-}
-
 PH_API int ph_get_last_os_error(const ph_context_t *ctx) {
     return ctx ? ctx->diagnostics->os_error : 0;
 }
@@ -194,16 +178,7 @@ static ph_error_t ph_load_encoded_bytes(ph_context_t *ctx, const uint8_t *data, 
     }
 
     ph_image_info_t *source = &ctx->image.source;
-    ph_image_info_init(source, sizeof(*source));
-    if (ph_probe_memory(data, length, source) != PH_SUCCESS) {
-        /* A decoder may accept a nonstandard header. Keep its successful load. */
-        source->format = ph_detect_format(data, length);
-        source->width = w;
-        source->height = h;
-        source->channels = ch;
-        source->has_alpha = ch == 2 || ch == 4;
-        source->orientation = ph_scan_orientation(data, length);
-    }
+    ph_describe_decoded_image(data, length, w, h, ch, source);
     /* A decoder hands alpha back as a fourth (or, gray, second) channel; nothing past this
      * point sees it. */
     ph_resolve_alpha(&decoded, ph_size(w) * ph_size(h), &ch, ctx->config.alpha_mode);

@@ -3,9 +3,44 @@
 
 #include <string.h>
 
+static void invalid_views(ph_context_t *ctx) {
+    uint8_t pixels[12] = {0};
+    ph_pixel_layout_t v;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_pixel_layout_init(NULL, sizeof(v)));
+    ASSERT_OK(ph_pixel_layout_init(&v, sizeof(v)));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(NULL, pixels, 2, 2, &v));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, NULL, 2, 2, &v));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, pixels, 2, 2, NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, pixels, 0, 2, &v));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, pixels, 2, 0, &v));
+    ASSERT_OK(ph_context_set_max_pixels(ctx, 3));
+    ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, ph_load_from_pixels_ex(ctx, pixels, 2, 2, &v));
+    ASSERT_OK(ph_context_set_max_pixels(ctx, 0));
+    ph_pixel_layout_t bad[11];
+    for (size_t i = 0; i < 11; ++i) {
+        bad[i] = v;
+    }
+    bad[0].struct_size = 0;
+    bad[1].format = (ph_pixel_format_t)-1;
+    bad[2].bits_per_channel = 12;
+    bad[3].orientation = 0;
+    bad[4].orientation = 9;
+    bad[5].premultiplied = 1;
+    bad[6].pixel_stride = PTRDIFF_MIN;
+    bad[7].pixel_stride = 2;
+    bad[8].pixel_stride = PTRDIFF_MAX;
+    bad[9].row_stride = 2;
+    bad[10].row_stride = PTRDIFF_MAX;
+    for (size_t i = 0; i < 11; ++i) {
+        ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, pixels, 2, 2, &bad[i]));
+        ASSERT(!ph_is_loaded(ctx));
+    }
+}
+
 int main(void) {
     ph_context_t *ctx;
     ASSERT_OK(ph_create(&ctx));
+    invalid_views(ctx);
     ph_pixel_layout_t view;
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_pixel_layout_init(&view, 0));
     ASSERT_OK(ph_pixel_layout_init(&view, sizeof(view)));

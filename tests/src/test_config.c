@@ -166,6 +166,8 @@ static void test_snapshot(void) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(ctx, NULL));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, NULL));
     ASSERT_OK(ph_config_init(cfg, sizeof(future)));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(NULL, cfg));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(NULL, cfg));
     ASSERT_INT_EQ(PH_DEFAULT_RADIAL_SAMPLES, cfg->radial_samples);
     ASSERT_OK(ph_context_set_config(worker, cfg));
     ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo_color_changed.jpeg"));
@@ -196,6 +198,23 @@ static void test_snapshot(void) {
     ASSERT_OK(ph_context_set_config(worker, cfg));
     ph_free(ctx);
     ph_config_t readback = {0};
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(NULL, &readback.gamma));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_context_get_phash_params(worker, &readback.phash_dct_size, NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_context_get_radial_params(worker, &readback.radial_projections, NULL,
+                                               &readback.radial_sigma));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_context_get_radial_params(worker, &readback.radial_projections,
+                                               &readback.radial_samples, NULL));
+    ASSERT_INT_EQ(
+        PH_ERR_INVALID_ARGUMENT,
+        ph_context_get_mhash_params(worker, &readback.mhash_alpha, NULL, &readback.mhash_size));
+    ASSERT_INT_EQ(
+        PH_ERR_INVALID_ARGUMENT,
+        ph_context_get_mhash_params(worker, &readback.mhash_alpha, &readback.mhash_level, NULL));
+    ASSERT_INT_EQ(0, readback.radial_projections);
+    ASSERT_INT_EQ(0, readback.phash_dct_size);
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(worker, NULL));
     ASSERT_OK(ph_context_get_gamma(worker, &readback.gamma));
     ASSERT_MSG(readback.gamma == cfg->gamma, "gamma differs");
@@ -240,8 +259,21 @@ static void test_snapshot(void) {
 }
 
 static void test_names(void) {
-    ASSERT_INT_EQ(0, strcmp("PH_ERR_IO", ph_error_name(PH_ERR_IO)));
-    ASSERT_INT_EQ(0, strcmp("PH_SUCCESS", ph_error_name(PH_SUCCESS)));
+    ASSERT_STR_EQ("PH_SUCCESS", ph_error_name(PH_SUCCESS));
+    ASSERT_STR_EQ("PH_ERR_ALLOCATION_FAILED", ph_error_name(PH_ERR_ALLOCATION_FAILED));
+    ASSERT_STR_EQ("PH_ERR_INVALID_ARGUMENT", ph_error_name(PH_ERR_INVALID_ARGUMENT));
+    ASSERT_STR_EQ("PH_ERR_EMPTY_IMAGE", ph_error_name(PH_ERR_EMPTY_IMAGE));
+    ASSERT_STR_EQ("PH_ERR_IMAGE_TOO_LARGE", ph_error_name(PH_ERR_IMAGE_TOO_LARGE));
+    ASSERT_STR_EQ("PH_ERR_UNSUPPORTED_FORMAT", ph_error_name(PH_ERR_UNSUPPORTED_FORMAT));
+    ASSERT_STR_EQ("PH_ERR_CORRUPT_DATA", ph_error_name(PH_ERR_CORRUPT_DATA));
+    ASSERT_STR_EQ("PH_ERR_DECODER_UNAVAILABLE", ph_error_name(PH_ERR_DECODER_UNAVAILABLE));
+    ASSERT_STR_EQ("PH_ERR_IO", ph_error_name(PH_ERR_IO));
+    ASSERT_STR_EQ("PH_ERR_REQUIRES_COLOR", ph_error_name(PH_ERR_REQUIRES_COLOR));
+    ASSERT_STR_EQ("PH_ERR_CANCELLED", ph_error_name(PH_ERR_CANCELLED));
+    ASSERT_STR_EQ("PH_ERR_NO_STRUCTURE", ph_error_name(PH_ERR_NO_STRUCTURE));
+    ASSERT_STR_EQ("PH_ERR_REVISION_MISMATCH", ph_error_name(PH_ERR_REVISION_MISMATCH));
+    ASSERT_STR_EQ("unknown", ph_error_name(PH_ERR_FORCE_INT32_));
+    ASSERT_STR_EQ("Unknown error", ph_get_error_string(PH_ERR_FORCE_INT32_));
     ASSERT_INT_EQ(0, strcmp("unknown", ph_error_name((ph_error_t)-2)));
     ASSERT_INT_EQ(0, strcmp("bits", ph_digest_kind_name(PH_DIGEST_KIND_BITS)));
     ASSERT_INT_EQ(0, strcmp("unknown", ph_digest_kind_name((ph_digest_kind_t)-1)));

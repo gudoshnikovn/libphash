@@ -76,7 +76,6 @@ static int webp_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
         return 0;
     }
     info->channels = 3 + info->has_alpha;
-    info->orientation = ph_exif_orientation_from_webp(p, n);
     return 1;
 }
 
@@ -105,7 +104,6 @@ static int png_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
         i += 12 + len;
     }
     info->channels = (type == 0 || type == 4 ? 1 : 3) + info->has_alpha;
-    info->orientation = ph_exif_orientation_from_png(p, n);
     return 1;
 }
 
@@ -141,6 +139,33 @@ static int gif_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
     return 0;
 }
 
+static int source_orientation(ph_format_t format, const uint8_t *data, size_t length) {
+    if (format == PH_FORMAT_JPEG) {
+        return ph_exif_orientation_from_jpeg(data, length);
+    }
+    if (format == PH_FORMAT_PNG) {
+        return ph_exif_orientation_from_png(data, length);
+    }
+    if (format == PH_FORMAT_WEBP) {
+        return ph_exif_orientation_from_webp(data, length);
+    }
+    return 1;
+}
+
+void ph_describe_decoded_image(const uint8_t *data, size_t length, int width, int height,
+                               int channels, ph_image_info_t *source) {
+    ph_image_info_init(source, sizeof(*source));
+    if (ph_probe_memory(data, length, source) != PH_SUCCESS) {
+        /* A decoder may accept a nonstandard header. Keep its successful load. */
+        source->format = ph_detect_format(data, length);
+        source->width = width;
+        source->height = height;
+        source->channels = channels;
+        source->has_alpha = channels == 2 || channels == 4;
+        source->orientation = source_orientation(source->format, data, length);
+    }
+}
+
 PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_info_t *out) {
     if (!data || !length || !out || out->struct_size < sizeof(*out)) {
         return PH_ERR_INVALID_ARGUMENT;
@@ -172,7 +197,6 @@ PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_i
             if (!ph_jpeg_header(data, length, &info)) {
                 return PH_ERR_CORRUPT_DATA;
             }
-            info.orientation = ph_exif_orientation_from_jpeg(data, length);
             break;
         case PH_FORMAT_GIF:
             if (!gif_header(data, length, &info)) {
@@ -215,6 +239,7 @@ PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_i
         ph_exceeds_pixel_limit(ph_size(info.width), ph_size(info.height), 0)) {
         return PH_ERR_IMAGE_TOO_LARGE;
     }
+    info.orientation = source_orientation(info.format, data, length);
     *out = info;
     return PH_SUCCESS;
 }

@@ -13,26 +13,26 @@ The tables below show which settings affect each hash and when they take effect.
 
 Eight settings are read by the hash, and only the algorithms they name read them.
 
-| Setter | Sets | Accepted | Default |
-|---|---|---|---|
-| [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) | the weights of R, G and B in the [grayscale](../theory/preparation.md#grayscale) of aHash, dHash, pHash, wHash, mHash, BMH and Radial | each ≥ 0, sum 1 … 8 421 504 | 38, 75, 15 |
-| [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma) | Radial's [gamma](../theory/radial.md#gamma), and nothing else's | finite, (0.001, 1000] | 1, the step skipped |
-| [`ph_context_set_phash_params()`](../api/params.md#ph_context_set_phash_params) | pHash's [DCT grid and block of coefficients](../theory/phash.md#parameters) | `dct_size` from `reduction_size` to 32; `reduction_size` 4 … 8 | 32, 8 |
-| [`ph_context_set_whash_mode()`](../api/params.md#ph_context_set_whash_mode) | wHash's [mode](../theory/whash.md#the-full-mode) | `PH_WHASH_FAST`, `PH_WHASH_FULL` | `PH_WHASH_FAST` |
-| [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll) | wHash's [removal of the coarsest LL band](../theory/whash.md#remove_max_haar_ll) | any `int`; non-zero is on | off |
-| [`ph_context_set_mhash_params()`](../api/params.md#ph_context_set_mhash_params) | mHash's [kernel scale and normalized size](../theory/mhash.md#parameters) | `alpha` > 1, `level` ≥ 0, a kernel of at most 65 on a side; `size` 62 … 4096 | 2, 1, 512 |
-| [`ph_context_set_block_params()`](../api/params.md#ph_context_set_block_params) | BMH's [grid](../theory/bmh.md#block_size), and with it the digest's size | 2 … 32 | 16 |
-| [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) | Radial's [projections, samples and blur](../theory/radial.md#parameters) | 40 … 4096, 2 … 4096, σ in (0, 64/3] | 180, longer working side (up to 4096), 1 |
+| Setter | Sets | Accepted | Default | Getter |
+|---|---|---|---|---|
+| [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) | the weights of R, G and B in the [grayscale](../theory/preparation.md#grayscale) of aHash, dHash, pHash, wHash, mHash, BMH and Radial | each ≥ 0, sum 1 … 8 421 504 | 38, 75, 15 | `ph_context_get_gray_weights()` |
+| [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma) | Radial's [gamma](../theory/radial.md#gamma), and nothing else's | finite, (0.001, 1000] | 1, the step skipped | `ph_context_get_gamma()` |
+| [`ph_context_set_phash_params()`](../api/params.md#ph_context_set_phash_params) | pHash's [DCT grid and block of coefficients](../theory/phash.md#parameters) | `dct_size` from `reduction_size` to 32; `reduction_size` 4 … 8 | 32, 8 | `ph_context_get_phash_params()` |
+| [`ph_context_set_whash_mode()`](../api/params.md#ph_context_set_whash_mode) | wHash's [mode](../theory/whash.md#the-full-mode) | `PH_WHASH_FAST`, `PH_WHASH_FULL` | `PH_WHASH_FAST` | `ph_context_get_whash_mode()` |
+| [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll) | wHash's [removal of the coarsest LL band](../theory/whash.md#remove_max_haar_ll) | any `int`; non-zero is on | off | `ph_context_get_whash_remove_max_haar_ll()` |
+| [`ph_context_set_mhash_params()`](../api/params.md#ph_context_set_mhash_params) | mHash's [kernel scale and normalized size](../theory/mhash.md#parameters) | `alpha` > 1, `level` ≥ 0, a kernel of at most 65 on a side; `size` 62 … 4096 | 2, 1, 512 | `ph_context_get_mhash_params()` |
+| [`ph_context_set_block_params()`](../api/params.md#ph_context_set_block_params) | BMH's [grid](../theory/bmh.md#block_size), and with it the digest's size | 2 … 32 | 16 | `ph_context_get_block_params()` |
+| [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) | Radial's [projections, samples and blur](../theory/radial.md#parameters) | 40 … 4096, 2 … 4096, σ in (0, 64/3] | 180, longer working side (up to 4096), 1 | `ph_context_get_radial_params()` |
 
 Five are read by the load, and reach every algorithm through the image they load.
 
-| Setter | Sets | Accepted | Default |
-|---|---|---|---|
-| [`ph_context_set_load_grayscale()`](../api/loading.md#ph_context_set_load_grayscale) | [one channel](loading.md#loading-as-grayscale) from the decoder instead of color; ColorHash and ColorMoments refuse such an image | any `int`; non-zero is on | off |
-| [`ph_context_set_alpha_mode()`](../api/loading.md#ph_context_set_alpha_mode) | the [background](../theory/preparation.md#transparency) of an image with alpha | the four `ph_alpha_mode_t` values | `PH_ALPHA_BLEND_GREY` |
-| [`ph_context_set_auto_orient()`](../api/loading.md#ph_context_set_auto_orient) | applying the [EXIF orientation](../theory/preparation.md#orientation) | any `int`; non-zero is on | on |
-| [`ph_context_set_decode_scale()`](../api/loading.md#ph_context_set_decode_scale) | [decoding a JPEG](../theory/preparation.md#decoding-at-a-reduced-scale) at 1/2, 1/4 or 1/8 of its size | the four `ph_decode_scale_t` values | `PH_DECODE_SCALE_FULL` |
-| [`ph_context_set_max_pixels()`](../api/loading.md#ph_context_set_max_pixels) | the [largest image](loading.md#untrusted-and-large-images) a load accepts | any `uint64_t`; 0 is no limit of its own | 256 × 1024 × 1024 |
+| Setter | Sets | Accepted | Default | Getter |
+|---|---|---|---|---|
+| [`ph_context_set_load_grayscale()`](../api/loading.md#ph_context_set_load_grayscale) | [one channel](loading.md#loading-as-grayscale) from the decoder instead of color; ColorHash and ColorMoments refuse such an image | any `int`; non-zero is on | off | `ph_context_get_load_grayscale()` |
+| [`ph_context_set_alpha_mode()`](../api/loading.md#ph_context_set_alpha_mode) | the [background](../theory/preparation.md#transparency) of an image with alpha | the four `ph_alpha_mode_t` values | `PH_ALPHA_BLEND_GREY` | `ph_context_get_alpha_mode()` |
+| [`ph_context_set_auto_orient()`](../api/loading.md#ph_context_set_auto_orient) | applying the [EXIF orientation](../theory/preparation.md#orientation) | any `int`; non-zero is on | on | `ph_context_get_auto_orient()` |
+| [`ph_context_set_decode_scale()`](../api/loading.md#ph_context_set_decode_scale) | [decoding a JPEG](../theory/preparation.md#decoding-at-a-reduced-scale) at 1/2, 1/4 or 1/8 of its size | the four `ph_decode_scale_t` values | `PH_DECODE_SCALE_FULL` | `ph_context_get_decode_scale()` |
+| [`ph_context_set_max_pixels()`](../api/loading.md#ph_context_set_max_pixels) | the [largest image](loading.md#untrusted-and-large-images) a load accepts | any `uint64_t`; 0 is no limit of its own | 256 × 1024 × 1024 | `ph_context_get_max_pixels()` |
 
 ColorHash and ColorMoments have no parameters, so only the load settings reach them.
 [Loading images](loading.md#settings-that-shape-the-image) says when to change each of
@@ -112,6 +112,10 @@ an image: BMH's is `block_size`² bits rounded up to whole bytes, and every othe
 algorithm's is fixed.
 
 ## The same settings everywhere
+
+| Setter | Sets | Getter |
+|---|---|---|
+| [`ph_context_set_config()`](../api/params.md#ph_context_set_config) | All thirteen settings in one operation | `ph_context_get_config()` |
 
 Initialize a local `ph_config_t cfg` with
 [`ph_config_init(&cfg, sizeof(cfg))`](../api/params.md#ph_config_init).

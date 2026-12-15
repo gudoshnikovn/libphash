@@ -23,8 +23,17 @@ static void config_errors(ph_context_t *ctx) {
 
 static void formats(ph_context_t *ctx) {
     ph_image_info_t info;
+    const uint8_t jpeg[] = {0xFF, 0xD8};
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_image_info_init(NULL, sizeof(info)));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_image_info_init(&info, 1));
+    info.struct_size = sizeof(info) - 1;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(ctx, &info));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_probe_memory(jpeg, sizeof(jpeg), &info));
     ASSERT_OK(ph_image_info_init(&info, sizeof(info)));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_probe_memory(jpeg, sizeof(jpeg), NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_probe_memory(jpeg, 0, &info));
+    ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, ph_probe_memory(jpeg, SIZE_MAX, &info));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(NULL, &info));
     ASSERT_INT_EQ(PH_ERR_EMPTY_IMAGE, ph_context_get_image_info(ctx, &info));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(ctx, NULL));
     ASSERT_INT_EQ(PH_FORMAT_UNKNOWN, ph_detect_format(NULL, 12));
@@ -33,9 +42,8 @@ static void formats(ph_context_t *ctx) {
     ASSERT_INT_EQ(0, ph_format_supported(PH_FORMAT_UNKNOWN));
     ASSERT_INT_EQ(1, ph_format_supported(PH_FORMAT_JPEG));
     ASSERT_INT_EQ(ph_get_build_features()->native_webp, ph_format_supported(PH_FORMAT_WEBP));
-    const uint8_t bad[] = {0xFF, 0xD8};
-    ASSERT_INT_EQ(PH_ERR_CORRUPT_DATA, ph_probe_memory(bad, sizeof(bad), &info));
-    ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT, ph_probe_memory(bad, 1, &info));
+    ASSERT_INT_EQ(PH_ERR_CORRUPT_DATA, ph_probe_memory(jpeg, sizeof(jpeg), &info));
+    ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT, ph_probe_memory(jpeg, 1, &info));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_probe_memory(NULL, 1, &info));
     const char *files[] = {TEST_DATA_DIR "/photo.jpeg", TEST_DATA_DIR "/photo.png",
                            TEST_DATA_DIR "/photo.webp"};
@@ -96,10 +104,26 @@ static ptrdiff_t read_chunk(void *user, uint8_t *dst, size_t capacity) {
     return (ptrdiff_t)n;
 }
 
+static ptrdiff_t overreport(void *user, uint8_t *dst, size_t capacity) {
+    (void)user;
+    (void)dst;
+    return (ptrdiff_t)capacity + 1;
+}
+
 static void stream(ph_context_t *ctx) {
     static const uint8_t data[] = "P6\n2 1\n255\nabcdef";
     size_t n = sizeof(data) - 1;
-    reader_t r = {data, n, 0};
+    reader_t r = {0};
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_callback(NULL, read_chunk, &r, n));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_callback(ctx, read_chunk, &r, 0));
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_callback(ctx, read_chunk, &r, SIZE_MAX));
+    ASSERT_STR_EQ("empty image stream", ph_get_last_error_message(ctx));
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_callback(ctx, overreport, NULL, n));
+    /* Cross the initial 16 KiB allocation and reach EOF below the limit. */
+    static const uint8_t large[17000] = "P6\n100 56\n255\n";
+    r = (reader_t){large, sizeof(large), 0};
+    ASSERT_OK(ph_load_from_callback(ctx, read_chunk, &r, sizeof(large) + 1));
+    r = (reader_t){data, n, 0};
     ASSERT_OK(ph_load_from_callback(ctx, read_chunk, &r, n));
     ASSERT_INT_EQ(1, ph_is_loaded(ctx));
     r = (reader_t){data, n, 0};
@@ -153,5 +177,6 @@ int main(void) {
     ASSERT_UINT64_EQ(0, ph_context_memory_usage(NULL));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_trim(NULL));
     ph_free(ctx);
+    ph_free(NULL);
     return 0;
 }

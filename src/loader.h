@@ -17,6 +17,10 @@
 // When none are defined: stb_image handles everything (zero dependencies).
 // =====================================================================
 
+/* Preserve the decoder's dimensions and channels if the header probe fails. */
+void ph_describe_decoded_image(const uint8_t *data, size_t length, int width, int height,
+                               int channels, ph_image_info_t *source);
+
 /* Check the JPEG marker sequence independently of the selected decoder. */
 int ph_jpeg_header(const uint8_t *p, size_t n, ph_image_info_t *info);
 int ph_jpeg_reaches_eoi(const uint8_t *data, size_t length);
