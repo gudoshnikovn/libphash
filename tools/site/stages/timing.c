@@ -245,7 +245,7 @@ int mode_time(int argc, char **argv) {
     json_t j = json_begin(stdout);
     json_int(&j, "width", ctx->image.width);
     json_int(&j, "height", ctx->image.height);
-    json_string(&j, "build_info", ph_get_build_info());
+    json_string(&j, "build_info", ph_get_build_features()->description);
 #ifdef __VERSION__
     json_string(&j, "compiler", __VERSION__);
 #endif
@@ -520,7 +520,7 @@ int mode_batch(int argc, char **argv) {
     }
     free(items);
     json_t j = json_begin(stdout);
-    json_string(&j, "build_info", ph_get_build_info());
+    json_string(&j, "build_info", ph_get_build_features()->description);
     json_int(&j, "cpus", ph_available_cpus()); /* what threads = 0 would start */
     json_int(&j, "items", (long long)n);
     json_int(&j, "workers", (long long)((size_t)threads < n ? (size_t)threads : n));

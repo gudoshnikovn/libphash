@@ -33,6 +33,7 @@ struct ph_context {
         int height;
         int channels;
         int is_loaded;
+        ph_image_info_t source;
     } image;
 
     // Diagnostic message for the most recent failed load; empty string if none.

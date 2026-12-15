@@ -49,6 +49,7 @@ nav = [
     { "How libphash works" = "guide/how-it-works.md" },
     { "Loading images" = "guide/loading.md" },
     { "Configuring a context" = "guide/configuring.md" },
+    { "Writing a binding" = "guide/bindings.md" },
     { "Handling errors" = "guide/errors.md" },
     { "Hashing many files" = "guide/batch.md" },
     { "Storing and searching" = "guide/storing.md" },

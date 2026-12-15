@@ -206,7 +206,7 @@ int main(void) {
     test_hashes_extra_coverage();
 
     // Stub checks
-    ph_can_use_webp();
+    ASSERT_PTR_NOT_NULL(ph_get_build_features());
 
     printf("\nAll final push tests passed.\n");
     return 0;

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ph_get_build_features()`, format and decoder queries, `ph_detect_format()`,
+  `ph_probe_memory()` and `ph_context_get_image_info()` expose build capabilities
+  and source metadata before scaling or orientation (#19).
+- `ph_load_from_pixels_ex()` accepts signed byte strides, eight channel layouts,
+  premultiplied alpha, native-endian 16-bit samples and EXIF orientation.
+  `ph_load_from_callback()` reads encoded bytes with a caller-supplied limit (#19).
+- `ph_digest_compare()` selects a metric for tagged digests and
+  `ph_digest_vector16_value()` reads signed features. `ph_context_memory_usage()`
+  estimates retained bytes and `ph_context_trim()` releases caches (#19).
+
 - Bindings can initialize, read and apply a whole configuration with
   `ph_config_init()`, `ph_context_get_config()` and `ph_context_set_config()`.
   Each setter has a matching getter. The public header exposes defaults, limits
@@ -52,7 +62,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `revision` is 0, saved by 2.0 or built by hand, is compared as in 2.0. A `uint64_t`
   hash carries no revision: store `ph_algorithm_revision()` next to it (#18).
 
+### Deprecated
+
+- Use `ph_get_build_features()` in place of `ph_can_use_jpeg()`, `ph_can_use_png()`,
+  `ph_can_use_webp()` and `ph_get_build_info()`. Existing binaries keep working (#19).
+
 ### Changed
+
+- Configuration setters now replace the context's diagnostic message. Read
+  `ph_get_last_error_message()` before another load or setter. A rejected setting
+  reports its value and constraint (#19).
 
 - Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
   supported** in any build because upstream removed its decoder. Convert PIC

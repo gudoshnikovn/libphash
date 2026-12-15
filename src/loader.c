@@ -389,7 +389,7 @@ static void ph_warm_decoder_dispatch(void) {
 /* Walks the JPEG marker structure: segments are skipped by their length (so an EOI inside
  * an embedded EXIF thumbnail does not count), entropy-coded data after SOS is scanned for
  * the next real marker (FF followed by anything but a stuffed 00 or a restart marker). */
-int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
+static int scan_jpeg(const uint8_t *p, size_t n, ph_image_info_t *info) {
     if (n < 2 || p[0] != 0xFF || p[1] != 0xD8) {
         return 0;
     }
@@ -406,7 +406,7 @@ int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
         }
         uint8_t m = p[pos++];
         if (m == 0xD9) {
-            return 1;
+            return info == NULL;
         }
         if (m == 0x01 || (m >= 0xD0 && m <= 0xD7) || m == 0x00) {
             continue; /* standalone markers carry no length */
@@ -416,6 +416,18 @@ int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
         }
         size_t seglen = ph_load_be16(p + pos);
         if (seglen < 2 || seglen > n - pos) {
+            return 0;
+        }
+        if (info && m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) {
+            if (seglen < 8 || !p[pos + 7] || seglen != 8u + 3u * p[pos + 7]) {
+                return 0;
+            }
+            info->height = ph_load_be16(p + pos + 3);
+            info->width = ph_load_be16(p + pos + 5);
+            info->channels = p[pos + 7];
+            return 1;
+        }
+        if (info && m == 0xDA) {
             return 0;
         }
         pos += seglen;
@@ -442,6 +454,12 @@ int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) {
             break; /* a marker: back to the segment loop */
         }
     }
+}
+
+int ph_jpeg_reaches_eoi(const uint8_t *p, size_t n) { return scan_jpeg(p, n, NULL); }
+
+int ph_jpeg_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
+    return scan_jpeg(p, n, info);
 }
 
 #ifndef PH_USE_LIBPNG

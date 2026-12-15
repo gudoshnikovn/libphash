@@ -18,6 +18,7 @@
 // =====================================================================
 
 /* Check the JPEG marker sequence independently of the selected decoder. */
+int ph_jpeg_header(const uint8_t *p, size_t n, ph_image_info_t *info);
 int ph_jpeg_reaches_eoi(const uint8_t *data, size_t length);
 
 // Magic-byte check that stays available regardless of whether a WebP decoder is

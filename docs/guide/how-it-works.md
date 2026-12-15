@@ -102,10 +102,8 @@ different sets of formats:
 TIFF is read by neither. The table of formats per build, and what happens to an animated
 GIF or WebP, are on [Loading images](loading.md#formats-and-builds); which build to install
 is on [Installing](install.md#two-builds-full-and-minimal). A program asks the build it runs
-on with [`ph_can_use_jpeg()`](../api/build.md#ph_can_use_jpeg),
-[`ph_can_use_png()`](../api/build.md#ph_can_use_png) and
-[`ph_can_use_webp()`](../api/build.md#ph_can_use_webp), or logs every decoder at once with
-[`ph_get_build_info()`](../api/build.md#ph_get_build_info).
+on with [`ph_get_build_features()`](../api/build.md#ph_get_build_features), or logs every decoder at once with
+[`ph_get_build_features()->description`](../api/build.md#ph_get_build_features).
 
 ## Where to read on
 

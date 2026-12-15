@@ -1,3 +1,5 @@
+/* Exercise the compatibility symbols alongside their replacements. */
+#define PH_DEPRECATED(msg)
 #include "libphash.h"
 #include "test_macros.h"
 
@@ -105,6 +107,16 @@ static void test_build_info_matches_the_build(void) {
     ASSERT_PTR_NOT_NULL((void *)info);
     printf("  %s\n", info);
 
+    const ph_build_features_t *features = ph_get_build_features();
+    ASSERT(features->struct_size >= sizeof(*features));
+    ASSERT_STR_EQ(info, features->description);
+    ASSERT_INT_EQ(EXPECT_NATIVE_JPEG, features->native_jpeg);
+    ASSERT_INT_EQ(EXPECT_NATIVE_PNG, features->native_png);
+    ASSERT_INT_EQ(EXPECT_NATIVE_WEBP, features->native_webp);
+    expect_value(info, "simd", features->simd);
+    expect_value(info, "zlib", features->zlib);
+    expect_value(info, "threads", features->threads ? "on" : "off");
+    expect_value(info, "mock", features->mock ? "on" : "off");
     expect_value(info, "version", ph_version());
     expect_value(info, "jpeg", EXPECT_JPEG);
     expect_value(info, "png", EXPECT_PNG);

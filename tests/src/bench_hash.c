@@ -633,7 +633,7 @@ int main(int argc, char **argv) {
             printf(", ");
         }
         /* stb_image has no WebP decoder: without libwebp there is nothing to time. */
-        if (ph_can_use_webp()) {
+        if (ph_get_build_features()->native_webp) {
             benchmark_loading("webp_rgb", TEST_DATA_DIR "/photo.webp", iters, 0,
                               PH_DECODE_SCALE_FULL);
             if (g_json_output) {

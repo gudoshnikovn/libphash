@@ -85,7 +85,7 @@ static fixture_result_t g_reference[NUM_FIXTURES];
  * decodes everywhere. */
 static ph_error_t expected_load(const char *path) {
     size_t n = strlen(path);
-    if (n > 5 && strcmp(path + n - 5, ".webp") == 0 && !ph_can_use_webp()) {
+    if (n > 5 && strcmp(path + n - 5, ".webp") == 0 && !ph_get_build_features()->native_webp) {
         return PH_ERR_DECODER_UNAVAILABLE;
     }
     return PH_SUCCESS;

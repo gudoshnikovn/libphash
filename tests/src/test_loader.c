@@ -19,7 +19,8 @@ void test_jpeg_loading() {
 
     int w, h, ch;
     ph_context_get_dimensions(ctx, &w, &h, &ch);
-    printf("JPEG Loader stats: w=%d, h=%d, ch=%d, turbo_active=%d\n", w, h, ch, ph_can_use_jpeg());
+    printf("JPEG Loader stats: w=%d, h=%d, ch=%d, turbo_active=%d\n", w, h, ch,
+           ph_get_build_features()->native_jpeg);
 
     ph_free(ctx);
     printf("test_jpeg_loading: PASSED\n");
@@ -38,7 +39,8 @@ void test_png_loading() {
     ASSERT_INT_EQ(100, w);
     ASSERT_INT_EQ(100, h);
 
-    printf("PNG Loader stats: w=%d, h=%d, ch=%d, png_active=%d\n", w, h, ch, ph_can_use_png());
+    printf("PNG Loader stats: w=%d, h=%d, ch=%d, png_active=%d\n", w, h, ch,
+           ph_get_build_features()->native_png);
 
     ph_free(ctx);
     printf("test_png_loading: PASSED\n");
@@ -53,7 +55,7 @@ void test_webp_loading_or_unavailable() {
 
     ph_error_t err = ph_load_from_file(ctx, TEST_DATA_DIR "/photo.webp");
 
-    if (ph_can_use_webp()) {
+    if (ph_get_build_features()->native_webp) {
         ASSERT_INT_EQ(PH_SUCCESS, err);
         int w, h, ch;
         ph_context_get_dimensions(ctx, &w, &h, &ch);
@@ -206,6 +208,19 @@ void test_stb_fallback_formats() {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
 
+    ph_image_info_t info;
+    ASSERT_OK(ph_image_info_init(&info, sizeof(info)));
+    ASSERT_OK(ph_probe_memory(bmp_topdown, sizeof(bmp_topdown), &info));
+    ASSERT_INT_EQ(PH_FORMAT_BMP, info.format);
+    ASSERT_INT_EQ(2, info.height);
+    ASSERT_OK(ph_probe_memory(mini_gif, sizeof(mini_gif), &info));
+    ASSERT_INT_EQ(PH_FORMAT_GIF, info.format);
+    ASSERT_INT_EQ(1, info.has_alpha);
+    uint8_t opaque[sizeof(mini_gif)];
+    memcpy(opaque, mini_gif, sizeof(opaque));
+    opaque[22] = 0;
+    ASSERT_OK(ph_probe_memory(opaque, sizeof(opaque), &info));
+    ASSERT_INT_EQ(0, info.has_alpha);
     ASSERT_OK(ph_load_from_memory(ctx, bmp_bottomup, sizeof(bmp_bottomup)));
     int w, h, ch;
     ph_context_get_dimensions(ctx, &w, &h, &ch);
@@ -304,6 +319,12 @@ void test_stb_extended_fallback_formats() {
         ph_context_t *ctx = NULL;
         ASSERT_OK(ph_create(&ctx));
 
+        ph_image_info_t metadata;
+        ASSERT_OK(ph_image_info_init(&metadata, sizeof(metadata)));
+        ASSERT_OK(ph_probe_memory(cases[i].data, cases[i].len, &metadata));
+        ASSERT_INT_EQ(cases[i].expect_w, metadata.width);
+        ASSERT_INT_EQ(cases[i].expect_h, metadata.height);
+        ASSERT_STR_EQ("stb", ph_format_decoder(metadata.format));
         ph_error_t err = ph_load_from_memory(ctx, cases[i].data, cases[i].len);
         if (err != PH_SUCCESS) {
             fprintf(stderr, "[FAIL] test_stb_extended_fallback_formats: %s failed with %d (%s)\n",
@@ -495,7 +516,7 @@ void test_animated_gif_first_frame_only() {
 // Decoding the first frame would mean linking libwebp's demux library and decoding
 // through WebPAnimDecoder.
 void test_webp_animated_first_frame_only_or_skip() {
-    if (!ph_can_use_webp()) {
+    if (!ph_get_build_features()->native_webp) {
         printf("test_webp_animated_first_frame_only_or_skip: SKIPPED (no WebP decoder in "
                "this build)\n");
         return;
@@ -700,7 +721,7 @@ static void check_png_backend_parity(const char *path) {
     ASSERT_INT_EQ(rh, gh);
     ASSERT_INT_EQ(1, gc);
 
-    if (ph_can_use_png()) {
+    if (ph_get_build_features()->native_png) {
         // The native backend must reproduce the library's own conversion
         // byte for byte. (stb_image, the fallback backend, converts with its
         // own coefficients, so this exactness is only required of libpng.)
@@ -729,7 +750,7 @@ static void check_png_backend_parity(const char *path) {
 // a hash taken from the decoder's grayscale output equals the hash taken from the
 // RGB decode, so switching PNG backends cannot move a stored hash.
 static void check_png_gray_hash_parity(const char *path) {
-    if (!ph_can_use_png()) {
+    if (!ph_get_build_features()->native_png) {
         return; // stb_image uses different conversion coefficients; see above.
     }
 
@@ -855,7 +876,7 @@ void test_truncated_input_rejected_in_every_build() {
     check_truncations(TEST_DATA_DIR "/photo.jpeg", 1);
     check_truncations(TEST_DATA_DIR "/photo.png", 1);
     check_truncations(TEST_DATA_DIR "/photo_complex.png", 1);
-    check_truncations(TEST_DATA_DIR "/photo.webp", ph_can_use_webp());
+    check_truncations(TEST_DATA_DIR "/photo.webp", ph_get_build_features()->native_webp);
 
     /* An EXIF thumbnail carries its own end-of-image marker. It must not stand in for the
      * main image's: splice one into a JPEG and cut the main image short. */

@@ -19,8 +19,8 @@
  * above the measurement, and still a small fraction of the ~30 bits between unrelated
  * images.
  *
- * The test prints ph_get_build_info() first, so a log shows which decoder gave which
- * distance.
+ * The test prints ph_get_build_features()->description first, so a log shows which decoder gave
+ * which distance.
  */
 
 #include "libphash.h"
@@ -69,7 +69,7 @@ int main(void) {
 #endif
 
     printf("--- Checking Consistency: colour load vs grayscale load ---\n");
-    printf("build: %s\n", ph_get_build_info());
+    printf("build: %s\n", ph_get_build_features()->description);
 
     struct {
         const char *name;

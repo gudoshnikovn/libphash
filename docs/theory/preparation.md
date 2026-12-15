@@ -45,7 +45,7 @@ flowchart TD
 
 stb_image is always compiled in. It reads BMP, GIF (the first frame of an animation),
 TGA, PSD, HDR and PNM, and JPEG and PNG in a build without their native decoder;
-[`ph_get_build_info()`](../api/build.md#ph_get_build_info) says which decoders a build has.
+[`ph_get_build_features()->description`](../api/build.md#ph_get_build_features) says which decoders a build has.
 It has no WebP decoder, so WebP without libwebp is refused as
 [`PH_ERR_DECODER_UNAVAILABLE`](../api/errors.md#PH_ERR_DECODER_UNAVAILABLE) rather than as
 an unknown format. TIFF is not read by any of them. Two JPEG decoders do not agree to the

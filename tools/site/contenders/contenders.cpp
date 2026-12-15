@@ -238,7 +238,7 @@ int main(int argc, char **argv) {
         return mode_time(argv[2]);
     }
     if (argc == 2 && std::strcmp(argv[1], "versions") == 0) {
-        std::printf("{\"opencv\": \"%s\", \"libphash\": \"%s\"}\n", CV_VERSION, ph_get_build_info());
+        std::printf("{\"opencv\": \"%s\", \"libphash\": \"%s\"}\n", CV_VERSION, ph_get_build_features()->description);
         return 0;
     }
     std::fprintf(stderr, "usage: contenders measure <reference> <file>... | pairs <file>... | "

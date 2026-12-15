@@ -443,3 +443,53 @@ PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out) {
     *out = value;
     return PH_SUCCESS;
 }
+
+PH_API ph_error_t ph_digest_vector16_value(const ph_digest_t *digest, size_t index, double *value) {
+    if (!value || !ph_digest_is_valid(digest) || digest->kind != PH_DIGEST_KIND_VECTOR16 ||
+        digest->size % 2 || index >= digest->size / 2u) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    *value = ph_read_i16_be(digest->data + 2 * index) / (double)PH_VECTOR16_SCALE;
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_digest_compare(const ph_digest_t *a, const ph_digest_t *b, double *score) {
+    if (!a || !b || !score) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (ph_digest_revisions_differ(a, b)) {
+        return PH_ERR_REVISION_MISMATCH;
+    }
+    if (a->kind != b->kind) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    double result;
+    ph_error_t status = PH_SUCCESS;
+    switch (a->kind) {
+        case PH_DIGEST_KIND_BITS:
+            result = ph_hamming_distance_digest(a, b);
+            if (result < 0) {
+                return PH_ERR_INVALID_ARGUMENT;
+            }
+            break;
+        case PH_DIGEST_KIND_VECTOR:
+        case PH_DIGEST_KIND_VECTOR16:
+            result = ph_l2_distance(a, b);
+            if (result < 0) {
+                return PH_ERR_INVALID_ARGUMENT;
+            }
+            break;
+        case PH_DIGEST_KIND_COEFFICIENTS:
+            status = ph_radial_similarity(a, b, &result);
+            break;
+        case PH_DIGEST_KIND_HISTOGRAM:
+            status = ph_histogram_intersection(a, b, &result);
+            break;
+        default:
+            return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (status == PH_SUCCESS) {
+        *score = result;
+    }
+    return status;
+}

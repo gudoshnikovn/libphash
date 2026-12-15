@@ -285,7 +285,7 @@ int main(void) {
     check_parity(TEST_DATA_DIR "/photo.jpeg", "photo.jpeg");
     check_parity(TEST_DATA_DIR "/photo.png", "photo.png");
     check_parity(TEST_DATA_DIR "/photo_complex.png", "photo_complex.png");
-    if (ph_can_use_webp()) {
+    if (ph_get_build_features()->native_webp) {
         check_parity(TEST_DATA_DIR "/photo.webp", "photo.webp");
     }
     test_exif_orientation_parity();

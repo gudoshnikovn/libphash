@@ -201,7 +201,7 @@ static void test_decoded_pixels_match_table(void) {
 }
 
 int main(void) {
-    if (!ph_can_use_jpeg()) {
+    if (!ph_get_build_features()->native_jpeg) {
         printf("[SKIP] test_jpeg_variants: no native JPEG decoder in this build\n");
         return 0;
     }

@@ -150,7 +150,7 @@ int mode_build_info(int argc, char **argv) {
     (void)argc;
     (void)argv;
     json_t j = json_begin(stdout);
-    json_string(&j, "build_info", ph_get_build_info());
+    json_string(&j, "build_info", ph_get_build_features()->description);
 #ifdef __VERSION__
     json_string(&j, "compiler", __VERSION__);
 #endif

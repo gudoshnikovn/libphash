@@ -53,65 +53,81 @@ PH_API int ph_version_number(void) { return PH_VERSION_NUMBER; }
 #    define PH_BUILD_MOCK "off"
 #endif
 
-/* The same macros select the backends, so neither these nor ph_get_build_info() can claim
- * a decoder that was not compiled in. */
-PH_API int ph_can_use_jpeg(void) {
-#if defined(PH_USE_LIBJPEG_TURBO)
-    return 1;
-#else
-    return 0;
+static const ph_build_features_t features = {
+    .struct_size = sizeof(ph_build_features_t),
+    .simd = PH_BUILD_SIMD,
+    .zlib = PH_BUILD_ZLIB,
+#ifdef PH_ENABLE_THREADS
+    .threads = 1,
 #endif
+#ifdef PH_ENABLE_MOCK_BACKEND
+    .mock = 1,
+#endif
+#ifdef PH_USE_LIBJPEG_TURBO
+    .native_jpeg = 1,
+#endif
+#ifdef PH_USE_LIBPNG
+    .native_png = 1,
+#endif
+#ifdef PH_USE_WEBP
+    .native_webp = 1,
+#endif
+    .description = "version=" PH_VERSION_STRING " jpeg=" PH_BUILD_JPEG " png=" PH_BUILD_PNG
+                   " webp=" PH_BUILD_WEBP " zlib=" PH_BUILD_ZLIB " threads=" PH_BUILD_THREADS
+                   " simd=" PH_BUILD_SIMD " mock=" PH_BUILD_MOCK};
+
+PH_API const ph_build_features_t *ph_get_build_features(void) { return &features; }
+
+PH_API int ph_can_use_jpeg(void) { return features.native_jpeg; }
+
+PH_API int ph_can_use_png(void) { return features.native_png; }
+
+PH_API int ph_can_use_webp(void) { return features.native_webp; }
+
+PH_API const char *ph_get_build_info(void) { return features.description; }
+
+static const struct {
+    const char *name;
+    const char *decoder;
+    const char *revision;
+} formats[] = {
+    [PH_FORMAT_UNKNOWN] = {"unknown", NULL, NULL},
+    [PH_FORMAT_JPEG] = {"jpeg", PH_BUILD_JPEG, "jpeg/" PH_BUILD_JPEG "/1"},
+    [PH_FORMAT_PNG] = {"png", PH_BUILD_PNG, "png/" PH_BUILD_PNG "/1"},
+#ifdef PH_USE_WEBP
+    [PH_FORMAT_WEBP] = {"webp", PH_BUILD_WEBP, "webp/" PH_BUILD_WEBP "/1"},
+#else
+    [PH_FORMAT_WEBP] = {"webp", NULL, NULL},
+#endif
+    [PH_FORMAT_BMP] = {"bmp", "stb", "bmp/stb/1"},
+    [PH_FORMAT_GIF] = {"gif", "stb", "gif/stb/1"},
+    [PH_FORMAT_TGA] = {"tga", "stb", "tga/stb/1"},
+    [PH_FORMAT_PSD] = {"psd", "stb", "psd/stb/1"},
+    [PH_FORMAT_HDR] = {"hdr", "stb", "hdr/stb/2"},
+    [PH_FORMAT_PNM] = {"pnm", "stb", "pnm/stb/1"},
+};
+
+static size_t format_index(ph_format_t format) {
+    return (unsigned)format < sizeof(formats) / sizeof(formats[0]) ? (size_t)format : 0;
 }
 
-PH_API int ph_can_use_png(void) {
-#if defined(PH_USE_LIBPNG)
-    return 1;
-#else
-    return 0;
-#endif
+PH_API const char *ph_format_name(ph_format_t format) { return formats[format_index(format)].name; }
+
+PH_API const char *ph_format_decoder(ph_format_t format) {
+    return formats[format_index(format)].decoder;
 }
 
-PH_API int ph_can_use_webp(void) {
-#if defined(PH_USE_WEBP)
-    return 1;
-#else
-    return 0;
-#endif
-}
+PH_API int ph_format_supported(ph_format_t format) { return ph_format_decoder(format) != NULL; }
 
 /* Advance only the affected format/backend pair when decoded pixels change. */
 PH_API const char *ph_decoder_revision(const char *format) {
     if (!format) {
         return NULL;
     }
-    if (strcmp(format, "jpeg") == 0) {
-        return ph_can_use_jpeg() ? "jpeg/libjpeg-turbo/1" : "jpeg/stb/1";
-    }
-    if (strcmp(format, "png") == 0) {
-        return ph_can_use_png() ? "png/libpng/1" : "png/stb/1";
-    }
-    if (strcmp(format, "webp") == 0) {
-        return ph_can_use_webp() ? "webp/libwebp/1" : NULL;
-    }
-
-    static const struct {
-        const char *format;
-        const char *revision;
-    } fallback[] = {
-        {"bmp", "bmp/stb/1"}, {"gif", "gif/stb/1"}, {"tga", "tga/stb/1"},
-        {"psd", "psd/stb/1"}, {"hdr", "hdr/stb/2"}, {"pnm", "pnm/stb/1"},
-    };
-
-    for (size_t i = 0; i < sizeof(fallback) / sizeof(fallback[0]); ++i) {
-        if (strcmp(format, fallback[i].format) == 0) {
-            return fallback[i].revision;
+    for (size_t i = 1; i < sizeof(formats) / sizeof(formats[0]); ++i) {
+        if (strcmp(format, formats[i].name) == 0) {
+            return formats[i].revision;
         }
     }
     return NULL;
-}
-
-PH_API const char *ph_get_build_info(void) {
-    return "version=" PH_VERSION_STRING " jpeg=" PH_BUILD_JPEG " png=" PH_BUILD_PNG
-           " webp=" PH_BUILD_WEBP " zlib=" PH_BUILD_ZLIB " threads=" PH_BUILD_THREADS
-           " simd=" PH_BUILD_SIMD " mock=" PH_BUILD_MOCK;
 }

@@ -124,8 +124,8 @@ static int ph_scan_orientation(const uint8_t *data, size_t len) {
     return 1;
 }
 
-/* The diagnostic message describes the last load on this context. That obliges every
- * load entry point to clear it on the way in, including on the paths that fail before
+/* The diagnostic message describes the last load or setter on this context. Every
+ * load entry point clears it on the way in, including on the paths that fail before
  * they get as far as touching the image -- otherwise a rejected argument leaves the
  * previous load's text standing and the caller reads a message about something else
  * entirely. Kept separate from ph_reset_loaded_image() because clearing the
@@ -180,6 +180,17 @@ static ph_error_t ph_load_encoded_bytes(ph_context_t *ctx, const uint8_t *data, 
         return (decode_err != PH_SUCCESS) ? decode_err : PH_ERR_CORRUPT_DATA;
     }
 
+    ph_image_info_t *source = &ctx->image.source;
+    ph_image_info_init(source, sizeof(*source));
+    if (ph_probe_memory(data, length, source) != PH_SUCCESS) {
+        /* A decoder may accept a nonstandard header. Keep its successful load. */
+        source->format = ph_detect_format(data, length);
+        source->width = w;
+        source->height = h;
+        source->channels = ch;
+        source->has_alpha = ch == 2 || ch == 4;
+        source->orientation = ph_scan_orientation(data, length);
+    }
     /* A decoder hands alpha back as a fourth (or, gray, second) channel; nothing past this
      * point sees it. */
     ph_resolve_alpha(&decoded, ph_size(w) * ph_size(h), &ch, ctx->config.alpha_mode);
@@ -191,7 +202,8 @@ static ph_error_t ph_load_encoded_bytes(ph_context_t *ctx, const uint8_t *data, 
     ctx->image.is_loaded = 1;
 
     if (ctx->config.auto_orient) {
-        int orientation = ph_scan_orientation(data, length);
+        int orientation = source->orientation;
+        source->applied_orientation = orientation;
         ph_error_t orient_err =
             ph_apply_exif_orientation(&ctx->image.raw_rgb, &ctx->image.width, &ctx->image.height,
                                       ctx->image.channels, orientation);
@@ -284,6 +296,13 @@ PH_API ph_error_t ph_load_from_pixels(ph_context_t *ctx, const uint8_t *pixels, 
     for (size_t y = 0, rows = ph_size(height); y < rows; y++) {
         memcpy(dst + y * row_bytes, pixels + y * src_stride, row_bytes);
     }
+    ctx->image.source = (ph_image_info_t){.struct_size = sizeof(ph_image_info_t),
+                                          .width = width,
+                                          .height = height,
+                                          .channels = channels,
+                                          .has_alpha = channels == 4,
+                                          .orientation = 1,
+                                          .applied_orientation = 1};
     ph_resolve_alpha(&dst, ph_size(width) * ph_size(height), &channels, ctx->config.alpha_mode);
 
     if (ctx->image.raw_rgb) {
@@ -299,4 +318,74 @@ PH_API ph_error_t ph_load_from_pixels(ph_context_t *ctx, const uint8_t *pixels, 
     ctx->image.channels = channels;
     ctx->image.is_loaded = 1;
     return PH_SUCCESS;
+}
+
+PH_API uint64_t ph_context_memory_usage(const ph_context_t *ctx) {
+    if (!ctx) {
+        return 0;
+    }
+    uint64_t pixels = (uint64_t)ph_size(ctx->image.width) * ph_size(ctx->image.height);
+    return sizeof(*ctx) + (uint64_t)ph_arena_capacity(ctx) +
+           pixels * (ph_size(ctx->image.channels) + (ctx->image.gray_cache != NULL));
+}
+
+PH_API ph_error_t ph_context_trim(ph_context_t *ctx) {
+    if (!ctx) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    ph_drop_gray_cache(ctx);
+    ph_arena_free(&ctx->arena);
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t read_fn,
+                                        void *user_data, size_t max_bytes) {
+    if (!ctx) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    ph_reset_loaded_image(ctx);
+    if (!read_fn || !max_bytes) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    size_t limit = max_bytes < PH_MAX_ENCODED_SIZE ? max_bytes : PH_MAX_ENCODED_SIZE;
+    size_t used = 0, capacity = 0;
+    uint8_t *buffer = NULL;
+    ph_error_t status;
+    for (;;) {
+        if (used == capacity && used < limit) {
+            size_t next = capacity ? capacity * 2 : 16384;
+            if (next > limit) {
+                next = limit;
+            }
+            uint8_t *grown = realloc(buffer, next);
+            if (!grown) {
+                status = PH_ERR_ALLOCATION_FAILED;
+                break;
+            }
+            buffer = grown;
+            capacity = next;
+        }
+        uint8_t extra;
+        size_t available = used == limit ? 1 : capacity - used;
+        ptrdiff_t count = read_fn(user_data, used == limit ? &extra : buffer + used, available);
+        if (count < 0 || (size_t)count > available || (!count && !used)) {
+            ph_set_err_msg(ctx->last_error, sizeof(ctx->last_error),
+                           !count ? "empty image stream" : "image read callback failed");
+            status = PH_ERR_IO;
+            break;
+        }
+        if (!count) {
+            status = ph_load_encoded_bytes(ctx, buffer, used);
+            break;
+        }
+        if (used == limit) {
+            ph_set_err_msg(ctx->last_error, sizeof(ctx->last_error),
+                           "encoded stream exceeds the byte limit");
+            status = PH_ERR_IMAGE_TOO_LARGE;
+            break;
+        }
+        used += (size_t)count;
+    }
+    free(buffer);
+    return status;
 }

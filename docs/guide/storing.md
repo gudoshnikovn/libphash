@@ -40,7 +40,7 @@ records none of them:
 - **The JPEG decoder.** libjpeg-turbo and stb_image decode a JPEG to slightly different
   pixels, and hashes from the two are compared by distance, never by equality
   ([Same hash on every machine](../theory/comparing.md#same-hash-on-every-machine)).
-  [`ph_can_use_jpeg()`](../api/build.md#ph_can_use_jpeg) says which one the build has.
+  [`ph_get_build_features()->native_jpeg`](../api/build.md#ph_get_build_features) says which one the build has.
 
 A collection computed in one run with one configuration stores these once, beside it,
 as the program of [Finding duplicate images](find-duplicate-images.md#the-program) prints

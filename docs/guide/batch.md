@@ -137,7 +137,7 @@ processor group of the thread that created it, and the extra workers would share
 groups yourself.
 
 A library built without `PHASH_ENABLE_THREADS` runs every batch on the calling thread,
-whatever `threads` says; [`ph_get_build_info()`](../api/build.md#ph_get_build_info) reports
+whatever `threads` says; [`ph_get_build_features()->description`](../api/build.md#ph_get_build_features) reports
 `threads=on` or `threads=off`.
 
 Throughput grows with the workers up to one per CPU and levels off there. Each worker adds

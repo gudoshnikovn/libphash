@@ -1,0 +1,68 @@
+---
+title: 'Writing a binding for libphash'
+description: 'Map the C API into a language binding, manage context and buffer lifetimes, pass strided pixel views, and report errors without duplicating library defaults.'
+---
+
+# Writing a binding
+
+Give each worker its own context. Keep it alive across loads so hashes of the same
+image can reuse its grayscale conversion. Release it with
+[`ph_free()`](../api/context.md#ph_free) when the worker closes. A finalizer is a
+fallback for callers that forget to close it.
+
+## Generate declarations
+
+Generate C declarations from `include/libphash.h`. A parser supporting
+`__has_include` can read the source tree before the version header exists. Use the
+installed headers for version macros. Check `ph_version_number()` before calling
+optional symbols in a dynamically loaded library. The [symbol list](../symbols-in-versions.txt)
+records introduction and deprecation versions.
+
+Preserve enum widths, signed `ptrdiff_t` strides, `size_t` lengths, field alignment and
+the reserved bytes in `ph_digest_t`. Treat `ph_context_t` as opaque. Skip width sentinels,
+private headers and deprecated functions. Read [build features](../api/build.md#ph_get_build_features)
+directly. Both the descriptor and its strings belong to the library.
+
+## Configure a worker
+
+Initialize a [configuration](../api/params.md#ph_config_init) with the size of the
+binding's structure. Change only the fields requested by the caller, then use
+[`ph_context_set_config()`](../api/params.md#ph_context_set_config). On failure, copy
+[`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) before
+the next setter or load. Branch on the numeric code. The text is for people and
+can change. Use `ph_context_get_config()` to capture the effective settings.
+
+Serialize all calls on one context, including reads of diagnostics. If a binding
+releases its runtime lock during a library call, hold a separate lock on that
+context. Separate workers may share a read-only configuration snapshot.
+
+## Pass pixels and streams
+
+For a BGR array, initialize a [pixel layout](../api/loading.md#ph_pixel_layout_init),
+set `format = PH_PIXEL_BGR`, and pass the array's row and column strides in bytes.
+Pass the address of the first logical pixel even for a reversed view. Keep its backing
+allocation pinned until [the load](../api/loading.md#ph_load_from_pixels_ex) returns.
+The library copies the pixels. Validate the reachable address range against the backing
+allocation in the binding, since a C pointer carries no allocation length.
+
+For encoded bytes already in memory, call `ph_load_from_memory()`. For a file object
+without a contiguous buffer, [supply a reader](../api/loading.md#ph_load_from_callback)
+and a byte limit. Keep the callback and its state alive until return. Acquire the
+runtime lock if necessary. Catch exceptions inside the callback, return a negative
+count, then rethrow after the C call returns. The library buffers the complete
+encoded image. A short read may be followed by more data. Only zero signals EOF.
+
+## Return typed scores
+
+Keep the digest's kind, algorithm and revision with its bytes. Use
+[`ph_digest_compare()`](../api/compare.md#ph_digest_compare) for tagged pairs.
+Expose whether smaller or larger scores are closer. A Hamming distance counts
+different bits, L2 measures feature distance, and intersection and correlation
+measure similarity. Choose a threshold on representative images from the application.
+Use [the feature accessor](../api/compare.md#ph_digest_vector16_value) for individual
+ColorMoments values.
+
+After a large image, [trim the context](../api/context.md#ph_context_trim) to free
+scratch buffers and grayscale cache without discarding the loaded pixels.
+[`ph_context_memory_usage()`](../api/context.md#ph_context_memory_usage) estimates
+retained memory. Decoder temporaries can raise peak usage above that figure.

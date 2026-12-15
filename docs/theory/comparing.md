@@ -308,7 +308,7 @@ tolerance.
 The one thing that changes the pixels is **the JPEG decoder**. libjpeg-turbo (the bundled
 decoder of the CMake build) and stb_image (the zero-dependency fallback) round their
 inverse DCT differently, so the same JPEG reaches the hash functions as slightly
-different pixels. [`ph_get_build_info()`](../api/build.md#ph_get_build_info) names the
+different pixels. [`ph_get_build_features()->description`](../api/build.md#ph_get_build_features) names the
 decoder (`jpeg=libjpeg-turbo` or `jpeg=stb`). PNG and WebP decode to the same pixels in
 every build.
 

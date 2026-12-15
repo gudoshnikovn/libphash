@@ -54,7 +54,7 @@ last three codes report how a batch or a comparison ended, not a fault.
 | [`PH_ERR_IO`](../api/errors.md#PH_ERR_IO) | -10 | [`ph_load_from_file()`](../api/loading.md#ph_load_from_file): the path is missing, unreadable, not a regular file, or empty | skips the path and reports it with the detail message |
 | [`PH_ERR_UNSUPPORTED_FORMAT`](../api/errors.md#PH_ERR_UNSUPPORTED_FORMAT) | -7 | a load: the bytes are in no format the library recognizes, such as TIFF or a text file | skips the input |
 | [`PH_ERR_CORRUPT_DATA`](../api/errors.md#PH_ERR_CORRUPT_DATA) | -8 | a load: a recognized format whose data is damaged or truncated, or an animated WebP | skips the input; it fails again on retry |
-| [`PH_ERR_DECODER_UNAVAILABLE`](../api/errors.md#PH_ERR_DECODER_UNAVAILABLE) | -9 | a load: WebP, in a build without libwebp | uses a build with libwebp; [`ph_can_use_webp()`](../api/build.md#ph_can_use_webp) tells in advance |
+| [`PH_ERR_DECODER_UNAVAILABLE`](../api/errors.md#PH_ERR_DECODER_UNAVAILABLE) | -9 | a load: WebP, in a build without libwebp | uses a build with libwebp; [`ph_format_supported(PH_FORMAT_WEBP)`](../api/loading.md#ph_format_supported) tells in advance |
 | [`PH_ERR_IMAGE_TOO_LARGE`](../api/errors.md#PH_ERR_IMAGE_TOO_LARGE) | -6 | a load: the image is over the context's `max_pixels`, over a fixed limit, or the encoded data is over 2 GiB | skips the input, or raises [`max_pixels`](../api/loading.md#ph_context_set_max_pixels) for input it trusts |
 | [`PH_ERR_ALLOCATION_FAILED`](../api/errors.md#PH_ERR_ALLOCATION_FAILED) | -1 | anything that allocates: [`ph_create()`](../api/context.md#ph_create), loads, hashes, batches | retries later, or with less in flight: fewer batch threads, a lower `max_pixels` |
 | [`PH_ERR_CANCELLED`](../api/errors.md#PH_ERR_CANCELLED) | -12 | [`ph_hash_files_ex()`](../api/batch.md#ph_hash_files_ex), [`ph_hash_buffers_ex()`](../api/batch.md#ph_hash_buffers_ex): the `should_continue` callback stopped the batch | treats the items marked with it as not processed |
@@ -114,22 +114,21 @@ for a color hash of a gray image. After that the only failure left is memory.
 A code says what kind of failure it was; it cannot say which file, or what the operating
 system or the decoder said about it.
 [`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) adds that for
-the last load on a context:
+the last load or configuration update on a context.
 
 | Code | What the detail adds |
 |---|---|
+| `PH_ERR_INVALID_ARGUMENT` | a rejected setting, its value and the constraint it violated |
 | `PH_ERR_IO` | the path and the reason, such as `Cannot open 'a.jpg': No such file or directory` or `Cannot read 'photos': not a regular file`; the path is whole when the system can open a path that long, and otherwise keeps its two ends around `...`, so the reason is always there |
 | `PH_ERR_CORRUPT_DATA` | the decoder's own complaint, such as libjpeg-turbo's `Premature end of JPEG file` |
 | `PH_ERR_UNSUPPORTED_FORMAT` | the reason stb_image, the decoder of last resort, gave, such as `unknown image type` |
 | `PH_ERR_IMAGE_TOO_LARGE` | which limit the image is over |
 
-The message belongs to loads. Every load clears it on the way in, so after a successful
-load it is an empty string; a failed load leaves its detail, or an empty string when the
-failure has nothing to add to its code, as with every failed `ph_load_from_pixels()`.
-Hashes, setters and comparisons neither write nor clear it: after a failed hash, the
-message still describes the load before it.
+Since 2.1.0, every load and configuration setter clears the message on entry.
+A failed setter reports the rejected setting. Some load failures have no detail.
+Hashes and comparisons leave the message unchanged.
 
-The context owns the string. Its text is replaced by the next load on that context and
+The context owns the string. The next load or setter replaces it, and it
 is gone after [`ph_free()`](../api/context.md#ph_free), so a program that keeps it copies
 it first. It is in English and meant for a log or a person, not for a program to parse;
 the code is what a program branches on. Like the rest of a context, it is read on the

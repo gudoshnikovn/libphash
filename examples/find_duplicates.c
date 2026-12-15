@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
      * and whether JPEG went through libjpeg-turbo or stb_image. The settings are the
      * defaults here; a program that changes them stores them too. */
     printf("# algorithm=%s version=%d native-jpeg=%d\n", ph_algorithm_name(PH_ALGO_PHASH),
-           ph_version_number(), ph_can_use_jpeg());
+           ph_version_number(), ph_get_build_features()->native_jpeg);
     for (size_t i = 0; i < n; i++) {
         char hex[17];
         if (items[i].status != PH_SUCCESS) {

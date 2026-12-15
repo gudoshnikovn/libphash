@@ -44,7 +44,7 @@ static inline int16_t ph_read_i16_be(const uint8_t *p) { return (int16_t)ph_load
  * since it is zero, and an FFI binding that never learned about the tag has to keep
  * working. Anything else must match, so that Hamming distance over quantised DCT
  * coefficients -- a plausible number that means nothing -- is refused rather than
- * returned. The tag never selects a metric; it only rules one out. */
+ * returned. This check only rules out metrics. ph_digest_compare() selects one. */
 static inline int ph_digest_kind_allows(const ph_digest_t *d, ph_digest_kind_t kind) {
     return d->kind == PH_DIGEST_KIND_UNSPECIFIED || d->kind == kind;
 }

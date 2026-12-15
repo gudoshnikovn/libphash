@@ -164,7 +164,7 @@ int main(void) {
 
     /* A failing load must not open the file more than once either. */
     expect_one_open(ctx, TEST_DATA_DIR "/corrupted.jpg", PH_ERR_CORRUPT_DATA, "corrupt file");
-    if (!ph_can_use_webp()) {
+    if (!ph_get_build_features()->native_webp) {
         expect_one_open(ctx, TEST_DATA_DIR "/photo.webp", PH_ERR_DECODER_UNAVAILABLE,
                         "webp without a decoder");
     } else {

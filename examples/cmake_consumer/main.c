@@ -10,7 +10,7 @@ int main(void) {
         return 1;
     }
     printf("libphash %s (header %s)\n", ph_version(), PH_VERSION_STRING);
-    printf("%s\n", ph_get_build_info());
+    printf("%s\n", ph_get_build_features()->description);
     ph_free(ctx);
     return 0;
 }

@@ -18,6 +18,8 @@
 /* Every public enum is 4 bytes wide whatever -fshort-enums says: that width is the type
  * of every ph_error_t return value and of the batch structs' `status` field. */
 static void test_public_enums_are_32_bit(void) {
+    ASSERT_INT_EQ(4, (int)sizeof(ph_format_t));
+    ASSERT_INT_EQ(4, (int)sizeof(ph_pixel_format_t));
     ASSERT_INT_EQ(4, (int)sizeof(ph_error_t));
     ASSERT_INT_EQ(4, (int)sizeof(ph_digest_kind_t));
     ASSERT_INT_EQ(4, (int)sizeof(ph_hash_flags_t));

@@ -305,7 +305,7 @@ every build, Full and Minimal: this photograph's hash happens to come out the sa
 both JPEG decoders.
 
 To see what a library was built with, print
-[`ph_get_build_info()`](../api/build.md#ph_get_build_info) — the program in
+[`ph_get_build_features()->description`](../api/build.md#ph_get_build_features) — the program in
 [`examples/cmake_consumer/`](https://github.com/gudoshnikovn/libphash/tree/main/examples/cmake_consumer)
 does that:
 
@@ -321,8 +321,6 @@ version=2.0.3 jpeg=libjpeg-turbo png=libpng webp=libwebp zlib=zlib-ng threads=on
 That is a Full build on arm64; a Minimal one says `jpeg=stb png=stb webp=none zlib=none`.
 The first line catches a header and a library from different installs: the two versions
 differ. A program that has to branch on a decoder asks
-[`ph_can_use_jpeg()`](../api/build.md#ph_can_use_jpeg),
-[`ph_can_use_png()`](../api/build.md#ph_can_use_png) and
-[`ph_can_use_webp()`](../api/build.md#ph_can_use_webp) instead of parsing that line.
+[`ph_get_build_features()`](../api/build.md#ph_get_build_features) instead of parsing that line.
 
 Next: [Quick start](quickstart.md) hashes and compares images.

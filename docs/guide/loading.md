@@ -5,7 +5,7 @@ description: 'How to load images into libphash: from a file, a memory buffer or 
 
 # Loading images
 
-Every hash reads the image last loaded into a context. This page covers the three ways to
+Every hash reads the image last loaded into a context. This page covers the ways to
 load one, which formats each build reads, how to load images you do not trust, the
 settings that shape what is loaded, and how one context serves many images.
 [Image preparation](../theory/preparation.md) explains what each step does to a hash, with
@@ -83,6 +83,20 @@ does not apply.
 The same pixels hash the same whichever way they arrive: the example's three hashes are
 equal, and it exits with an error if they are not.
 
+## Pixel views and streams
+
+[`ph_load_from_pixels_ex()`](../api/loading.md#ph_load_from_pixels_ex) accepts signed
+byte strides, gray with alpha, RGB and BGR channel orders, and native-endian 16-bit
+samples. The library unpremultiplies associated color before reducing 16-bit samples
+to 8 bits and applying the alpha policy. A failed pixel load preserves the old image.
+
+[`ph_load_from_callback()`](../api/loading.md#ph_load_from_callback) buffers encoded
+bytes up to the caller's limit. See [Writing a binding](bindings.md) for lifetime rules.
+[`ph_probe_memory()`](../api/loading.md#ph_probe_memory) reads the header without
+decoding. A successful probe cannot guarantee that a full decode will succeed.
+[`ph_context_get_image_info()`](../api/loading.md#ph_context_get_image_info) reports
+the source dimensions and the orientation applied on the last successful load.
+
 ## Formats and builds
 
 The formats a build reads depend on which decoders it was built with
@@ -105,10 +119,8 @@ Two kinds of file load other than a reader might expect:
   usual.
 
 A program that depends on a format asks the build at run time:
-[`ph_can_use_jpeg()`](../api/build.md#ph_can_use_jpeg),
-[`ph_can_use_png()`](../api/build.md#ph_can_use_png) and
-[`ph_can_use_webp()`](../api/build.md#ph_can_use_webp) say whether the native decoder is
-there. [`ph_get_build_info()`](../api/build.md#ph_get_build_info) names every decoder in
+[`ph_get_build_features()`](../api/build.md#ph_get_build_features) says whether the native decoder is
+there. [`ph_get_build_features()->description`](../api/build.md#ph_get_build_features) names every decoder in
 one line, for a log or a bug report:
 
 ```c title="examples/cmake_consumer/main.c"
@@ -219,7 +231,7 @@ context:
 
 - **A load replaces the image.** It frees the previous image and the grayscale cached
   from it before it decodes the next one. The settings stay as they were set.
-- **A failed load from a file or a buffer leaves the context empty**, whatever it failed
+- **A failed load from a file, buffer or callback leaves the context empty**, whatever it failed
   on, its arguments included: the previous image is dropped as soon as the call starts,
   so the next hash fails with [`PH_ERR_EMPTY_IMAGE`](../api/errors.md#PH_ERR_EMPTY_IMAGE) rather than
   describing the image before it.

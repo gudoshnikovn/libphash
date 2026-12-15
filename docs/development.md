@@ -564,7 +564,9 @@ What the library does, step by step and without the source, is on
 | `loader.c` | `ph_decode_buffer()`, the dispatcher every encoded load goes through: the size limits, the table of decoder backends, the stb_image fallback and the classification of its failures |
 | `compare.c` | the comparison functions and the hex text form of hashes and digests |
 | `batch.c` | `ph_hash_files()`/`ph_hash_buffers()` and their `_ex` forms, the worker pool and the CPU count behind `threads = 0` |
-| `version.c` | `ph_version()`, `ph_version_number()`, `ph_get_build_info()` and the `ph_can_use_*()` queries |
+| `version.c` | Library version, build features, format support and decoder revisions |
+| `metadata.c` | Signature detection, header probes and source metadata |
+| `pixels.c` | Signed strides, sample conversion and channel ordering |
 
 **`src/loaders/`, one file per decoder.** `jpeg.c` (libjpeg-turbo through its libjpeg API),
 `png_libpng.c` (libpng; the Makefile does not build it, as it needs the vendored library),

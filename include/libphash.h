@@ -42,16 +42,15 @@
 
 /**
  * @defgroup errors Errors
- * @brief Every failure is a @c ph_error_t; how to read one, and the details of the last
- *        failed load.
+ * @brief Error codes and diagnostic details from loads and configuration updates.
  *
  * @defgroup context Context
  * @brief The @c ph_context_t that holds one image and its configuration: create, free,
  *        and what is loaded.
  *
  * @defgroup loading Loading images
- * @brief From a file, a memory buffer or raw pixels, and the settings that shape the
- *        pixels at load time: grayscale, transparency, orientation, size limit, decode scale.
+ * @brief Load files, buffers, streams and raw pixels. Configure grayscale, transparency,
+ *        orientation, size limits and JPEG decode scale.
  *
  * @defgroup params Algorithm parameters
  * @brief Grayscale weights, gamma, and each algorithm's own tuning.
@@ -173,7 +172,7 @@ extern "C" {
  * @brief Result of every function that can fail: @c PH_SUCCESS (0) or a negative code.
  *
  * ph_get_error_string() names a code; ph_get_last_error_message() adds the details of the
- * last failed load on a context.
+ * last load or configuration update on a context.
  *
  * ABI rule: every value here is spelled out explicitly, and new codes are only
  * ever appended at the end of the list (before PH_ERR_FORCE_INT32_, which is not a
@@ -315,13 +314,13 @@ typedef enum {
 typedef struct ph_context ph_context_t;
 
 /**
- * @brief Returns the detail of the last load on this context when it failed (the path and
- * the operating system's reason, the decoder's complaint, the limit it hit), or an empty
- * string if that load succeeded, no load has run, or the failure has no detail beyond its
- * code.
+ * @brief Returns details of the last load or configuration update on this context.
+ * Successful calls clear the message. Some failures have no detail beyond their code.
  *
- * Every ph_load_from_*() call clears it on the way in; hashes, setters and comparisons
- * neither set nor clear it. The text is English, for a log or a person: a program
+ * @changed{2.1.0} Setters also clear the message and report the rejected value and constraint.
+ * Hashes and comparisons leave it unchanged.
+ *
+ * The text is English, for a log or a person: a program
  * branches on the ph_error_t code. A file's message quotes the whole path, up to the
  * longest the system opens, and then the reason; a longer path keeps its two ends around
  * "...", and the reason is never cut. See docs/guide/errors.md.
@@ -329,7 +328,7 @@ typedef struct ph_context ph_context_t;
  * @note Not thread-safe to read concurrently with a load call on the same context;
  * follows the same "one context per thread at a time" rule as the rest of the API.
  * The returned pointer is owned by the context and is invalidated by the next
- * load/free call on it.
+ * load, setter or free call on it.
  * @param ctx The context. Passing NULL returns an empty string.
  * @ingroup errors
  */
@@ -340,10 +339,10 @@ PH_API const char *ph_get_last_error_message(const ph_context_t *ctx);
  *
  * Not every digest is a bit vector. Comparing quantized DCT coefficients by Hamming
  * distance, or a histogram by L2, returns a plausible number that means nothing. This
- * tag exists so that such a call **fails** instead: it is never used to pick a metric
- * for you, only to refuse the wrong one. It survives storage: ph_digest_to_hex() writes
- * it into the text and ph_digest_from_hex() restores it, so two digests read back from
- * a database are protected exactly as two freshly computed ones are.
+ * tag lets the individual metrics refuse incompatible inputs. ph_digest_compare() chooses
+ * a metric from the explicit kind. The tag survives
+ * storage: ph_digest_to_hex() writes it into the text and ph_digest_from_hex() restores it, so two
+ * digests read back from a database are protected exactly as two freshly computed ones are.
  *
  * @c PH_DIGEST_KIND_VECTOR16 is @c PH_DIGEST_KIND_VECTOR with two bytes per feature and a
  * sign, which ColorMoments needs because the third moment is a direction, not a size. The
@@ -352,12 +351,13 @@ PH_API const char *ph_get_last_error_message(const ph_context_t *ctx);
  * two independent features, and returns a plausible number that means nothing.
  *
  * @c PH_DIGEST_KIND_UNSPECIFIED is what a hand-filled struct contains, since it is zero.
- * Every comparison function accepts it — an FFI binding that fills in `data` and `size`
- * and nothing else is accepted by every comparison, and gets no protection.
+ * Each metric-specific function accepts it — an FFI binding that fills in `data` and `size`
+ * and nothing else gets no protection. ph_digest_compare()
+ * requires an explicit kind.
  * @ingroup digests
  */
 typedef enum {
-    PH_DIGEST_KIND_UNSPECIFIED = 0,  ///< Not stated. Accepted by every comparison.
+    PH_DIGEST_KIND_UNSPECIFIED = 0,  ///< Not stated. Accepted by individual metrics.
     PH_DIGEST_KIND_BITS = 1,         ///< A bit vector. Hamming distance, similarity. BMH, mHash.
     PH_DIGEST_KIND_COEFFICIENTS = 2, ///< Quantized transform coefficients. Radial.
     PH_DIGEST_KIND_VECTOR = 3,       ///< Real-valued features, one unsigned byte each. No
@@ -748,6 +748,7 @@ PH_API ph_error_t ph_context_get_config(const ph_context_t *ctx, ph_config_t *co
 
 /**
  * @brief Validate all settings before replacing any. Ignore unknown trailing bytes.
+ * On validation failure, ph_get_last_error_message() describes the first invalid setting.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for null pointers, a short buffer or invalid
  * settings.
  * @ingroup params
@@ -925,9 +926,7 @@ PH_API ph_error_t ph_context_set_gray_weights(ph_context_t *ctx, int r, int g, i
  *
  * These are the normalized values, summing to 128, not the ones passed to
  * ph_context_set_gray_weights(): (100, 10, 18) is stored as (100, 10, 18) because it
- * already sums to 128, but (1, 1, 1) is stored as (42, 42, 44). The only configuration
- * getter, because this is the only setter that transforms its input; the others store
- * their value as given, a flag as 0 or 1.
+ * already sums to 128, but (1, 1, 1) is stored as (42, 42, 44). Flags are stored as 0 or 1.
  * @param ctx The context.
  * @param[out] r,g,b Receive the weights. None may be NULL.
  * @return @c PH_SUCCESS, or @c PH_ERR_INVALID_ARGUMENT for a NULL argument (nothing is
@@ -1139,9 +1138,9 @@ PH_API ph_error_t ph_context_set_auto_orient(ph_context_t *ctx, int enable);
  *
  * An image over the limit fails to load with @c PH_ERR_IMAGE_TOO_LARGE. Two fixed limits
  * apply whatever is set here: INT_MAX (2147483647) pixels, as the library indexes pixels
- * in `int`; and, for ph_load_from_file() and ph_load_from_memory() only, 1000000 pixels on
+ * in `int`; and, for encoded inputs, 1000000 pixels on
  * either side, so that an image of one enormous row cannot pass the area limit.
- * ph_load_from_pixels() is held to the pixel count only. See docs/guide/loading.md.
+ * Both raw pixel loaders enforce the pixel count only. See docs/guide/loading.md.
  *
  * @param ctx The context.
  * @param max_pixels The limit; 256 * 1024 * 1024 by default. 0 removes it, leaving the
@@ -1184,10 +1183,9 @@ PH_API ph_error_t ph_context_set_decode_scale(ph_context_t *ctx, ph_decode_scale
 /**
  * @brief Returns the dimensions of the currently loaded image.
  *
- * With no image loaded -- a fresh context, or one whose last ph_load_from_file() /
- * ph_load_from_memory() failed -- every output is set to 0. A failed
- * ph_load_from_pixels() is the exception: it keeps the previous image, and so its
- * dimensions. ph_is_loaded() tells "no image" apart from anything else.
+ * With no image loaded, every output is set to 0. A failed load from a file, buffer
+ * or callback clears the image. Both raw pixel loaders preserve the previous image
+ * and dimensions on failure. ph_is_loaded() tells "no image" apart from anything else.
  * @param ctx The context. With NULL, nothing is written.
  * @param width Output for width; may be NULL.
  * @param height Output for height; may be NULL.
@@ -2158,16 +2156,231 @@ PH_NODISCARD PH_API ph_error_t ph_hash_to_hex(uint64_t hash, char *out, size_t o
  */
 PH_NODISCARD PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out);
 
-/* The three capability checks are named after the format, not the library behind it:
- * ph_can_use_jpeg(), ph_can_use_png(), ph_can_use_webp(). ph_get_build_info() names the
- * library. */
+/** @brief Read-only build descriptor owned by the library. All strings have static lifetime.
+ * @ingroup build
+ * @since 2.1.0
+ */
+typedef struct {
+    size_t struct_size;      ///< Size in bytes. @since 2.1.0
+    const char *simd;        ///< Compiled SIMD target, or "none". @since 2.1.0
+    const char *zlib;        ///< PNG compression backend, or "none". @since 2.1.0
+    int threads;             ///< Whether thread support is compiled in. @since 2.1.0
+    int mock;                ///< Whether the test backend is compiled in. @since 2.1.0
+    int native_jpeg;         ///< Whether JPEG uses libjpeg-turbo. @since 2.1.0
+    int native_png;          ///< Whether PNG uses libpng. @since 2.1.0
+    int native_webp;         ///< Whether WebP uses libwebp. @since 2.1.0
+    const char *description; ///< The complete build string for logs. @since 2.1.0
+} ph_build_features_t;
+
+/** @brief Return the immutable build descriptor. Never NULL. Check struct_size before reading
+ * fields added after 2.1.0.
+ * @ingroup build
+ * @since 2.1.0
+ */
+PH_API const ph_build_features_t *ph_get_build_features(void);
+
+/** @brief Encoded input format. UNKNOWN also denotes raw pixel input.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+typedef enum {
+    PH_FORMAT_UNKNOWN = 0,                              ///< unknown. @since 2.1.0
+    PH_FORMAT_JPEG = 1,                                 ///< jpeg. @since 2.1.0
+    PH_FORMAT_PNG = 2,                                  ///< png. @since 2.1.0
+    PH_FORMAT_WEBP = 3,                                 ///< webp. @since 2.1.0
+    PH_FORMAT_BMP = 4,                                  ///< bmp. @since 2.1.0
+    PH_FORMAT_GIF = 5,                                  ///< gif. @since 2.1.0
+    PH_FORMAT_TGA = 6,                                  ///< tga. @since 2.1.0
+    PH_FORMAT_PSD = 7,                                  ///< psd. @since 2.1.0
+    PH_FORMAT_HDR = 8,                                  ///< hdr. @since 2.1.0
+    PH_FORMAT_PNM = 9,                                  ///< pnm. @since 2.1.0
+    PH_FORMAT_FORCE_INT32_ = PH_ENUM_FORCE_INT32_VALUE, ///< Width sentinel. @since 2.1.0
+} ph_format_t;
+
+/** @brief Return a static lowercase format name, or "unknown".
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API const char *ph_format_name(ph_format_t format);
+
+/** @brief Return a static decoder name or NULL for an unknown or unsupported format.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API const char *ph_format_decoder(ph_format_t format);
+
+/** @brief Return 1 if a decoder is available for this format, otherwise 0.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API int ph_format_supported(ph_format_t format);
+
+/** @brief Recognize a signature without decoding. TGA uses a header heuristic. Null, short or
+ * unknown inputs yield PH_FORMAT_UNKNOWN.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API ph_format_t ph_detect_format(const uint8_t *data, size_t length);
+
+/** @brief Source metadata before scaling, compositing and orientation. Initialize before use.
+ * For current pixel dimensions use ph_context_get_dimensions().
+ * @ingroup loading
+ * @since 2.1.0
+ */
+typedef struct {
+    size_t struct_size; ///< Size in bytes. @since 2.1.0
+    ph_format_t format; ///< Original format. @since 2.1.0
+    int width;          ///< Source width. @since 2.1.0
+    int height;         ///< Source height. @since 2.1.0
+    int channels;       ///< Source channels, including alpha when present. @since 2.1.0
+    int has_alpha;   ///< Whether the source reports an alpha channel or transparency. @since 2.1.0
+    int orientation; ///< EXIF orientation, 1 if absent. @since 2.1.0
+    int applied_orientation; ///< Applied transform, 1 for a probe or no transform. @since 2.1.0
+} ph_image_info_t;
+
+/** @brief Initialize the known fields. Pass sizeof(*out) as size.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a null pointer or short buffer.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API ph_error_t ph_image_info_init(ph_image_info_t *out, size_t size);
+
+/** @brief Read header metadata without decoding pixels. This does not validate the full file.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid buffers, @c
+ * PH_ERR_UNSUPPORTED_FORMAT for unknown data, @c PH_ERR_CORRUPT_DATA for a malformed header or @c
+ * PH_ERR_IMAGE_TOO_LARGE for oversized data.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length,
+                                               ph_image_info_t *out);
+
+/** @brief Read metadata for the loaded image.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a null pointer or short buffer, or @c
+ * PH_ERR_EMPTY_IMAGE.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_context_get_image_info(const ph_context_t *ctx,
+                                                         ph_image_info_t *out);
+
+/** @brief Interleaved channel order. Channels within each pixel are consecutive.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+typedef enum {
+    PH_PIXEL_GRAY = 0,                                 ///< gray. @since 2.1.0
+    PH_PIXEL_GRAY_ALPHA = 1,                           ///< gray_alpha. @since 2.1.0
+    PH_PIXEL_RGB = 2,                                  ///< rgb. @since 2.1.0
+    PH_PIXEL_BGR = 3,                                  ///< bgr. @since 2.1.0
+    PH_PIXEL_RGBA = 4,                                 ///< rgba. @since 2.1.0
+    PH_PIXEL_BGRA = 5,                                 ///< bgra. @since 2.1.0
+    PH_PIXEL_ARGB = 6,                                 ///< argb. @since 2.1.0
+    PH_PIXEL_ABGR = 7,                                 ///< abgr. @since 2.1.0
+    PH_PIXEL_FORCE_INT32_ = PH_ENUM_FORCE_INT32_VALUE, ///< Width sentinel. @since 2.1.0
+} ph_pixel_format_t;
+
+/** @brief Layout of a pixel view. Defaults to packed 8-bit straight RGB with orientation 1.
+ * The pointer addresses logical pixel (0,0). Both strides are signed byte offsets.
+ * The caller must provide readable storage for every addressed sample.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+typedef struct {
+    size_t struct_size;       ///< Size in bytes. @since 2.1.0
+    ph_pixel_format_t format; ///< Channel order. @since 2.1.0
+    int bits_per_channel;     ///< 8 or 16. Sixteen-bit unsigned samples use native byte order.
+                              ///< @since 2.1.0
+    int premultiplied;    ///< Nonzero for associated alpha. Zero alpha maps to black. @since 2.1.0
+    ptrdiff_t row_stride; ///< Step to the next row. Zero uses width times the absolute pixel step.
+                          ///< @since 2.1.0
+    ptrdiff_t
+        pixel_stride; ///< Step to the next pixel. Zero uses the packed pixel size. @since 2.1.0
+    int orientation;  ///< EXIF value 1 through 8, subject to the context's auto-orient setting.
+                      ///< @since 2.1.0
+} ph_pixel_layout_t;
+
+/** @brief Initialize the known fields. Pass sizeof(*out) as size.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a null pointer or short buffer.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_API ph_error_t ph_pixel_layout_init(ph_pixel_layout_t *out, size_t size);
+
+/** @brief Copy a strided view, converting to 8-bit and resolving alpha. As with
+ * ph_load_from_pixels(), load_grayscale has no effect. Failure preserves the previous image.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, @c
+ * PH_ERR_IMAGE_TOO_LARGE for the pixel limit or @c PH_ERR_ALLOCATION_FAILED.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels,
+                                                      int width, int height,
+                                                      const ph_pixel_layout_t *layout);
+
+/** @brief Read at most capacity bytes into dst. Return a byte count, zero for EOF or a negative
+ * value on error. Short reads are allowed.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+typedef ptrdiff_t (*ph_read_callback_t)(void *user_data, uint8_t *dst, size_t capacity);
+
+/** @brief Synchronously buffer one encoded image until EOF, then call the memory decoder.
+ * Pass a positive byte limit. The reader may consume one extra byte to detect overflow.
+ * Do not reenter this context from the callback. Failure clears the image.
+ * @return @c PH_SUCCESS or the errors of ph_load_from_memory(), @c PH_ERR_IO on read failure or
+ * empty input, @c PH_ERR_INVALID_ARGUMENT for an invalid reader or limit, or @c
+ * PH_ERR_IMAGE_TOO_LARGE above the limit.
+ * @ingroup loading
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t read_fn,
+                                                     void *user_data, size_t max_bytes);
+
+/** @brief Return context bytes plus logical image bytes, grayscale cache and reserved scratch
+ * space. Excludes allocator overhead, decoder temporaries and unused backing bytes. NULL returns
+ * zero.
+ * @ingroup context
+ * @since 2.1.0
+ */
+PH_API uint64_t ph_context_memory_usage(const ph_context_t *ctx);
+
+/** @brief Release scratch memory and cached grayscale data. Keep settings and loaded pixels.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for NULL.
+ * @ingroup context
+ * @since 2.1.0
+ */
+PH_API ph_error_t ph_context_trim(ph_context_t *ctx);
+
+/** @brief Choose a metric for two identical, explicit kinds. Bits use Hamming distance and vectors
+ * use L2 (lower is closer). Histograms use intersection and coefficients use peak correlation
+ * (higher is closer). Leave score unchanged on failure.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for null or incompatible inputs, @c
+ * PH_ERR_REVISION_MISMATCH for different revisions or @c PH_ERR_NO_STRUCTURE for constant
+ * coefficients.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_digest_compare(const ph_digest_t *a, const ph_digest_t *b,
+                                                 double *score);
+
+/** @brief Read one signed VECTOR16 feature in channel units by zero-based index.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, wrong kind, odd length
+ * or an out-of-range index.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_digest_vector16_value(const ph_digest_t *digest, size_t index,
+                                                        double *value);
 
 /**
  * @brief Whether this build has a native JPEG decoder (libjpeg-turbo), decided when the
  * library was compiled.
  * @return 1 if it does, 0 if JPEG goes through the bundled stb_image fallback.
  * @ingroup build
+ * @deprecated{2.1.0} Use ph_get_build_features() and its @c native_jpeg field.
  */
+PH_DEPRECATED("use ph_get_build_features()->native_jpeg")
 PH_API int ph_can_use_jpeg(void);
 
 /**
@@ -2177,7 +2390,9 @@ PH_API int ph_can_use_jpeg(void);
  * Native means libpng.
  * @return 1 if PNG is decoded natively, 0 if it goes through the stb_image fallback.
  * @ingroup build
+ * @deprecated{2.1.0} Use ph_get_build_features() and its @c native_png field.
  */
+PH_DEPRECATED("use ph_get_build_features()->native_png")
 PH_API int ph_can_use_png(void);
 
 /**
@@ -2186,7 +2401,9 @@ PH_API int ph_can_use_png(void);
  * @return 1 if it does, 0 if WebP is not supported at all (loading one returns
  * @c PH_ERR_DECODER_UNAVAILABLE; stb_image has no WebP decoder).
  * @ingroup build
+ * @deprecated{2.1.0} Use ph_get_build_features() and its @c native_webp field.
  */
+PH_DEPRECATED("use ph_get_build_features()->native_webp")
 PH_API int ph_can_use_webp(void);
 
 /**
@@ -2222,10 +2439,12 @@ PH_API const char *ph_decoder_revision(const char *format);
  *
  * Keys keep their meaning; later versions may add keys at the end and add values to a
  * key's list. Meant to be logged, not parsed for decisions -- to branch on a decoder,
- * use ph_can_use_jpeg(), ph_can_use_png() and ph_can_use_webp().
+ * use ph_get_build_features().
  * @return A static NUL-terminated string. Never NULL; the caller must not free it.
  * @ingroup build
+ * @deprecated{2.1.0} Use ph_get_build_features() and its @c description field.
  */
+PH_DEPRECATED("use ph_get_build_features()->description")
 PH_API const char *ph_get_build_info(void);
 
 #ifdef __cplusplus
