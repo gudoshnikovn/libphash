@@ -69,9 +69,17 @@ Keep the digest's kind, algorithm and revision with its bytes. Use
 [`ph_digest_compare()`](../api/compare.md#ph_digest_compare) for tagged pairs.
 Expose whether smaller or larger scores are closer. A Hamming distance counts
 different bits, L2 measures feature distance, and intersection and correlation
-measure similarity. Choose a threshold on representative images from the application.
+measure similarity. The API does not prescribe a threshold. Use the
+[measured thresholds for different collections](find-duplicate-images.md#choosing-the-threshold)
+as a starting point and validate the cutoff on representative images from the application.
 Use [the feature accessor](../api/compare.md#ph_digest_vector16_value) for individual
 ColorMoments values.
+
+## Manage memory
+
+libphash manages its internal allocations and does not expose custom allocator
+hooks. Release contexts with `ph_free()`. The binding retains ownership of the
+input buffers it supplies.
 
 After a large image, [trim the context](../api/context.md#ph_context_trim) to free
 scratch buffers and grayscale cache without discarding the loaded pixels.
