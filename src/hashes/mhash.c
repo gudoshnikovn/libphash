@@ -174,16 +174,17 @@ void ph_mh_block_sums(const uint8_t *img, int n, int block, const float *kernel,
 }
 
 PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_digest) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     const int n = ctx->config.mhash_size;
     if (n < PH_MH_MIN_IMAGE_SIZE || n > PH_MH_MAX_IMAGE_SIZE) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
     /* The grid is always 31x31, so the digest is always 576 bits whatever the preset;
      * the block size follows from the preset instead. */
@@ -192,7 +193,7 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
 
     uint8_t *gray = ph_get_gray(ctx);
     if (!gray) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     /* One arena request for everything. Two would not do: ph_get_scratchpad() may grow
@@ -205,14 +206,14 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *scratch = ph_get_scratchpad(ctx, work_bytes + npix);
     if (!scratch) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
     uint8_t *work = scratch;
     uint8_t *norm = scratch + work_bytes;
 
     if (!ph_mhash_resize(gray, ctx->image.width, ctx->image.height, norm, n)) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
     ph_equalize_histogram(norm, npix, PH_MH_EQUALIZE_LEVELS);
 
@@ -223,7 +224,7 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
                             PH_MH_MAX_KERNEL_SIDE);
     if (side <= 0) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
     int half = side / 2;
 
@@ -235,7 +236,7 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
      * builder actually produced must agree, or the block sums would run off the end. */
     if (half != kernel_half) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
     float blocks[PH_MH_GRID * PH_MH_GRID];
     ph_mh_block_sums(norm, n, block, kernel, side, work, blocks);

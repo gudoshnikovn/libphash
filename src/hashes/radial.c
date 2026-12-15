@@ -259,11 +259,12 @@ static void quantize(const double *coefficients, int count, uint8_t *out) {
 }
 
 PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile_t *out_profile) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_profile) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
     int w = ctx->image.width, h = ctx->image.height;
     ph_radial_size(&w, &h);
@@ -274,7 +275,7 @@ PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile
     }
     uint8_t *blurred = ph_radial_prepare(ctx, w, h);
     if (!blurred) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     /* A fixed radius keeps each diameter inside the image at every rotation. */
@@ -298,11 +299,12 @@ PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile
 }
 
 PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_digest) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_digest) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     int projections = ctx->config.radial_projections;
@@ -312,7 +314,7 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
      * than hand back a digest quietly shorter than the caller configured. */
     if (projections < PH_RADIAL_COEFFS ||
         (samples != PH_RADIAL_AUTO_SAMPLES && samples < PH_RADIAL_MIN_SAMPLES)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
     const size_t n_projections = ph_size(projections);
 
@@ -322,7 +324,7 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
      * kept as defence in depth. Refuse rather than wrap. */
     /* LCOV_EXCL_START -- excluded from coverage: unreachable through the public API (above). */
     if (n_projections > SIZE_MAX / sizeof(double)) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
     /* LCOV_EXCL_STOP */
 
@@ -337,14 +339,14 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     }
     uint8_t *blurred = ph_radial_prepare(ctx, w, h);
     if (!blurred) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *block = ph_get_scratchpad(ctx, n_projections * sizeof(double));
     if (!block) {
         free(blurred);
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
     double *projection_variances = ph_arena_at(block, 0);
 
@@ -391,7 +393,7 @@ PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_digest_t *out_dig
     free(blurred);
 
     if (err != PH_SUCCESS) {
-        return err;
+        return ph_fail(ctx, err, __func__, "DCT failed");
     }
 
     /* Quantised DCT coefficients, PH_RADIAL_COEFFS of them whatever the angle count:

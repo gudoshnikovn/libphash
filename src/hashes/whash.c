@@ -168,7 +168,8 @@ static ph_error_t ph_compute_whash_fast(ph_context_t *ctx, uint64_t *out_hash) {
     uint8_t hash_input[256];         // image_scale * image_scale
 
     if (!ph_area_downscale(ctx, image_scale, image_scale, hash_input)) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, "ph_compute_whash",
+                       "cannot allocate hash workspace");
     }
 
     float d[256];
@@ -224,7 +225,8 @@ static ph_error_t ph_compute_whash_full(ph_context_t *ctx, uint64_t *out_hash) {
 
     uint8_t *full_gray = ph_get_gray(ctx);
     if (!full_gray) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, "ph_compute_whash",
+                       "cannot allocate hash workspace");
     }
 
     /* Rounded up so the float buffers behind the byte one stay aligned. */
@@ -236,7 +238,8 @@ static ph_error_t ph_compute_whash_full(ph_context_t *ctx, uint64_t *out_hash) {
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *scratch_mem = ph_get_scratchpad(ctx, sz_scaled + sz_d + sz_temps);
     if (!scratch_mem) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, "ph_compute_whash",
+                       "cannot allocate hash workspace");
     }
 
     uint8_t *scaled_img = scratch_mem;
@@ -247,7 +250,8 @@ static ph_error_t ph_compute_whash_full(ph_context_t *ctx, uint64_t *out_hash) {
     if (!ph_resize_box(full_gray, ctx->image.width, ctx->image.height, scaled_img, image_scale,
                        image_scale)) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, "ph_compute_whash",
+                       "cannot allocate hash workspace");
     }
 
     for (int i = 0; i < image_scale; i++) {
@@ -281,11 +285,12 @@ static ph_error_t ph_compute_whash_full(ph_context_t *ctx, uint64_t *out_hash) {
 }
 
 PH_API ph_error_t ph_compute_whash(ph_context_t *ctx, uint64_t *out_hash) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_hash) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     if (ctx->config.whash_mode == PH_WHASH_FULL) {

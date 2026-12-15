@@ -80,7 +80,7 @@ PH_API const char *ph_get_last_error_message(const ph_context_t *ctx) {
     if (!ctx) {
         return "";
     }
-    return ctx->last_error;
+    return ctx->diagnostics->message;
 }
 
 PH_API ph_error_t ph_create(ph_context_t **out_ctx) {
@@ -94,6 +94,7 @@ PH_API ph_error_t ph_create(ph_context_t **out_ctx) {
         return PH_ERR_ALLOCATION_FAILED;
     }
 
+    ctx->diagnostics = &ctx->diagnostic_storage;
     ph_config_init_defaults(&ctx->config);
 
     /* PH_DEFAULT_GAMMA is in range by construction, so this cannot fail; checked anyway
@@ -124,14 +125,19 @@ static int ph_scan_orientation(const uint8_t *data, size_t len) {
     return 1;
 }
 
-/* The diagnostic message describes the last load or setter on this context. Every
- * load entry point clears it on the way in, including on the paths that fail before
- * they get as far as touching the image -- otherwise a rejected argument leaves the
- * previous load's text standing and the caller reads a message about something else
- * entirely. Kept separate from ph_reset_loaded_image() because clearing the
- * message must NOT imply discarding the loaded image: ph_load_from_pixels() deliberately
- * keeps the previous image when it fails. */
-static void ph_clear_last_error(ph_context_t *ctx) { ctx->last_error[0] = '\0'; }
+PH_API int ph_get_last_os_error(const ph_context_t *ctx) {
+    return ctx ? ctx->diagnostics->os_error : 0;
+}
+
+ph_error_t ph_fail(const ph_context_t *ctx, ph_error_t code, const char *function,
+                   const char *reason) {
+    if (ctx) {
+        ctx->diagnostics->os_error = 0;
+        snprintf(ctx->diagnostics->message, sizeof(ctx->diagnostics->message), "%s: %s", function,
+                 reason);
+    }
+    return code;
+}
 
 /* Drops whatever image the context is holding. Both load entry points call this
  * first, so a failed load never leaves the previously loaded image visible. */
@@ -168,16 +174,23 @@ static ph_error_t ph_load_encoded_bytes(ph_context_t *ctx, const uint8_t *data, 
     int w = 0, h = 0, ch = 0;
     ph_error_t decode_err = PH_SUCCESS;
 
-    uint8_t *decoded = ph_decode_buffer(data, length, &w, &h, &ch, req_comp, ctx->config.max_pixels,
-                                        ctx->config.decode_scale, &decode_err, ctx->last_error,
-                                        sizeof(ctx->last_error));
+    uint8_t *decoded = ph_decode_buffer(
+        data, length, &w, &h, &ch, req_comp, ctx->config.max_pixels, ctx->config.decode_scale,
+        &decode_err, ctx->diagnostics->message, sizeof(ctx->diagnostics->message));
     if (!decoded) {
         /* ph_decode_buffer() resolves a non-empty buffer to either decoded data
          * or a specific error (its last-resort stb_image backend claims anything
          * not already claimed, except WebP without PH_USE_WEBP, which it reports
          * itself), so the fallback below is belt-and-braces: never report success
          * without an image. */
-        return (decode_err != PH_SUCCESS) ? decode_err : PH_ERR_CORRUPT_DATA;
+        if (decode_err == PH_SUCCESS) {
+            decode_err = PH_ERR_CORRUPT_DATA;
+        }
+        if (!ctx->diagnostics->message[0]) {
+            ph_set_err_msg(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
+                           ph_get_error_string(decode_err));
+        }
+        return decode_err;
     }
 
     ph_image_info_t *source = &ctx->image.source;
@@ -211,7 +224,7 @@ static ph_error_t ph_load_encoded_bytes(ph_context_t *ctx, const uint8_t *data, 
             /* The image is decoded but still in its stored orientation. Keeping it would
              * hash what the caller asked not to hash, so the load fails as a whole. */
             ph_reset_loaded_image(ctx);
-            ph_set_err_msg(ctx->last_error, sizeof(ctx->last_error),
+            ph_set_err_msg(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
                            "could not apply the EXIF orientation to the decoded image");
             return orient_err;
         }
@@ -225,11 +238,13 @@ PH_API ph_error_t ph_load_from_file(ph_context_t *ctx, const char *filepath) {
     }
     ph_reset_loaded_image(ctx);
     if (!filepath) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "filepath must not be NULL");
     }
 
     ph_file_bytes_t bytes;
-    ph_error_t err = ph_open_file_bytes(filepath, &bytes, ctx->last_error, sizeof(ctx->last_error));
+    ph_error_t err =
+        ph_open_file_bytes(filepath, &bytes, &ctx->diagnostics->os_error, ctx->diagnostics->message,
+                           sizeof(ctx->diagnostics->message));
     if (err != PH_SUCCESS) {
         return err;
     }
@@ -245,7 +260,7 @@ PH_API ph_error_t ph_load_from_memory(ph_context_t *ctx, const uint8_t *buffer, 
     }
     ph_reset_loaded_image(ctx);
     if (!buffer || length == 0) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "expected a nonempty buffer");
     }
     return ph_load_encoded_bytes(ctx, buffer, length);
 }
@@ -260,19 +275,19 @@ PH_API ph_error_t ph_load_from_pixels(ph_context_t *ctx, const uint8_t *pixels, 
      * actually been allocated and filled below. */
     ph_clear_last_error(ctx);
     if (!pixels) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "pixels must not be NULL");
     }
     if (width <= 0 || height <= 0) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "width and height must be positive");
     }
     if (channels != 1 && channels != 3 && channels != 4) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "expected 1, 3 or 4 channels");
     }
 
     /* Decompression-bomb protection applies here too, with the same check and the same
      * error code as the file and buffer paths; max_pixels == 0 means "no caller limit". */
     if (ph_exceeds_pixel_limit(ph_size(width), ph_size(height), ctx->config.max_pixels)) {
-        return PH_ERR_IMAGE_TOO_LARGE;
+        return ph_fail(ctx, PH_ERR_IMAGE_TOO_LARGE, __func__, "image exceeds pixel limit");
     }
 
     /* width, height and channels are positive from here on. A product that does not fit
@@ -281,16 +296,17 @@ PH_API ph_error_t ph_load_from_pixels(ph_context_t *ctx, const uint8_t *pixels, 
     if (!ph_safe_image_alloc_size(ph_size(width), 1, ph_size(channels), &row_bytes) ||
         !ph_safe_image_alloc_size(ph_size(width), ph_size(height), ph_size(channels),
                                   &total_bytes)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "image size overflow");
     }
     if (stride < 0 || (stride != 0 && ph_size(stride) < row_bytes)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "stride must be zero or at least one row");
     }
     size_t src_stride = (stride == 0) ? row_bytes : ph_size(stride);
 
     uint8_t *dst = malloc(total_bytes);
     if (!dst) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate pixel buffer");
     }
 
     for (size_t y = 0, rows = ph_size(height); y < rows; y++) {
@@ -333,6 +349,7 @@ PH_API ph_error_t ph_context_trim(ph_context_t *ctx) {
     if (!ctx) {
         return PH_ERR_INVALID_ARGUMENT;
     }
+    ph_clear_last_error(ctx);
     ph_drop_gray_cache(ctx);
     ph_arena_free(&ctx->arena);
     return PH_SUCCESS;
@@ -345,7 +362,8 @@ PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t re
     }
     ph_reset_loaded_image(ctx);
     if (!read_fn || !max_bytes) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "expected read_fn and positive max_bytes");
     }
     size_t limit = max_bytes < PH_MAX_ENCODED_SIZE ? max_bytes : PH_MAX_ENCODED_SIZE;
     size_t used = 0, capacity = 0;
@@ -359,7 +377,8 @@ PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t re
             }
             uint8_t *grown = realloc(buffer, next);
             if (!grown) {
-                status = PH_ERR_ALLOCATION_FAILED;
+                status =
+                    ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot grow stream buffer");
                 break;
             }
             buffer = grown;
@@ -369,7 +388,7 @@ PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t re
         size_t available = used == limit ? 1 : capacity - used;
         ptrdiff_t count = read_fn(user_data, used == limit ? &extra : buffer + used, available);
         if (count < 0 || (size_t)count > available || (!count && !used)) {
-            ph_set_err_msg(ctx->last_error, sizeof(ctx->last_error),
+            ph_set_err_msg(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
                            !count ? "empty image stream" : "image read callback failed");
             status = PH_ERR_IO;
             break;
@@ -379,7 +398,7 @@ PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t re
             break;
         }
         if (used == limit) {
-            ph_set_err_msg(ctx->last_error, sizeof(ctx->last_error),
+            ph_set_err_msg(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
                            "encoded stream exceeds the byte limit");
             status = PH_ERR_IMAGE_TOO_LARGE;
             break;

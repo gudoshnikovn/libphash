@@ -220,11 +220,13 @@ PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_i
 }
 
 PH_API ph_error_t ph_context_get_image_info(const ph_context_t *ctx, ph_image_info_t *out) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out || out->struct_size < sizeof(*out)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "expected initialized output with sufficient struct_size");
     }
     if (!ph_is_loaded(ctx)) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
     size_t size = out->struct_size;
     *out = ctx->image.source;

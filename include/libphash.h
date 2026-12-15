@@ -172,7 +172,7 @@ extern "C" {
  * @brief Result of every function that can fail: @c PH_SUCCESS (0) or a negative code.
  *
  * ph_get_error_string() names a code; ph_get_last_error_message() adds the details of the
- * last load or configuration update on a context.
+ * last call returning ph_error_t on a context.
  *
  * ABI rule: every value here is spelled out explicitly, and new codes are only
  * ever appended at the end of the list (before PH_ERR_FORCE_INT32_, which is not a
@@ -314,11 +314,11 @@ typedef enum {
 typedef struct ph_context ph_context_t;
 
 /**
- * @brief Returns details of the last load or configuration update on this context.
- * Successful calls clear the message. Some failures have no detail beyond their code.
+ * @brief Every call returning ph_error_t on this context writes a message on
+ * failure and clears it on success.
  *
- * @changed{2.1.0} Setters also clear the message and report the rejected value and constraint.
- * Hashes and comparisons leave it unchanged.
+ * @changed{2.1.0} Hashes, configuration operations and queries returning ph_error_t
+ * also replace the diagnostics. Setters report the rejected value and constraint.
  *
  * The text is English, for a log or a person: a program
  * branches on the ph_error_t code. A file's message quotes the whole path, up to the
@@ -328,11 +328,23 @@ typedef struct ph_context ph_context_t;
  * @note Not thread-safe to read concurrently with a load call on the same context;
  * follows the same "one context per thread at a time" rule as the rest of the API.
  * The returned pointer is owned by the context and is invalidated by the next
- * load, setter or free call on it.
+ * call returning ph_error_t on it or by ph_free().
  * @param ctx The context. Passing NULL returns an empty string.
  * @ingroup errors
  */
 PH_API const char *ph_get_last_error_message(const ph_context_t *ctx);
+
+/**
+ * @brief Returns the file operation's errno (CRT errno on Windows).
+ * Follows the lifetime of ph_get_last_error_message(). A directory detected
+ * after opening gives EISDIR. Failures without an OS cause, such as an empty
+ * file, give zero.
+ * @param ctx The context, or NULL for zero.
+ * @return Saved errno or zero if unavailable.
+ * @since 2.1.0
+ * @ingroup errors
+ */
+PH_API int ph_get_last_os_error(const ph_context_t *ctx);
 
 /**
  * @brief What a digest's bytes mean, and therefore how two of them may be compared.
@@ -1730,6 +1742,20 @@ PH_API const char *ph_algorithm_name(ph_algorithm_t algo);
 PH_NODISCARD PH_API ph_error_t ph_algorithm_from_name(const char *name, ph_algorithm_t *out_algo);
 
 /**
+ * @brief Like ph_algorithm_from_name() with an optional diagnostic buffer.
+ * @param name Input as in ph_algorithm_from_name().
+ * @param[out] out_algo Result, untouched on failure.
+ * @param[out] message Receives a NUL-terminated reason on failure or an empty string
+ * on success. Use a separate buffer. NULL disables diagnostics.
+ * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
+ * @return Same codes as ph_algorithm_from_name().
+ * @since 2.1.0
+ * @ingroup algorithms
+ */
+PH_NODISCARD PH_API ph_error_t ph_algorithm_from_name_ex(const char *name, ph_algorithm_t *out_algo,
+                                                         char *message, size_t capacity);
+
+/**
  * @brief The revision of an algorithm's values: a number that a release raises whenever it
  * changes what the algorithm computes.
  *
@@ -2131,6 +2157,20 @@ PH_NODISCARD PH_API ph_error_t ph_digest_to_hex(const ph_digest_t *d, char *out,
 PH_NODISCARD PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out);
 
 /**
+ * @brief Like ph_digest_from_hex() with an optional diagnostic buffer.
+ * @param text Input as in ph_digest_from_hex().
+ * @param[out] out Result, untouched on failure.
+ * @param[out] message Receives a NUL-terminated reason on failure or an empty string
+ * on success. Use a separate buffer. NULL disables diagnostics.
+ * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
+ * @return Same codes as ph_digest_from_hex().
+ * @since 2.1.0
+ * @ingroup text
+ */
+PH_NODISCARD PH_API ph_error_t ph_digest_from_hex_ex(const char *text, ph_digest_t *out,
+                                                     char *message, size_t capacity);
+
+/**
  * @brief Encodes a 64-bit hash as a fixed 16-character lowercase hex string
  * (big-endian, i.e. the most significant byte comes first).
  * @param hash Hash value to encode.
@@ -2155,6 +2195,20 @@ PH_NODISCARD PH_API ph_error_t ph_hash_to_hex(uint64_t hash, char *out, size_t o
  * @ingroup text
  */
 PH_NODISCARD PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out);
+
+/**
+ * @brief Like ph_hash_from_hex() with an optional diagnostic buffer.
+ * @param hex Input as in ph_hash_from_hex().
+ * @param[out] out Result, untouched on failure.
+ * @param[out] message Receives a NUL-terminated reason on failure or an empty string
+ * on success. Use a separate buffer. NULL disables diagnostics.
+ * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
+ * @return Same codes as ph_hash_from_hex().
+ * @since 2.1.0
+ * @ingroup text
+ */
+PH_NODISCARD PH_API ph_error_t ph_hash_from_hex_ex(const char *hex, uint64_t *out, char *message,
+                                                   size_t capacity);
 
 /** @brief Read-only build descriptor owned by the library. All strings have static lifetime.
  * @ingroup build

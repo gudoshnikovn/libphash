@@ -7,6 +7,7 @@
 
 #include "context.h"
 #include "hashes/hashes.h"
+#include "safety.h"
 
 #include <string.h>
 
@@ -105,8 +106,9 @@ void ph_digest_begin(ph_digest_t *out, const ph_context_t *ctx, ph_algorithm_t a
 
 PH_API ph_error_t ph_digest_info(const ph_context_t *ctx, ph_algorithm_t algo, size_t *out_size,
                                  ph_digest_kind_t *out_kind) {
+    ph_clear_last_error(ctx);
     if (!ph_algorithm_is_valid(algo)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "unknown algorithm");
     }
     ph_config_t defaults;
     const ph_config_t *config = &defaults;
@@ -131,7 +133,8 @@ PH_API ph_error_t ph_digest_info(const ph_context_t *ctx, ph_algorithm_t algo, s
  * significant first. */
 static ph_error_t ph_uint64_digest(ph_context_t *ctx, ph_algorithm_t algo, ph_digest_t *out) {
     if (!out) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, "ph_compute_digest",
+                       "output must not be NULL");
     }
     uint64_t hash = 0;
     ph_error_t err;
@@ -187,7 +190,7 @@ PH_API ph_error_t ph_compute_digest(ph_context_t *ctx, ph_algorithm_t algo,
             return ph_compute_color_moments_hash(ctx, out_digest);
         case PH_ALGO_FORCE_INT32_:
         default:
-            return PH_ERR_INVALID_ARGUMENT;
+            return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "unknown algorithm");
     }
 }
 
@@ -200,14 +203,22 @@ PH_API const char *ph_algorithm_name(ph_algorithm_t algo) {
 }
 
 PH_API ph_error_t ph_algorithm_from_name(const char *name, ph_algorithm_t *out_algo) {
+    return ph_algorithm_from_name_ex(name, out_algo, NULL, 0);
+}
+
+PH_API ph_error_t ph_algorithm_from_name_ex(const char *name, ph_algorithm_t *out_algo,
+                                            char *message, size_t capacity) {
     if (!name || !out_algo) {
+        ph_set_err_msg(message, capacity, "name and out_algo are required");
         return PH_ERR_INVALID_ARGUMENT;
     }
     for (int i = 0; i < PH_ALGORITHM_COUNT; i++) {
         if (strcmp(name, PH_ALGORITHM_NAMES[i]) == 0) {
             *out_algo = (ph_algorithm_t)i;
+            ph_set_err_msg(message, capacity, "");
             return PH_SUCCESS;
         }
     }
+    ph_set_err_msg(message, capacity, "unknown algorithm name");
     return PH_ERR_INVALID_ARGUMENT;
 }

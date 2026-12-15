@@ -1,4 +1,5 @@
 #include "digest.h"
+#include "safety.h"
 
 #include <math.h>
 #include <stddef.h> // For size_t
@@ -329,12 +330,19 @@ static int ph_hex_nibble(char c) {
 }
 
 PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out) {
+    return ph_digest_from_hex_ex(text, out, NULL, 0);
+}
+
+PH_API ph_error_t ph_digest_from_hex_ex(const char *text, ph_digest_t *out, char *message,
+                                        size_t capacity) {
     if (!text || !out) {
+        ph_set_err_msg(message, capacity, "text and out are required");
         return PH_ERR_INVALID_ARGUMENT;
     }
 
     const char *colon = strchr(text, ':');
     if (!colon) {
+        ph_set_err_msg(message, capacity, "missing colon after digest prefix");
         return PH_ERR_INVALID_ARGUMENT;
     }
     /* A dot before the first colon makes it the algorithm and revision part: no kind name
@@ -346,30 +354,36 @@ PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out) {
         char algo_name[PH_DIGEST_TEXT_ALGO_MAX + 1];
         size_t algo_len = (size_t)(dot - text);
         if (algo_len >= sizeof(algo_name)) {
+            ph_set_err_msg(message, capacity, "algorithm name too long");
             return PH_ERR_INVALID_ARGUMENT;
         }
         memcpy(algo_name, text, algo_len);
         algo_name[algo_len] = '\0';
         if (ph_algorithm_from_name(algo_name, &algo) != PH_SUCCESS) {
+            ph_set_err_msg(message, capacity, "unknown algorithm name");
             return PH_ERR_INVALID_ARGUMENT;
         }
         /* 1 to 255 in decimal, no leading zero: one text per digest. */
         const char *digits = dot + 1;
         if (digits == colon || *digits == '0' || colon - digits > 3) {
+            ph_set_err_msg(message, capacity, "expected revision 1..255 without leading zeros");
             return PH_ERR_INVALID_ARGUMENT;
         }
         for (const char *c = digits; c < colon; c++) {
             if (*c < '0' || *c > '9') {
+                ph_set_err_msg(message, capacity, "revision must be decimal");
                 return PH_ERR_INVALID_ARGUMENT;
             }
             revision = revision * 10 + (*c - '0');
         }
         if (revision > UINT8_MAX) {
+            ph_set_err_msg(message, capacity, "revision exceeds 255");
             return PH_ERR_INVALID_ARGUMENT;
         }
         text = colon + 1;
         colon = strchr(text, ':');
         if (!colon) {
+            ph_set_err_msg(message, capacity, "missing colon after digest kind");
             return PH_ERR_INVALID_ARGUMENT;
         }
     }
@@ -381,12 +395,15 @@ PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out) {
         kind++;
     }
     if (kind == PH_DIGEST_KIND_COUNT) {
+        ph_set_err_msg(message, capacity, "unknown digest kind");
         return PH_ERR_INVALID_ARGUMENT;
     }
 
     const char *hex = colon + 1;
     size_t len = strlen(hex);
     if (len % 2 != 0 || len / 2 > PH_DIGEST_MAX_BYTES) {
+        ph_set_err_msg(message, capacity,
+                       "expected an even number of hex digits within the digest capacity");
         return PH_ERR_INVALID_ARGUMENT;
     }
 
@@ -397,6 +414,7 @@ PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out) {
         int hi = ph_hex_nibble(hex[i * 2]);
         int lo = ph_hex_nibble(hex[i * 2 + 1]);
         if (hi < 0 || lo < 0) {
+            ph_set_err_msg(message, capacity, "invalid hex digit in digest");
             return PH_ERR_INVALID_ARGUMENT;
         }
         decoded.data[i] = (uint8_t)((hi << 4) | lo);
@@ -408,6 +426,7 @@ PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t *out) {
     decoded.revision = (uint8_t)revision; /* at most UINT8_MAX, checked above */
     memset(decoded.reserved, 0, sizeof(decoded.reserved));
     *out = decoded;
+    ph_set_err_msg(message, capacity, "");
     return PH_SUCCESS;
 }
 
@@ -426,21 +445,30 @@ PH_API ph_error_t ph_hash_to_hex(uint64_t hash, char *out, size_t out_size) {
 }
 
 PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out) {
+    return ph_hash_from_hex_ex(hex, out, NULL, 0);
+}
+
+PH_API ph_error_t ph_hash_from_hex_ex(const char *hex, uint64_t *out, char *message,
+                                      size_t capacity) {
     if (!hex || !out) {
+        ph_set_err_msg(message, capacity, "hex and out are required");
         return PH_ERR_INVALID_ARGUMENT;
     }
     uint64_t value = 0;
     for (int i = 0; i < 16; i++) {
         int nibble = ph_hex_nibble(hex[i]); /* also stops at a NUL before the 16th digit */
         if (nibble < 0) {
+            ph_set_err_msg(message, capacity, "expected 16 hexadecimal digits");
             return PH_ERR_INVALID_ARGUMENT;
         }
         value = (value << 4) | (uint64_t)nibble;
     }
     if (hex[16] != '\0') {
+        ph_set_err_msg(message, capacity, "more than 16 hexadecimal digits");
         return PH_ERR_INVALID_ARGUMENT;
     }
     *out = value;
+    ph_set_err_msg(message, capacity, "");
     return PH_SUCCESS;
 }
 

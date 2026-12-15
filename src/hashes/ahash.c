@@ -23,16 +23,17 @@
 #include <stdlib.h>
 
 PH_API ph_error_t ph_compute_ahash(ph_context_t *ctx, uint64_t *out_hash) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_hash) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     uint8_t hash_input[PH_CORE_HASH_SIZE * PH_CORE_HASH_SIZE];
     if (!ph_area_downscale(ctx, PH_CORE_HASH_SIZE, PH_CORE_HASH_SIZE, hash_input)) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     uint64_t total_sum = 0;

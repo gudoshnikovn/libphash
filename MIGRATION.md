@@ -1,4 +1,14 @@
-# Migration guide: 1.x → 2.0
+# Migration guide
+
+## From 2.0 to 2.1
+
+Copy `ph_get_last_error_message(ctx)` and read `ph_get_last_os_error(ctx)`
+immediately after a failure. In 2.0 only loads replaced the message. In 2.1
+any call returning `ph_error_t` on the same context replaces both diagnostics,
+including a successful hash or configuration query. Existing checks for
+`PH_ERR_IO` still work.
+
+## From 1.x to 2.0
 
 This guide is written for a program built against libphash 1.10.4. Upgrading to 2.0
 changes three things: several functions changed signature and two error constants were

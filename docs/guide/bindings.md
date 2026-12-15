@@ -29,7 +29,7 @@ Initialize a [configuration](../api/params.md#ph_config_init) with the size of t
 binding's structure. Change only the fields requested by the caller, then use
 [`ph_context_set_config()`](../api/params.md#ph_context_set_config). On failure, copy
 [`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) before
-the next setter or load. Branch on the numeric code. The text is for people and
+the next call returning `ph_error_t` on that context. Branch on the numeric code. The text is for people and
 can change. Use `ph_context_get_config()` to capture the effective settings.
 
 Serialize all calls on one context, including reads of diagnostics. If a binding

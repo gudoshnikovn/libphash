@@ -160,6 +160,8 @@ static ph_error_t load_hashes(const char *path, uint64_t out[4], char *msg, size
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
     ph_error_t err = ph_load_from_file(ctx, path);
+    ASSERT_INT_EQ(g_shim.fail_file_mmap && g_shim.mode == READ_EIO ? EIO : 0,
+                  ph_get_last_os_error(ctx));
     if (err == PH_SUCCESS) {
         ASSERT_OK(ph_compute_multi(ctx, HASH_FLAGS, out));
     }

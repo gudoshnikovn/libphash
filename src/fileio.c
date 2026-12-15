@@ -132,16 +132,22 @@ static ph_error_t ph_report_file_open_failure(const char *filepath, int open_err
  * image format. Returns PH_SUCCESS otherwise, reporting the size through
  * `out_size` when it is non-NULL. */
 static ph_error_t ph_check_open_file(int fd, const char *filepath, long long *out_size,
-                                     char *err_buf, size_t err_len) {
+                                     int *os_error, char *err_buf, size_t err_len) {
     ph_file_stat_t st;
     /* LCOV_EXCL_START -- excluded from coverage: fstat() on a descriptor just opened
      * does not fail outside a kernel or filesystem fault. */
     if (PH_FILE_FSTAT(fd, &st) != 0) {
-        ph_format_path_msg(err_buf, err_len, "Cannot stat", filepath, "%s", strerror(errno));
+        *os_error = errno;
+        ph_format_path_msg(err_buf, err_len, "Cannot stat", filepath, "%s", strerror(*os_error));
         return PH_ERR_IO;
     }
     /* LCOV_EXCL_STOP */
     if (!S_ISREG(st.st_mode)) {
+#ifdef _WIN32
+        *os_error = (st.st_mode & _S_IFMT) == _S_IFDIR ? EISDIR : 0;
+#else
+        *os_error = S_ISDIR(st.st_mode) ? EISDIR : 0;
+#endif
         ph_format_path_msg(err_buf, err_len, "Cannot read", filepath, "not a regular file");
         return PH_ERR_IO;
     }
@@ -182,7 +188,7 @@ void ph_release_file_bytes(ph_file_bytes_t *fb) {
 #define PH_READ_CHUNK ((size_t)16 * 1024 * 1024)
 
 static ph_error_t ph_read_open_file(int fd, const char *filepath, size_t size, ph_file_bytes_t *out,
-                                    char *err_buf, size_t err_len) {
+                                    int *os_error, char *err_buf, size_t err_len) {
     uint8_t *buf = malloc(size);
     if (!buf) {
         ph_format_path_msg(err_buf, err_len, "Cannot read", filepath,
@@ -203,7 +209,9 @@ static ph_error_t ph_read_open_file(int fd, const char *filepath, size_t size, p
             if (errno == EINTR) {
                 continue;
             }
-            ph_format_path_msg(err_buf, err_len, "Cannot read", filepath, "%s", strerror(errno));
+            *os_error = errno;
+            ph_format_path_msg(err_buf, err_len, "Cannot read", filepath, "%s",
+                               strerror(*os_error));
             free(buf);
             return PH_ERR_IO;
         }
@@ -237,19 +245,21 @@ static ph_error_t ph_read_open_file(int fd, const char *filepath, size_t size, p
  * Everything that makes a path unusable as an image source is classified here,
  * before any decoder sees it, so "I could not read this file" is reported as
  * PH_ERR_IO instead of surfacing later as an unrecognized image format. */
-ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, char *err_buf,
-                              size_t err_len) {
+ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, int *os_error,
+                              char *err_buf, size_t err_len) {
+    *os_error = 0;
     out->data = NULL;
     out->length = 0;
     out->mapped = 0;
 
     int fd = PH_FILE_OPEN_RDONLY(filepath);
     if (fd < 0) {
-        return ph_report_file_open_failure(filepath, errno, err_buf, err_len);
+        *os_error = errno;
+        return ph_report_file_open_failure(filepath, *os_error, err_buf, err_len);
     }
 
     long long size = 0;
-    ph_error_t err = ph_check_open_file(fd, filepath, &size, err_buf, err_len);
+    ph_error_t err = ph_check_open_file(fd, filepath, &size, os_error, err_buf, err_len);
     if (err != PH_SUCCESS) {
         PH_FILE_CLOSE(fd);
         return err;
@@ -283,7 +293,7 @@ ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, char *
     }
 #endif
 
-    err = ph_read_open_file(fd, filepath, length, out, err_buf, err_len);
+    err = ph_read_open_file(fd, filepath, length, out, os_error, err_buf, err_len);
     PH_FILE_CLOSE(fd);
     return err;
 }

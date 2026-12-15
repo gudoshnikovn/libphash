@@ -21,6 +21,7 @@ PH_ALGO_RADIAL                           2.0.0
 PH_ALGO_WHASH                            2.0.0
 PH_ALGORITHM_COUNT                       2.0.0
 ph_algorithm_from_name                   2.0.0
+ph_algorithm_from_name_ex                2.1.0
 ph_algorithm_name                        2.0.0
 ph_algorithm_revision                    2.1.0
 ph_algorithm_t                           2.0.0
@@ -164,6 +165,7 @@ PH_DEFAULT_WHASH_REMOVE_MAX_HAAR_LL      2.1.0
 ph_detect_format                         2.1.0
 ph_digest_compare                        2.1.0
 ph_digest_from_hex                       2.0.0
+ph_digest_from_hex_ex                    2.1.0
 PH_DIGEST_HEX_BUFFER_SIZE                2.0.0
 ph_digest_info                           2.0.0
 PH_DIGEST_KIND_BITS                      2.0.0
@@ -223,6 +225,7 @@ ph_get_build_features                    2.1.0
 ph_get_build_info                        2.0.0  2.1.0
 ph_get_error_string                      2.0.0
 ph_get_last_error_message                2.0.0
+ph_get_last_os_error                     2.1.0
 PH_GRAY_WEIGHT_MAX_SUM                   2.1.0
 ph_hamming_distance                      2.0.0
 ph_hamming_distance_digest               2.0.0
@@ -237,6 +240,7 @@ PH_HASH_FLAGS_COUNT                      2.0.0
 ph_hash_flags_t                          2.0.0
 PH_HASH_FORCE_INT32_                     2.0.0
 ph_hash_from_hex                         2.0.0
+ph_hash_from_hex_ex                      2.1.0
 PH_HASH_PHASH                            2.0.0
 ph_hash_to_hex                           2.0.0
 PH_HASH_WHASH                            2.0.0

@@ -73,8 +73,9 @@ A [`ph_context_t`](../api/context.md#ph_context_t) is created by
 - **Scratch memory** for the hashes' working buffers, grown on demand and kept for the
   next hash, so hashing a stream of images of similar size does not allocate it again. It
   is released by [`ph_free()`](../api/context.md#ph_free).
-- **The detail of the last failed load**, the text
-  [`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) returns
+- **The diagnostic message and saved file error** returned by
+  [`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) and
+  [`ph_get_last_os_error()`](../api/errors.md#ph_get_last_os_error)
   ([Handling errors](errors.md#the-detail-of-a-failed-load)).
 
 Because of the first three, a context is the unit of reuse: loading the next image into

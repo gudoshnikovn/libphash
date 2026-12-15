@@ -57,31 +57,33 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
     if (!ctx) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    ctx->last_error[0] = '\0';
+    ph_clear_last_error(ctx);
     if (!pixels || !layout || layout->struct_size < sizeof(*layout) || width <= 0 || height <= 0 ||
         (unsigned)layout->format >= sizeof(orders) / sizeof(orders[0]) ||
         (layout->bits_per_channel != 8 && layout->bits_per_channel != 16) ||
         layout->orientation < 1 || layout->orientation > 8) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "invalid pixels, dimensions or layout");
     }
     const pixel_order_t *order = &orders[layout->format];
     int channels = order->channels;
     if (layout->premultiplied && channels % 2) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "premultiplied pixels require alpha");
     }
     if (ph_exceeds_pixel_limit(ph_size(width), ph_size(height), ctx->config.max_pixels)) {
-        return PH_ERR_IMAGE_TOO_LARGE;
+        return ph_fail(ctx, PH_ERR_IMAGE_TOO_LARGE, __func__, "image exceeds pixel limit");
     }
     int wide = layout->bits_per_channel == 16;
     ptrdiff_t bytes = channels * (1 + wide);
     ptrdiff_t step = layout->pixel_stride ? layout->pixel_stride : bytes;
     ptrdiff_t row = layout->row_stride;
     if (step == PTRDIFF_MIN || row == PTRDIFF_MIN) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "stride magnitude overflow");
     }
     ptrdiff_t dx = step < 0 ? -step : step;
     if (dx < bytes || dx > PTRDIFF_MAX / width) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid pixel stride");
     }
     if (!row) {
         row = width * dx;
@@ -90,15 +92,16 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
     /* Bound the magnitude of every address calculation before touching the view. */
     if (dy < bytes ||
         (height > 1 && dy > (PTRDIFF_MAX - (width - 1) * dx - bytes) / (height - 1))) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "invalid row stride or address overflow");
     }
     size_t total;
     if (!ph_safe_image_alloc_size(ph_size(width), ph_size(height), ph_size(channels), &total)) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "image size overflow");
     }
     uint8_t *dst = malloc(total);
     if (!dst) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate pixel buffer");
     }
     uint8_t *next = dst;
     for (int y = 0; y < height; y++) {
@@ -134,7 +137,7 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
     ph_error_t err = ph_apply_exif_orientation(&dst, &width, &height, channels, orientation);
     if (err != PH_SUCCESS) {
         free(dst);
-        return err;
+        return ph_fail(ctx, err, __func__, "cannot apply pixel orientation");
     }
     ph_drop_gray_cache(ctx);
     free(ctx->image.raw_rgb);

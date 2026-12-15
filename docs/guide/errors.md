@@ -114,7 +114,7 @@ for a color hash of a gray image. After that the only failure left is memory.
 A code says what kind of failure it was; it cannot say which file, or what the operating
 system or the decoder said about it.
 [`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message) adds that for
-the last load or configuration update on a context.
+the last call returning `ph_error_t` on a context.
 
 | Code | What the detail adds |
 |---|---|
@@ -124,15 +124,22 @@ the last load or configuration update on a context.
 | `PH_ERR_UNSUPPORTED_FORMAT` | the reason stb_image, the decoder of last resort, gave, such as `unknown image type` |
 | `PH_ERR_IMAGE_TOO_LARGE` | which limit the image is over |
 
-Since 2.1.0, every load and configuration setter clears the message on entry.
-A failed setter reports the rejected setting. Some load failures have no detail.
-Hashes and comparisons leave the message unchanged.
+Since 2.1.0, every call returning `ph_error_t` on a context replaces its
+diagnostics. Success clears both the message and the saved file error.
+Copy the message before the next such call, even a getter, or before freeing
+the context. Read it on the thread using the context.
 
-The context owns the string. The next load or setter replaces it, and it
-is gone after [`ph_free()`](../api/context.md#ph_free), so a program that keeps it copies
-it first. It is in English and meant for a log or a person, not for a program to parse;
-the code is what a program branches on. Like the rest of a context, it is read on the
-thread that uses the context, not alongside a load on another.
+After `ph_load_from_file()` returns `PH_ERR_IO`, use
+[`ph_get_last_os_error()`](../api/errors.md#ph_get_last_os_error) to distinguish
+`ENOENT` from `EACCES` without looking up the path again. This is the C runtime's
+`errno` on Windows. A directory identified after opening gives `EISDIR`.
+An empty file gives zero because the system calls succeeded. Branch on codes
+and use the English message for logs.
+
+For parsing without a context, pass a separate buffer and its size to
+`ph_algorithm_from_name_ex()`, `ph_digest_from_hex_ex()` or `ph_hash_from_hex_ex()`.
+The buffer receives a reason on failure and an empty string on success.
+A NULL buffer or zero capacity disables writes.
 
 ## What a failure leaves behind
 

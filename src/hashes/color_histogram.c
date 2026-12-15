@@ -86,22 +86,24 @@ void ph_color_bin_table_init(ph_color_bin_table_t *t) {
 }
 
 PH_API ph_error_t ph_compute_color_hash(ph_context_t *ctx, ph_digest_t *out_digest) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_digest) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     if (ctx->image.width <= 0 || ctx->image.height <= 0 || !ctx->image.raw_rgb) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     /* A grayscale image carries no colour to bin. Replicating the single channel
      * into r/g/b would put every pixel on the grey axis and still report PH_SUCCESS, so
      * refuse instead of returning a hash that means nothing. */
     if (ctx->image.channels < 3) {
-        return PH_ERR_REQUIRES_COLOR;
+        return ph_fail(ctx, PH_ERR_REQUIRES_COLOR, __func__,
+                       "load RGB pixels with grayscale conversion disabled");
     }
 
     ph_digest_begin(out_digest, ctx, PH_ALGO_COLOR_HASH);

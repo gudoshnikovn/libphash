@@ -36,8 +36,12 @@ struct ph_context {
         ph_image_info_t source;
     } image;
 
-    // Diagnostic message for the most recent failed load; empty string if none.
-    char last_error[PH_LAST_ERROR_MAX];
+    /* Read-only queries can update diagnostics through this pointer. Keep the
+     * storage in the same allocation. Contexts never move after ph_create. */
+    struct ph_diagnostics {
+        int os_error;
+        char message[PH_LAST_ERROR_MAX];
+    } diagnostic_storage, *diagnostics;
 
     // User-defined configuration parameters. Plain values only, no pointers: the batch
     // API copies it by value from a caller's template context into each worker's.
@@ -46,6 +50,16 @@ struct ph_context {
     // Scratch arena for the algorithms' working buffers; its fields are src/arena.c's.
     ph_arena_t arena;
 };
+
+static inline void ph_clear_last_error(const ph_context_t *ctx) {
+    if (ctx) {
+        ctx->diagnostics->message[0] = '\0';
+        ctx->diagnostics->os_error = 0;
+    }
+}
+
+ph_error_t ph_fail(const ph_context_t *ctx, ph_error_t code, const char *function,
+                   const char *reason);
 
 /* Fills a configuration with the defaults of a freshly created context (src/core.c). */
 static inline void ph_config_init_defaults(ph_config_t *config) {

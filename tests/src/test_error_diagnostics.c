@@ -231,13 +231,8 @@ static void test_last_error_message_accepts_null(void) {
 typedef enum {
     /* The failure must come with a diagnostic message explaining it. */
     MSG_REQUIRED,
-    /* The code is the contract; a message is not asserted here, for reasons that
-     * differ per row and are not about a missing diagnostic:
-     *   - the WebP-decoder-present row is a PH_SUCCESS case, where there is no
-     *     failure to describe;
-     *   - the two PH_ERR_REQUIRES_COLOR rows fire after a load that already
-     *     succeeded, so last_error legitimately carries nothing of its own. */
-    MSG_BACKEND_DEPENDENT,
+    /* Success or a call without a usable context. */
+    MSG_SKIP,
 } msg_expectation_t;
 
 static void expect(ph_context_t *ctx, const char *what, ph_error_t observed, ph_error_t expected,
@@ -294,6 +289,7 @@ static void row_io_errors(ph_context_t *ctx) {
 
     write_bytes(TMP_EMPTY, NULL, 0);
     expect(ctx, "empty file", ph_load_from_file(ctx, TMP_EMPTY), PH_ERR_IO, MSG_REQUIRED);
+    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
     ph_test_unlink(TMP_EMPTY);
 
     write_bytes(TMP_LOCKED, png_sig, sizeof(png_sig));
@@ -315,37 +311,35 @@ static void row_io_errors(ph_context_t *ctx) {
     } else {
         ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0));
         expect(ctx, "unreadable file", ph_load_from_file(ctx, TMP_LOCKED), PH_ERR_IO, MSG_REQUIRED);
+        ASSERT_INT_EQ(EACCES, ph_get_last_os_error(ctx));
         ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0600));
     }
 #endif
     ph_test_unlink(TMP_LOCKED);
 }
 
-/* --- PH_ERR_INVALID_ARGUMENT: the call itself is malformed ---
- *
- * An argument rejection clears last_error and sets no message of its own, so no message
- * is required here (row_message_is_about_this_call() pins the clearing). */
+/* --- PH_ERR_INVALID_ARGUMENT: the call itself is malformed --- */
 
 static void row_invalid_arguments(ph_context_t *ctx) {
     uint64_t hash = 0;
     static const unsigned char one_byte[1] = {0};
 
     expect(ctx, "load_from_file(NULL ctx)", ph_load_from_file(NULL, "x.png"),
-           PH_ERR_INVALID_ARGUMENT, MSG_BACKEND_DEPENDENT);
+           PH_ERR_INVALID_ARGUMENT, MSG_SKIP);
     expect(ctx, "load_from_file(NULL path)", ph_load_from_file(ctx, NULL), PH_ERR_INVALID_ARGUMENT,
-           MSG_BACKEND_DEPENDENT);
+           MSG_REQUIRED);
     expect(ctx, "load_from_memory(NULL buf)", ph_load_from_memory(ctx, NULL, 16),
-           PH_ERR_INVALID_ARGUMENT, MSG_BACKEND_DEPENDENT);
+           PH_ERR_INVALID_ARGUMENT, MSG_REQUIRED);
     /* A zero-length buffer is rejected by the call, not by a decoder: there is
      * nothing to sniff, so it never becomes a question about an image format. */
     expect(ctx, "load_from_memory(len 0)", ph_load_from_memory(ctx, one_byte, 0),
-           PH_ERR_INVALID_ARGUMENT, MSG_BACKEND_DEPENDENT);
+           PH_ERR_INVALID_ARGUMENT, MSG_REQUIRED);
     /* A NULL argument outranks the missing image: this context holds none, and the
      * answer is still about the call, not about the context's state. */
     expect(ctx, "compute(NULL out)", ph_compute_ahash(ctx, NULL), PH_ERR_INVALID_ARGUMENT,
-           MSG_BACKEND_DEPENDENT);
+           MSG_REQUIRED);
     expect(ctx, "compute(NULL ctx)", ph_compute_ahash(NULL, &hash), PH_ERR_INVALID_ARGUMENT,
-           MSG_BACKEND_DEPENDENT);
+           MSG_SKIP);
 }
 
 /* --- PH_ERR_EMPTY_IMAGE: a well-formed call on a context that holds no image ---
@@ -358,27 +352,25 @@ static void expect_every_hash_is_empty(ph_context_t *ctx, const char *state) {
     uint64_t multi[PH_HASH_FLAGS_COUNT] = {0};
     ph_digest_t digest;
 
-    const struct {
-        const char *name;
-        ph_error_t observed;
-    } calls[] = {
-        {"ahash", ph_compute_ahash(ctx, &hash)},
-        {"dhash", ph_compute_dhash(ctx, &hash)},
-        {"phash", ph_compute_phash(ctx, &hash)},
-        {"whash", ph_compute_whash(ctx, &hash)},
-        {"multi", ph_compute_multi(ctx, PH_HASH_AHASH | PH_HASH_WHASH, multi)},
-        {"bmh", ph_compute_bmh(ctx, &digest)},
-        {"mhash", ph_compute_mhash(ctx, &digest)},
-        {"radial", ph_compute_radial_hash(ctx, &digest)},
-        {"color hash", ph_compute_color_hash(ctx, &digest)},
-        {"color moments", ph_compute_color_moments_hash(ctx, &digest)},
-    };
-
-    for (size_t i = 0; i < sizeof(calls) / sizeof(*calls); i++) {
-        char what[64];
-        snprintf(what, sizeof(what), "%s, %s", calls[i].name, state);
-        expect(ctx, what, calls[i].observed, PH_ERR_EMPTY_IMAGE, MSG_BACKEND_DEPENDENT);
-    }
+    ph_radial_profile_t profile;
+    printf("  Empty context (%s)\n", state);
+    expect(ctx, "ahash", ph_compute_ahash(ctx, &hash), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "dhash", ph_compute_dhash(ctx, &hash), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "phash", ph_compute_phash(ctx, &hash), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "whash", ph_compute_whash(ctx, &hash), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "multi", ph_compute_multi(ctx, PH_HASH_AHASH | PH_HASH_WHASH, multi),
+           PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "bmh", ph_compute_bmh(ctx, &digest), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "mhash", ph_compute_mhash(ctx, &digest), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "radial", ph_compute_radial_hash(ctx, &digest), PH_ERR_EMPTY_IMAGE, MSG_REQUIRED);
+    expect(ctx, "color hash", ph_compute_color_hash(ctx, &digest), PH_ERR_EMPTY_IMAGE,
+           MSG_REQUIRED);
+    expect(ctx, "color moments", ph_compute_color_moments_hash(ctx, &digest), PH_ERR_EMPTY_IMAGE,
+           MSG_REQUIRED);
+    expect(ctx, "profile", ph_compute_radial_profile(ctx, &profile), PH_ERR_EMPTY_IMAGE,
+           MSG_REQUIRED);
+    expect(ctx, "digest", ph_compute_digest(ctx, PH_ALGO_AHASH, &digest), PH_ERR_EMPTY_IMAGE,
+           MSG_REQUIRED);
 }
 
 static void row_empty_image(ph_context_t *ctx) {
@@ -448,11 +440,10 @@ static void row_image_too_large(ph_context_t *ctx) {
     expect(ctx, "over max_pixels (JPEG)", ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"),
            PH_ERR_IMAGE_TOO_LARGE, MSG_REQUIRED);
 
-    /* ph_load_from_pixels() bypasses every decoder, so it needs its own row. It sets
-     * no message on this rejection (src/core.c), so none is asserted. */
+    /* ph_load_from_pixels() bypasses every decoder, so it needs its own row. */
     static const uint8_t probe = 0;
     expect(ctx, "raw pixels over max_pixels", ph_load_from_pixels(ctx, &probe, 16, 16, 1, 0),
-           PH_ERR_IMAGE_TOO_LARGE, MSG_BACKEND_DEPENDENT);
+           PH_ERR_IMAGE_TOO_LARGE, MSG_REQUIRED);
     ASSERT_OK(ph_context_set_max_pixels(ctx, 0));
 }
 
@@ -463,7 +454,7 @@ static void row_decoder_unavailable(ph_context_t *ctx) {
 #ifdef PH_USE_WEBP
     /* With the decoder present the very same input must succeed -- which is what
      * proves the row below is about the build configuration and not about the file. */
-    expect(ctx, "WebP (PH_USE_WEBP on)", err, PH_SUCCESS, MSG_BACKEND_DEPENDENT);
+    expect(ctx, "WebP (PH_USE_WEBP on)", err, PH_SUCCESS, MSG_SKIP);
 #else
     /* stb_image has no WebP decoder, so src/loader.c intercepts the magic bytes and
      * says so, instead of letting the fallback report a generic "unknown image type"
@@ -479,12 +470,10 @@ static void row_requires_color(ph_context_t *ctx) {
     ASSERT_OK(ph_context_set_load_grayscale(ctx, 1));
     ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.png"));
 
-    /* No message is captured here: last_error carries decoder diagnostics, and this
-     * failure happens after a load that succeeded. The code alone is the contract. */
     expect(ctx, "color hash on grayscale", ph_compute_color_hash(ctx, &digest),
-           PH_ERR_REQUIRES_COLOR, MSG_BACKEND_DEPENDENT);
+           PH_ERR_REQUIRES_COLOR, MSG_REQUIRED);
     expect(ctx, "color moments on grayscale", ph_compute_color_moments_hash(ctx, &digest),
-           PH_ERR_REQUIRES_COLOR, MSG_BACKEND_DEPENDENT);
+           PH_ERR_REQUIRES_COLOR, MSG_REQUIRED);
 
     /* And the same calls on the same image loaded in colour must succeed, so the row
      * above cannot be satisfied by a colour hash that simply never works. */
@@ -495,11 +484,45 @@ static void row_requires_color(ph_context_t *ctx) {
     printf("  %-28s -> %s\n", "color hash on RGB", "PH_SUCCESS");
 }
 
-/* The diagnostic message describes the last load on this context. Every load entry
- * point clears it on the way in, including when it
- * rejects its arguments and in ph_load_from_pixels(), so a caller that logs the message
- * after a failure never gets a sentence about an earlier call. */
 static void row_message_is_about_this_call(ph_context_t *ctx) {
+    uint64_t hash = 42;
+    ASSERT_INT_EQ(0, ph_get_last_os_error(NULL));
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, TMP_MISSING));
+    ASSERT_INT_EQ(ENOENT, ph_get_last_os_error(ctx));
+    ASSERT_INT_EQ(PH_ERR_EMPTY_IMAGE, ph_compute_ahash(ctx, &hash));
+    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
+    ASSERT(strstr(ph_get_last_error_message(ctx), "ahash"));
+#ifndef _WIN32
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, "."));
+    ASSERT_INT_EQ(EISDIR, ph_get_last_os_error(ctx));
+#endif
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(ctx, NULL));
+    ASSERT(strstr(ph_get_last_error_message(ctx), "get_gamma"));
+    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
+    float gamma;
+    ASSERT_OK(ph_context_get_gamma(ctx, &gamma));
+    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+
+    char msg[96];
+    ph_algorithm_t algo;
+    ph_digest_t digest;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_algorithm_from_name_ex("bad", &algo, msg, sizeof(msg)));
+    ASSERT(strstr(msg, "algorithm"));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_digest_from_hex_ex("ahash.256:bits:00", &digest, msg, sizeof(msg)));
+    ASSERT(strstr(msg, "revision"));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_hash_from_hex_ex("abc", &hash, msg, sizeof(msg)));
+    ASSERT(strstr(msg, "16"));
+    ASSERT(hash == 42);
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_hash_from_hex_ex("x", &hash, msg, 1));
+    ASSERT_STR_EQ("", msg);
+    msg[0] = 'x';
+    ASSERT_OK(ph_hash_from_hex_ex("0000000000000001", &hash, msg, 0));
+    ASSERT(msg[0] == 'x');
+    ASSERT_OK(ph_hash_from_hex_ex("0000000000000001", &hash, msg, sizeof(msg)));
+    ASSERT_STR_EQ("", msg);
+
     /* Produce a real, detailed message first: a load that fails inside the decoder. */
     const uint8_t junk[16] = {'n', 'o', 't', ' ', 'a', 'n', ' ', 'i',
                               'm', 'a', 'g', 'e', 0,   1,   2,   3};
@@ -509,17 +532,17 @@ static void row_message_is_about_this_call(ph_context_t *ctx) {
     /* Each of the three load paths, rejected on its arguments. None may leave the
      * decoder's sentence behind. */
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_file(ctx, NULL));
-    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    ASSERT(strstr(ph_get_last_error_message(ctx), "filepath"));
 
     ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT, ph_load_from_memory(ctx, junk, sizeof(junk)));
     ASSERT(ph_get_last_error_message(ctx)[0] != '\0');
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_memory(ctx, NULL, 4));
-    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    ASSERT(strstr(ph_get_last_error_message(ctx), "buffer"));
 
     ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT, ph_load_from_memory(ctx, junk, sizeof(junk)));
     ASSERT(ph_get_last_error_message(ctx)[0] != '\0');
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels(ctx, NULL, 4, 4, 3, 0));
-    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    ASSERT(strstr(ph_get_last_error_message(ctx), "pixels"));
 
     /* And a successful ph_load_from_pixels() must not leave one either. */
     uint8_t px[4 * 4 * 3];
@@ -534,6 +557,7 @@ static void row_message_is_about_this_call(ph_context_t *ctx) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels(ctx, px, -1, 4, 3, 0));
     uint64_t still_there = 0;
     ASSERT_OK(ph_compute_ahash(ctx, &still_there));
+    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
 
     printf("  message freshness            -> cleared by every load\n");
 }
@@ -634,7 +658,7 @@ static void row_cancelled(ph_context_t *ctx) {
     options.threads = 1;
     options.should_continue = stop_immediately;
     expect(ctx, "batch, should_continue = 0", ph_hash_files_ex(items, 2, PH_HASH_AHASH, &options),
-           PH_ERR_CANCELLED, MSG_BACKEND_DEPENDENT);
+           PH_ERR_CANCELLED, MSG_SKIP);
     ASSERT_INT_EQ(PH_ERR_CANCELLED, items[0].status);
     ASSERT_INT_EQ(PH_ERR_CANCELLED, items[1].status);
 }

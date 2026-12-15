@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ph_get_last_os_error()` exposes the saved file error without a second path
+  lookup. `ph_algorithm_from_name_ex()`, `ph_digest_from_hex_ex()` and
+  `ph_hash_from_hex_ex()` report parse errors in a caller-provided buffer (#20).
+
 - `ph_get_build_features()`, format and decoder queries, `ph_detect_format()`,
   `ph_probe_memory()` and `ph_context_get_image_info()` expose build capabilities
   and source metadata before scaling or orientation (#19).
@@ -69,9 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Configuration setters now replace the context's diagnostic message. Read
-  `ph_get_last_error_message()` before another load or setter. A rejected setting
-  reports its value and constraint (#19).
+- Every call returning `ph_error_t` on a context now replaces its diagnostics.
+  Read `ph_get_last_error_message()` before the next such call, including hashes
+  and getters. A rejected setting reports its value and constraint (#19, #20).
 
 - Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
   supported** in any build because upstream removed its decoder. Convert PIC

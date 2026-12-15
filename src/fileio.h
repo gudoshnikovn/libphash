@@ -22,9 +22,9 @@ typedef struct {
 
 /* Opens `filepath` once and hands back all of its bytes in *out; release them with
  * ph_release_file_bytes(). On failure *out is empty and err_buf (may be NULL) holds the
- * reason. */
-ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, char *err_buf,
-                              size_t err_len);
+ * reason. The required os_error output receives errno or zero. */
+ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, int *os_error,
+                              char *err_buf, size_t err_len);
 
 void ph_release_file_bytes(ph_file_bytes_t *fb);
 

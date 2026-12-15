@@ -43,33 +43,34 @@ static int block_sum(const uint8_t *cells, size_t stride, size_t i) {
 }
 
 PH_API ph_error_t ph_compute_bmh(ph_context_t *ctx, ph_digest_t *out_digest) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_digest) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     int block_size = ctx->config.block_size;
     if (block_size <= 0) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
     /* Also guard configurations written without the public setter. Bound the
      * cell count before adding one in int or counting into uint32_t buckets. */
     const size_t side = ph_size(block_size) + 1;
     if (side > INT_MAX || side > INT_MAX / side) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
     const size_t total_pixels = ph_size(block_size) * ph_size(block_size);
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *block_data = ph_get_scratchpad(ctx, side * side);
     if (!block_data) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     if (!ph_area_downscale(ctx, (int)side, (int)side, block_data)) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     /* Upper median by counting sort. All ties are set, including on flat images. */

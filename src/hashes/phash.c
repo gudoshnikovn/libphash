@@ -96,11 +96,12 @@ const float *ph_get_dct_matrix_32(void) {
 }
 
 PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out_hash) {
+    ph_clear_last_error(ctx);
     if (!ctx || !out_hash) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "output must not be NULL");
     }
     if (!ctx->image.is_loaded) {
-        return PH_ERR_EMPTY_IMAGE;
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
 
     int dct_size = ctx->config.phash_dct_size;
@@ -113,7 +114,7 @@ PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out_hash) {
      * has a fixed 32*8 scratch buffer. */
     if (dct_size <= 0 || dct_size > PH_DCT_MAX_SIZE || reduction_size <= 0 ||
         reduction_size > PH_DCT_MAX_REDUCTION_SIZE || reduction_size > dct_size) {
-        return PH_ERR_INVALID_ARGUMENT;
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "invalid hash configuration");
     }
 
     /* Allocate all needed buffers.
@@ -132,7 +133,7 @@ PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out_hash) {
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *scratch = ph_get_scratchpad(ctx, sz1 + sz2 + sz3);
     if (!scratch) {
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     uint8_t *dct_input = scratch;
@@ -151,13 +152,13 @@ PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out_hash) {
 
     if (!ph_area_downscale(ctx, dct_size, dct_size, dct_input)) {
         ph_arena_release(ctx, arena_mark);
-        return PH_ERR_ALLOCATION_FAILED;
+        return ph_fail(ctx, PH_ERR_ALLOCATION_FAILED, __func__, "cannot allocate hash workspace");
     }
 
     ph_error_t err = ph_dct2_partial(dct_mat, dct_input, dct_size, reduction_size, dct_out);
     if (err != PH_SUCCESS) {
         ph_arena_release(ctx, arena_mark);
-        return err;
+        return ph_fail(ctx, err, __func__, "DCT failed");
     }
 
     /* median_from = 1: the DC coefficient is thresholded like the others but takes no
