@@ -42,6 +42,53 @@
 #    define ph_test_unlink(p) unlink(p)
 #endif
 
+#ifdef _WIN32
+#    include <wchar.h>
+#    include <windows.h>
+
+static void test_windows_paths(ph_context_t *ctx) {
+    /* Create independently with the wide API, including a surrogate pair. */
+    const wchar_t *name = L"ph_\u0444\u4e2d\U0001f600.jpg";
+    const char *path = "ph_\xd1\x84\xe4\xb8\xad\xf0\x9f\x98\x80.jpg";
+    const char *invalid = "ph_\xc0\xaf.jpg";
+    ASSERT(CopyFileW(L"" TEST_DATA_DIR L"/photo.jpeg", name, TRUE));
+    ASSERT_OK(ph_load_from_file(ctx, path));
+
+    /* Extended paths must be absolute. Keep each component below 255 units. */
+    wchar_t dir[1024] = L"\\\\?\\";
+    DWORD n = GetCurrentDirectoryW(MAX_PATH, dir + 4);
+    ASSERT(n > 0 && n < MAX_PATH);
+    wcscat(dir, L"\\ph_long_");
+    for (int i = 0; i < 220; i++) {
+        wcscat(dir, L"x");
+    }
+    ASSERT(CreateDirectoryW(dir, NULL));
+    wchar_t file[1024];
+    wcscpy(file, dir);
+    wcscat(file, L"\\ph_image_beyond_the_normal_windows_path_limit.jpg");
+    ASSERT(wcslen(file) > MAX_PATH);
+    ASSERT(CopyFileW(name, file, TRUE));
+    char extended[4096];
+    ASSERT(WideCharToMultiByte(CP_UTF8, 0, file, -1, extended, sizeof(extended), NULL, NULL));
+    ASSERT_OK(ph_load_from_file(ctx, extended));
+
+    ph_batch_item_t items[] = {{.path = path}, {.path = invalid}, {.path = extended}};
+    ASSERT_OK(ph_hash_files(items, 3, PH_HASH_DHASH, 2));
+    ASSERT_INT_EQ(PH_SUCCESS, items[0].status);
+    ASSERT_INT_EQ(PH_ERR_IO, items[1].status);
+    ASSERT_INT_EQ(PH_SUCCESS, items[2].status);
+    ASSERT(DeleteFileW(file));
+    ASSERT(RemoveDirectoryW(dir));
+    ASSERT(DeleteFileW(name));
+
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, path));
+    ASSERT(strstr(ph_get_last_error_message(ctx), path));
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, invalid));
+    ASSERT_STR_EQ("Cannot open file: path is not valid UTF-8", ph_get_last_error_message(ctx));
+    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
+}
+#endif
+
 #define TMP_DIR     "ph_io_probe_dir"
 #define TMP_EMPTY   "ph_io_probe_empty.png"
 #define TMP_LOCKED  "ph_io_probe_locked.png"
@@ -195,7 +242,9 @@ int main(void) {
     test_directory(ctx);
     test_empty_file(ctx);
     test_unreadable_file(ctx);
-#ifndef _WIN32
+#ifdef _WIN32
+    test_windows_paths(ctx);
+#else
     test_fifo(ctx);
     test_fifo_in_batch();
 #endif

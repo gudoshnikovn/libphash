@@ -73,6 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Windows file and batch APIs now take UTF-8 paths. Convert legacy ANSI paths
+  before calling. Invalid UTF-8 returns `PH_ERR_IO` (#23).
+
 - Every call returning `ph_error_t` on a context now replaces its diagnostics.
   Read `ph_get_last_error_message()` before the next such call, including hashes
   and getters. A rejected setting reports its value and constraint (#19, #20).

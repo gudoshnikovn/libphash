@@ -47,6 +47,10 @@ The whole program is
 
 ### From a file or a buffer
 
+On Windows, use UTF-8 for both single files and batch entries. For long paths
+you can supply an absolute extended path such as `\\?\C:\photos\image.jpg`.
+The library preserves the prefix. On POSIX, path bytes go directly to `open()`.
+
 [`ph_load_from_file()`](../api/loading.md#ph_load_from_file) opens the file once and
 hands its whole content to the decoder, memory-mapped where the platform has `mmap` and
 read into a buffer otherwise. From there it is

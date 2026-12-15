@@ -20,6 +20,7 @@
 #    include <io.h>
 #    include <sys/stat.h>
 #    include <sys/types.h>
+#    include <windows.h>
 #else
 #    include <fcntl.h>
 #    include <sys/mman.h>
@@ -30,29 +31,22 @@
 /* One spelling of "open a file read-only, stat the descriptor and read from it"
  * for both platforms, so the file-loading path below is a single piece of code
  * rather than a POSIX implementation and a Windows one that can drift apart. The
- * Windows CRT (_open/_fstat64/_read/_close) is used rather than the Win32 API on
+ * Windows CRT (_wopen/_fstat64/_read/_close) is used rather than the Win32 API on
  * purpose: it sets errno the same way, which is what the diagnostic message is
  * built from. */
 #ifdef _WIN32
 typedef struct __stat64 ph_file_stat_t;
-#    define PH_FILE_OPEN_RDONLY(path) _open((path), _O_RDONLY | _O_BINARY)
-#    define PH_FILE_FSTAT(fd, st)     _fstat64((fd), (st))
-#    define PH_FILE_READ(fd, buf, n)  _read((fd), (buf), (unsigned int)(n))
-#    define PH_FILE_CLOSE(fd)         _close(fd)
+#    define PH_FILE_FSTAT(fd, st)    _fstat64((fd), (st))
+#    define PH_FILE_READ(fd, buf, n) _read((fd), (buf), (unsigned int)(n))
+#    define PH_FILE_CLOSE(fd)        _close(fd)
 #    ifndef S_ISREG
 #        define S_ISREG(m) (((m) & _S_IFMT) == _S_IFREG)
 #    endif
 #else
 typedef struct stat ph_file_stat_t;
-/* O_NONBLOCK because open(2) on a FIFO with no writer would otherwise wait for one,
- * and the load would never return; the S_ISREG check after it rejects the FIFO
- * like any other non-regular file. On a regular file the flag changes nothing:
- * reads and mmap of one never block in the O_NONBLOCK sense. A stat() of the path
- * before a blocking open() would leave a window in which the path is swapped. */
-#    define PH_FILE_OPEN_RDONLY(path) open((path), O_RDONLY | O_NONBLOCK)
-#    define PH_FILE_FSTAT(fd, st)     fstat((fd), (st))
-#    define PH_FILE_READ(fd, buf, n)  read((fd), (buf), (n))
-#    define PH_FILE_CLOSE(fd)         close(fd)
+#    define PH_FILE_FSTAT(fd, st)    fstat((fd), (st))
+#    define PH_FILE_READ(fd, buf, n) read((fd), (buf), (n))
+#    define PH_FILE_CLOSE(fd)        close(fd)
 #endif
 
 /* Whether the file can be mapped instead of copied. Mapping is what makes a load
@@ -65,14 +59,6 @@ typedef struct stat ph_file_stat_t;
 #if !defined(_WIN32) && defined(_POSIX_MAPPED_FILES)
 #    define PH_HAVE_MMAP 1
 #endif
-
-/* --- Classifying a path that cannot serve as an image source -------------------
- *
- * These three helpers are deliberately split so that a caller which already holds
- * an open descriptor (or which opens the file once for reading and mapping) can
- * reuse the classification without opening the path a second time: the failure
- * branch takes an errno, the success branch takes a descriptor, and only the
- * convenience wrapper does an open()/close() of its own. */
 
 /* The message every classification below writes; its contract is in fileio.h. */
 void ph_format_path_msg(char *err_buf, size_t err_len, const char *verb, const char *path,
@@ -115,14 +101,47 @@ void ph_format_path_msg(char *err_buf, size_t err_len, const char *verb, const c
              path + tail_start, reason);
 }
 
-/* Turns a failed open into PH_ERR_IO with a diagnostic message. `open_errno` must
- * be errno captured immediately after the failing open -- both POSIX and the
- * Windows CRT set it (ENOENT for a missing path or a dangling symlink, EACCES for
- * an unreadable one, and on Windows also for a directory). */
-static ph_error_t ph_report_file_open_failure(const char *filepath, int open_errno, char *err_buf,
-                                              size_t err_len) {
-    ph_format_path_msg(err_buf, err_len, "Cannot open", filepath, "%s", strerror(open_errno));
-    return PH_ERR_IO;
+/* Convert before opening so that a malformed path never enters a diagnostic.
+ * The diagnostic buffer limits only the displayed path, never the one we open. */
+static ph_error_t ph_open_readonly(const char *path, int *fd, int *os_error, char *err_buf,
+                                   size_t err_len) {
+#ifdef _WIN32
+    wchar_t local[MAX_PATH];
+    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    wchar_t *wide = count > MAX_PATH ? malloc((size_t)count * sizeof(*wide)) : local;
+    if (!wide) {
+        ph_format_path_msg(err_buf, err_len, "Cannot open", path, "path allocation failed");
+        return PH_ERR_ALLOCATION_FAILED;
+    }
+    if (!count || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, count)) {
+        if (wide != local) {
+            free(wide);
+        }
+        if (err_buf && err_len) {
+            snprintf(err_buf, err_len, "Cannot open file: path is not valid UTF-8");
+        }
+        return PH_ERR_IO;
+    }
+    *fd = _wopen(wide, _O_RDONLY | _O_BINARY);
+    int open_errno = errno;
+    if (wide != local) {
+        free(wide);
+    }
+#else
+    /* O_NONBLOCK because open(2) on a FIFO with no writer would otherwise wait for one,
+     * and the load would never return; the S_ISREG check after it rejects the FIFO
+     * like any other non-regular file. On a regular file the flag changes nothing:
+     * reads and mmap of one never block in the O_NONBLOCK sense. A stat() of the path
+     * before a blocking open() would leave a window in which the path is swapped. */
+    *fd = open(path, O_RDONLY | O_NONBLOCK);
+    int open_errno = errno;
+#endif
+    if (*fd < 0) {
+        *os_error = open_errno;
+        ph_format_path_msg(err_buf, err_len, "Cannot open", path, "%s", strerror(open_errno));
+        return PH_ERR_IO;
+    }
+    return PH_SUCCESS;
 }
 
 /* Checks a descriptor that opened successfully. An image source has to be a
@@ -252,14 +271,14 @@ ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, int *o
     out->length = 0;
     out->mapped = 0;
 
-    int fd = PH_FILE_OPEN_RDONLY(filepath);
-    if (fd < 0) {
-        *os_error = errno;
-        return ph_report_file_open_failure(filepath, *os_error, err_buf, err_len);
+    int fd;
+    ph_error_t err = ph_open_readonly(filepath, &fd, os_error, err_buf, err_len);
+    if (err != PH_SUCCESS) {
+        return err;
     }
 
     long long size = 0;
-    ph_error_t err = ph_check_open_file(fd, filepath, &size, os_error, err_buf, err_len);
+    err = ph_check_open_file(fd, filepath, &size, os_error, err_buf, err_len);
     if (err != PH_SUCCESS) {
         PH_FILE_CLOSE(fd);
         return err;

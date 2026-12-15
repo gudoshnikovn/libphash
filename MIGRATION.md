@@ -2,6 +2,12 @@
 
 ## From 2.0 to 2.1
 
+On Windows, pass UTF-8 to `ph_load_from_file()`, `ph_hash_files()` and
+`ph_hash_files_ex()`. ASCII paths work unchanged. Convert UTF-16 with
+`WideCharToMultiByte(CP_UTF8, ...)`. If your application uses a legacy code
+page, decode with that code page first. There is no ANSI fallback. Invalid
+UTF-8 produces `PH_ERR_IO` before the file is opened. POSIX paths are unchanged.
+
 Copy `ph_get_last_error_message(ctx)` and read `ph_get_last_os_error(ctx)`
 immediately after a failure. In 2.0 only loads replaced the message. In 2.1
 any call returning `ph_error_t` on the same context replaces both diagnostics,

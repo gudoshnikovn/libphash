@@ -321,9 +321,9 @@ typedef struct ph_context ph_context_t;
  * also replace the diagnostics. Setters report the rejected value and constraint.
  *
  * The text is English, for a log or a person: a program
- * branches on the ph_error_t code. A file's message quotes the whole path, up to the
- * longest the system opens, and then the reason; a longer path keeps its two ends around
- * "...", and the reason is never cut. See docs/guide/errors.md.
+ * branches on the ph_error_t code. File errors quote up to 4096 bytes of path in full.
+ * Longer paths may keep only their two ends around "..." to preserve the reason.
+ * Invalid UTF-8 on Windows is omitted. See docs/guide/errors.md.
  *
  * @note Not thread-safe to read concurrently with a load call on the same context;
  * follows the same "one context per thread at a time" rule as the rest of the API.
@@ -1227,6 +1227,9 @@ PH_API int ph_is_loaded(const ph_context_t *ctx);
  * the file is opened, so a load that fails on the file or its contents leaves the context
  * empty. See docs/guide/loading.md.
  *
+ * @changed{2.1.0} Windows paths use UTF-8. Invalid UTF-8 returns PH_ERR_IO
+ * with no saved OS error. POSIX passes the path bytes directly to open().
+ *
  * @param ctx The context.
  * @param filepath Path to the image file.
  * @return @c PH_SUCCESS, or @c PH_ERR_INVALID_ARGUMENT for a NULL argument;
@@ -1450,7 +1453,7 @@ PH_NODISCARD PH_API ph_error_t ph_compute_multi(ph_context_t *ctx, uint32_t flag
  * @ingroup batch
  */
 typedef struct {
-    const char *path; ///< Path to the image file to hash. Must stay valid for the call.
+    const char *path; ///< File path (UTF-8 on Windows). Must stay valid for the call.
     /** [out] One uint64_t per flag set in the `flags` passed to `ph_hash_files()`, packed
      *  in ascending bit order -- same layout as `ph_compute_multi()`'s `out[]`. Valid only
      *  if `status == PH_SUCCESS`. */

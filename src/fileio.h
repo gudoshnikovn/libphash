@@ -29,8 +29,8 @@ ph_error_t ph_open_file_bytes(const char *filepath, ph_file_bytes_t *out, int *o
 void ph_release_file_bytes(ph_file_bytes_t *fb);
 
 /* Writes "<verb> '<path>': <reason>" into a diagnostic buffer, the reason printf-style
- * and cut to 127 bytes. A context's buffer (PH_LAST_ERROR_MAX) holds any path the
- * operating system opens, so the message is whole. A path longer still -- one the system
+ * and cut to 127 bytes. A context's buffer (PH_LAST_ERROR_MAX) holds paths of up
+ * to 4096 bytes in full. A longer path -- one the system
  * refuses as too long, or a Windows long path -- keeps its start and its end around "...",
  * so the reason, the one part the caller does not already know, always survives; a
  * buffer too small even for that gets the plain message, truncated. No cut splits a UTF-8
