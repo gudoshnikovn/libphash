@@ -2,6 +2,11 @@
 
 ## From 2.0 to 2.1
 
+Existing 64-bit batch calls and structures remain available. For other algorithms or
+independent statuses, use [a reusable batch](https://gudoshnikovn.github.io/libphash/guide/batch/) or `ph_compute_many()`
+on a loaded image. Select results by algorithm ID and check each status even when the
+run succeeds.
+
 On Windows, pass UTF-8 to `ph_load_from_file()`, `ph_hash_files()` and
 `ph_hash_files_ex()`. ASCII paths work unchanged. Convert UTF-16 with
 `WideCharToMultiByte(CP_UTF8, ...)`. If your application uses a legacy code

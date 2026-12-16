@@ -5,6 +5,109 @@ description: 'Hash many images on a thread pool with ph_hash_files() and ph_hash
 
 # Hashing many files
 
+## Several algorithms per image
+
+For an image already loaded in a context, call `ph_compute_many(ctx, algorithms, count,
+digests, statuses)`. Allocate one `ph_digest_t` and one `ph_error_t` per request. Check
+the return code first, then each status. A grayscale load can yield a valid pHash and
+`PH_ERR_REQUIRES_COLOR` for ColorMoments in the same call.
+
+For a collection, [create a batch](../api/batch.md#ph_batch_create) with any distinct
+selection of the nine algorithms. Each worker loads an image once and computes the
+selection in order. Read a result by input index and algorithm ID. The copy returned by
+`ph_batch_get_digest()` survives `ph_batch_free()`. Use `ph_digest_to_hex()` for text.
+
+```c title="examples/batch_many.c"
+--8<-- "examples/batch_many.c:hashes"
+```
+
+Each run borrows one array until it returns. Use `ph_batch_hash_files()` for paths
+(UTF-8 on Windows), `ph_batch_hash_buffers()` for encoded byte spans or
+`ph_batch_hash_pixels()` for decoded images with a pixel layout per image. A new run
+discards previous results even if it fails. An empty array may be NULL and yields empty
+columns. Use separate batches for concurrent runs.
+
+A successful run can include failed images. Inspect `ph_batch_load_status(batch, i, &os_error)`
+for the load result and saved file error. A load failure appears in every column at that
+index. A hash failure affects only its own slot. Failed slots contain zeros. For bulk
+copies, pass `ph_batch_get_digests()` two arrays large enough for every input, including
+failures. For direct access see [bindings](bindings.md#batch-results).
+
+### Budgeting a run
+
+Pass an initialized `ph_config_t` to `ph_batch_set_config()` before sizing the run.
+Initialize `ph_batch_run_options_t` with `ph_batch_run_options_init(&options, sizeof(options))`
+and pass it to `ph_batch_set_options()`. Both setters copy their input and accept NULL to
+restore defaults. The default thread count observes CPU affinity and quotas on Linux.
+Set `threads = 1` to run on the calling thread.
+
+`ph_batch_required_bytes(batch, count, &bytes)` checks overflow and reports the output
+allocation for that many inputs. Each input costs the sum of the selected digest sizes
+(including the configured BMH grid), one status per digest, one load status and one
+`int` for the file error. With four-byte statuses and integers, a million inputs and three
+64-bit algorithms take 44 MB, including 24 MB of payload. A million path pointers take
+another 8 MB on LP64. Budget separately for strings, input storage, the batch object
+and each worker's decoder and scratch space. Bound those with `threads` and `max_pixels`.
+
+Set `max_result_bytes` to reject oversized runs before starting workers. Zero disables the
+limit. Divide the budget by the one-image estimate to choose a chunk size. Consume each
+chunk before submitting the next. Indices start at zero for each chunk. Smaller runs
+reuse the allocation. Growth or a lowered limit below the retained capacity releases
+the old allocation before allocating again.
+
+### Cancellation and partial results
+
+A zero return from `should_continue` stops workers from taking more work. Workers finish
+items already started. Each completed item, including a failed load, triggers
+`on_item_done(index, user_data)` once and then `on_progress`. Different workers can call
+back concurrently and out of order. Synchronize shared state and keep it alive through
+the call. Only the completion callback may inspect its own finished index during a run.
+Never reconfigure, rerun or free the same batch in a callback.
+
+Skipped items have zero bytes, zero OS error and `PH_ERR_CANCELLED` in every status.
+They trigger neither notification. If any were skipped, the run returns
+`PH_ERR_CANCELLED`. Handle the completed portion just as for a successful run.
+
+```c
+ph_error_t err = ph_batch_hash_files(batch, paths, count);
+if (err == PH_SUCCESS || err == PH_ERR_CANCELLED) {
+    for (size_t i = 0; i < count; ++i) {
+        if (ph_batch_load_status(batch, i, NULL) == PH_ERR_CANCELLED) {
+            break;
+        }
+        if (!print_digest(batch, i, PH_ALGO_PHASH)) {
+            ++failures;
+        }
+    }
+}
+```
+
+### Throughput and peak memory
+
+The table shows 100,000 RGB pixel views of the same 8 × 8 image on Linux 6.10 ARM64
+(Docker Desktop, M3 Pro, six virtual CPUs, GCC 14.4, Makefile release flags). Each row
+uses three fresh processes. Rates are medians including the status scan. Memory is the
+largest process peak RSS reported by `getrusage`, including the input descriptors.
+A chunk of 5,000 reuses the same batch and descriptor array for 20 runs.
+
+| Algorithms | Workers | Chunk | Images/s | Peak KiB |
+|---|---:|---:|---:|---:|
+| aHash | 1 | 100,000 | 3,889,480 | 5,436 |
+| aHash | 4 | 100,000 | 12,133,837 | 5,488 |
+| aHash | 4 | 5,000 | 10,904,729 | 1,544 |
+| aHash, dHash, wHash | 1 | 100,000 | 195,695 | 7,804 |
+| aHash, dHash, wHash | 4 | 100,000 | 738,627 | 7,876 |
+| aHash, dHash, wHash | 4 | 5,000 | 725,288 | 1,680 |
+
+Tiny inputs highlight scheduling overhead. In a separate experiment without cancellation,
+claiming 16 adjacent indices together reduced atomic operations and shared cache lines
+between workers. Four workers reached 13.45 million images/s for aHash alone and 732,168
+for all three at chunk size 100,000. The experiment cannot isolate false sharing from
+the cost of atomic operations. Single-item claims preserve cancellation granularity and
+balance uneven decode costs. Measure your own files on the target CPU.
+
+## Four 64-bit hashes
+
 A collection of images is hashed one image at a time, and the images are independent of
 each other: the work divides across threads with nothing to share.
 [`ph_hash_files()`](../api/batch.md#ph_hash_files) and
@@ -13,7 +116,7 @@ buffers and hash them on a pool of worker threads. This page shows a batch in co
 the plain call decides for you and how the `_ex` variants change it, how to read the
 results, how many workers to run, measured, and what they hold in memory.
 
-## A batch in one call
+### A batch in one call
 
 A batch is an array of items. Each item names its input, a path for
 [`ph_batch_item_t`](../api/batch.md#ph_batch_item_t) and a pointer and a length for

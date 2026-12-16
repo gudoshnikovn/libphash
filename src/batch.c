@@ -228,14 +228,29 @@ static void process_buffer_item(ph_context_t *ctx, ph_batch_buffer_item_t *item,
 
 typedef void (*ph_batch_process_fn)(ph_context_t *ctx, void *item, uint32_t flags);
 
-/* Everything about one batch call beyond its items: the configuration every worker
- * context starts from (NULL = ph_create()'s defaults) and the caller's callbacks. */
+/* Each run writes either compact columns or legacy items. Both paths share
+ * context creation, scheduling, cancellation and progress. */
 typedef struct {
     const ph_config_t *config;
     ph_batch_continue_fn should_continue;
     ph_batch_progress_fn on_progress;
     void *user_data;
+    ph_batch_t *batch;
+    uint8_t *items_base;
+    size_t item_stride;
+    uint32_t flags;
+    ph_batch_process_fn process;
 } ph_batch_hooks_t;
+
+static void process_index(ph_context_t *ctx, ph_batch_t *batch, size_t index);
+
+static void process_one(ph_context_t *ctx, const ph_batch_hooks_t *hooks, size_t i) {
+    if (hooks->batch) {
+        process_index(ctx, hooks->batch, i);
+    } else {
+        hooks->process(ctx, hooks->items_base + i * hooks->item_stride, hooks->flags);
+    }
+}
 
 static ph_error_t ph_batch_create_context(const ph_batch_hooks_t *hooks, ph_context_t **out) {
     ph_error_t err = ph_create(out);
@@ -260,11 +275,7 @@ static void process_buffer_item_v(ph_context_t *ctx, void *item, uint32_t flags)
 #if defined(PH_ENABLE_THREADS)
 
 typedef struct {
-    uint8_t *items_base;
-    size_t item_stride;
     size_t n;
-    uint32_t flags;
-    ph_batch_process_fn process;
     const ph_batch_hooks_t *hooks;
     /* Items are claimed in index order, so the claimed ones are always the prefix
      * [0, min(next, n)): after the join, everything from there on was never started. */
@@ -302,7 +313,7 @@ static void ph_batch_worker_run(ph_batch_shared_t *shared) {
         if (idx >= shared->n) {
             break;
         }
-        shared->process(ctx, shared->items_base + idx * shared->item_stride, shared->flags);
+        process_one(ctx, hooks, idx);
         if (hooks->on_progress) {
             hooks->on_progress(atomic_fetch_add(&shared->done, 1) + 1, shared->n, hooks->user_data);
         }
@@ -345,16 +356,11 @@ static int ph_detect_num_cores(void) { return ph_available_cpus(); }
 /* Runs the batch on `nthreads` workers. On return, *out_started is the number of items
  * that were started -- the prefix [0, *out_started) -- which is n unless the batch was
  * cancelled or no worker ever ran. */
-static ph_error_t ph_batch_run_threaded(uint8_t *items_base, size_t item_stride, size_t n,
-                                        uint32_t flags, ph_batch_process_fn process, int nthreads,
-                                        const ph_batch_hooks_t *hooks, size_t *out_started) {
+static ph_error_t ph_batch_run_threaded(size_t n, int nthreads, const ph_batch_hooks_t *hooks,
+                                        size_t *out_started) {
     *out_started = 0;
     ph_batch_shared_t shared = {
-        .items_base = items_base,
-        .item_stride = item_stride,
         .n = n,
-        .flags = flags,
-        .process = process,
         .hooks = hooks,
     };
     atomic_init(&shared.next, 0);
@@ -491,9 +497,8 @@ static int ph_resolve_thread_count(int threads, size_t n) {
 
 /* The single-threaded path: the calling thread, one context, items in order. Same
  * *out_started contract as ph_batch_run_threaded(). */
-static ph_error_t ph_batch_run_sequential(uint8_t *items_base, size_t item_stride, size_t n,
-                                          uint32_t flags, ph_batch_process_fn process,
-                                          const ph_batch_hooks_t *hooks, size_t *out_started) {
+static ph_error_t ph_batch_run_sequential(size_t n, const ph_batch_hooks_t *hooks,
+                                          size_t *out_started) {
     *out_started = 0;
     ph_context_t *ctx = NULL;
     if (ph_batch_create_context(hooks, &ctx) != PH_SUCCESS) {
@@ -501,7 +506,7 @@ static ph_error_t ph_batch_run_sequential(uint8_t *items_base, size_t item_strid
     }
     size_t started = 0;
     while (started < n && !ph_batch_should_stop(hooks)) {
-        process(ctx, items_base + started * item_stride, flags);
+        process_one(ctx, hooks, started);
         started++;
         if (hooks->on_progress) {
             hooks->on_progress(started, n, hooks->user_data);
@@ -510,6 +515,19 @@ static ph_error_t ph_batch_run_sequential(uint8_t *items_base, size_t item_strid
     ph_free(ctx);
     *out_started = started;
     return PH_SUCCESS;
+}
+
+static ph_error_t run_workers(size_t n, int threads, const ph_batch_hooks_t *hooks,
+                              size_t *started) {
+    int count = ph_resolve_thread_count(threads, n);
+#if defined(PH_ENABLE_THREADS)
+    if (count > 1) {
+        return ph_batch_run_threaded(n, count, hooks, started);
+    }
+#else
+    (void)count;
+#endif
+    return ph_batch_run_sequential(n, hooks, started);
 }
 
 /* Sets an item's status and zeroes its hashes: the pre-set value every item starts from,
@@ -545,6 +563,10 @@ static ph_error_t ph_hash_batch(void *items_base, size_t item_stride, size_t n, 
      * ever reads the caller's context. */
     ph_config_t config;
     ph_batch_hooks_t hooks = {
+        .items_base = items_base,
+        .item_stride = item_stride,
+        .flags = flags,
+        .process = process,
         .config = NULL,
         .should_continue = options->should_continue,
         .on_progress = options->on_progress,
@@ -561,17 +583,8 @@ static ph_error_t ph_hash_batch(void *items_base, size_t item_stride, size_t n, 
         reset(base + i * item_stride, PH_ERR_ALLOCATION_FAILED);
     }
 
-    int nthreads = ph_resolve_thread_count(options->threads, n);
-    (void)nthreads; /* always 1 without threads: ph_resolve_thread_count() clamps */
-    size_t started = 0;
-    ph_error_t err;
-#if defined(PH_ENABLE_THREADS)
-    if (nthreads > 1) {
-        err =
-            ph_batch_run_threaded(base, item_stride, n, flags, process, nthreads, &hooks, &started);
-    } else
-#endif
-        err = ph_batch_run_sequential(base, item_stride, n, flags, process, &hooks, &started);
+    size_t started;
+    ph_error_t err = run_workers(n, options->threads, &hooks, &started);
     if (err != PH_SUCCESS) {
         return err;
     }
@@ -630,4 +643,330 @@ PH_API ph_error_t ph_hash_buffers(ph_batch_buffer_item_t *items, size_t n, uint3
     ph_batch_options_init(&options);
     options.threads = threads;
     return ph_hash_buffers_ex(items, n, flags, &options);
+}
+
+/* One allocation, partitioned into aligned status arrays, errno and packed bytes.
+ * The digest template also supplies the zero padding for owning copies. */
+typedef struct {
+    ph_algorithm_t algorithm;
+    ph_digest_t shape;
+    ph_error_t *statuses;
+    uint8_t *data;
+} batch_column;
+
+struct ph_batch {
+    ph_config_t config;
+    ph_batch_run_options_t options;
+    size_t columns;
+    batch_column column[PH_ALGORITHM_COUNT];
+    size_t capacity;
+    ph_error_t *loads;
+    int *errors;
+    size_t count;
+    int available;
+    const char *const *paths;
+    const ph_batch_buffer_t *buffers;
+    const ph_batch_pixels_t *pixels;
+};
+
+PH_API ph_error_t ph_compute_many(ph_context_t *ctx, const ph_algorithm_t *algorithms, size_t count,
+                                  ph_digest_t *digests, ph_error_t *statuses) {
+    ph_clear_last_error(ctx);
+    if (!ctx || !algorithms || !count || !digests || !statuses ||
+        count > SIZE_MAX / sizeof(*digests)) {
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
+                       "expected nonempty input and output arrays");
+    }
+    if (!ph_is_loaded(ctx)) {
+        return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "no image loaded");
+    }
+    for (size_t i = 0; i < count; i++) {
+        statuses[i] = ph_compute_digest(ctx, algorithms[i], &digests[i]);
+        if (statuses[i] != PH_SUCCESS) {
+            memset(&digests[i], 0, sizeof(*digests));
+        }
+    }
+    ph_clear_last_error(ctx);
+    return PH_SUCCESS;
+}
+
+static const batch_column *find_column(const ph_batch_t *b, ph_algorithm_t a) {
+    for (size_t j = 0; j < b->columns; j++) {
+        if (b->column[j].algorithm == a) {
+            return &b->column[j];
+        }
+    }
+    return NULL;
+}
+
+PH_API ph_error_t ph_batch_run_options_init(ph_batch_run_options_t *o, size_t size) {
+    if (!o || size < sizeof(*o)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    *o = (ph_batch_run_options_t){.struct_size = sizeof(*o)};
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_batch_set_options(ph_batch_t *b, const ph_batch_run_options_t *o) {
+    if (!b) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (!o) {
+        return ph_batch_run_options_init(&b->options, sizeof(b->options));
+    }
+    if (o->struct_size < sizeof(*o) || o->threads < 0) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    b->options = *o;
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_batch_set_config(ph_batch_t *b, const ph_config_t *config) {
+    if (!b) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (config) {
+        ph_context_t *ctx = NULL;
+        ph_error_t err = ph_create(&ctx);
+        if (err != PH_SUCCESS) {
+            return err;
+        }
+        err = ph_context_set_config(ctx, config);
+        if (err == PH_SUCCESS) {
+            b->config = ctx->config;
+        }
+        ph_free(ctx);
+        if (err != PH_SUCCESS) {
+            return err;
+        }
+    } else {
+        ph_config_init_defaults(&b->config);
+    }
+    b->available = 0;
+    for (size_t j = 0; j < b->columns; j++) {
+        batch_column *c = &b->column[j];
+        ph_digest_shape(&b->config, c->algorithm, &c->shape.size, &c->shape.kind);
+    }
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_batch_create(ph_batch_t **out, const ph_algorithm_t *algorithms,
+                                  size_t count) {
+    if (!out) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    *out = NULL;
+    if (!algorithms || !count || count > PH_ALGORITHM_COUNT) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    ph_batch_t *b = calloc(1, sizeof(*b));
+    if (!b) {
+        return PH_ERR_ALLOCATION_FAILED;
+    }
+    for (size_t j = 0; j < count; j++) {
+        ph_algorithm_t a = algorithms[j];
+        if (!ph_algorithm_revision(a) || find_column(b, a)) {
+            free(b);
+            return PH_ERR_INVALID_ARGUMENT;
+        }
+        batch_column *c = &b->column[b->columns++];
+        c->algorithm = a;
+        c->shape.algorithm = (uint8_t)a; /* validated algorithm below PH_ALGORITHM_COUNT */
+        c->shape.revision = ph_algorithm_revision(a);
+    }
+    ph_batch_run_options_init(&b->options, sizeof(b->options));
+    *out = b;
+    return ph_batch_set_config(b, NULL);
+}
+
+PH_API void ph_batch_free(ph_batch_t *b) {
+    if (b) {
+        free(b->loads);
+    }
+    free(b);
+}
+
+PH_API ph_error_t ph_batch_required_bytes(const ph_batch_t *b, size_t count, size_t *bytes) {
+    if (!b || !bytes) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    /* At most PH_ALGORITHM_COUNT columns of PH_DIGEST_MAX_BYTES each. */
+    size_t width = sizeof(int) + (1 + b->columns) * sizeof(ph_error_t);
+    for (size_t j = 0; j < b->columns; j++) {
+        width += b->column[j].shape.size;
+    }
+    if (count > SIZE_MAX / width) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    *bytes = count * width;
+    return PH_SUCCESS;
+}
+
+static void store_item(ph_context_t *ctx, ph_batch_t *b, size_t i, ph_error_t load, int os_error) {
+    b->loads[i] = load;
+    b->errors[i] = os_error;
+    for (size_t j = 0; j < b->columns; j++) {
+        batch_column *c = &b->column[j];
+        ph_digest_t digest;
+        ph_error_t status = load;
+        if (load == PH_SUCCESS) {
+            status = ph_compute_digest(ctx, c->algorithm, &digest);
+        }
+        c->statuses[i] = status;
+        memcpy(c->data + i * c->shape.size, status == PH_SUCCESS ? digest.data : c->shape.data,
+               c->shape.size);
+    }
+}
+
+static void process_index(ph_context_t *ctx, ph_batch_t *b, size_t i) {
+    ph_error_t load;
+    if (b->paths) {
+        load = ph_load_from_file(ctx, b->paths[i]);
+    } else if (b->buffers) {
+        load = ph_load_from_memory(ctx, b->buffers[i].data, b->buffers[i].length);
+    } else {
+        const ph_batch_pixels_t *p = &b->pixels[i];
+        load = ph_load_from_pixels_ex(ctx, p->data, p->width, p->height, p->layout);
+    }
+    store_item(ctx, b, i, load, b->paths && load != PH_SUCCESS ? ph_get_last_os_error(ctx) : 0);
+    if (b->options.on_item_done) {
+        b->options.on_item_done(i, b->options.user_data);
+    }
+}
+
+static ph_error_t run_columns(ph_batch_t *b, size_t n, const char *const *paths,
+                              const ph_batch_buffer_t *buffers, const ph_batch_pixels_t *pixels) {
+    if (!b) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    b->available = 0;
+    const ph_batch_run_options_t *o = &b->options;
+    size_t bytes;
+    size_t stride = paths ? sizeof(*paths) : buffers ? sizeof(*buffers) : sizeof(*pixels);
+    if ((n && !paths && !buffers && !pixels) || n > SIZE_MAX / stride ||
+        ph_batch_required_bytes(b, n, &bytes) != PH_SUCCESS ||
+        (o->max_result_bytes && bytes > o->max_result_bytes)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (bytes > b->capacity || (o->max_result_bytes && b->capacity > o->max_result_bytes)) {
+        free(b->loads);
+        b->capacity = 0;
+        b->loads = bytes ? malloc(bytes) : NULL;
+        if (bytes && !b->loads) {
+            return PH_ERR_ALLOCATION_FAILED;
+        }
+        b->capacity = bytes;
+    }
+    b->count = n;
+    b->available = 1;
+    if (!n) {
+        return PH_SUCCESS;
+    }
+    _Static_assert(sizeof(ph_error_t) % _Alignof(int) == 0, "errno array alignment");
+    void *tail = b->loads + n * (1 + b->columns);
+    b->errors = tail;
+    tail = b->errors + n;
+    uint8_t *data = tail;
+    for (size_t j = 0; j < b->columns; j++) {
+        batch_column *c = &b->column[j];
+        c->statuses = b->loads + n * (1 + j);
+        c->data = data;
+        data += n * c->shape.size;
+    }
+    b->paths = paths;
+    b->buffers = buffers;
+    b->pixels = pixels;
+    ph_batch_hooks_t hooks = {.batch = b,
+                              .config = &b->config,
+                              .should_continue = o->should_continue,
+                              .on_progress = o->on_progress,
+                              .user_data = o->user_data};
+    size_t started;
+    ph_error_t err = run_workers(n, o->threads, &hooks, &started);
+    b->paths = NULL;
+    b->buffers = NULL;
+    b->pixels = NULL;
+    if (err != PH_SUCCESS) {
+        b->available = 0;
+        return err;
+    }
+    for (size_t i = started; i < n; i++) {
+        store_item(NULL, b, i, PH_ERR_CANCELLED, 0);
+    }
+    return started == n ? PH_SUCCESS : PH_ERR_CANCELLED;
+}
+
+PH_API ph_error_t ph_batch_hash_files(ph_batch_t *b, const char *const *paths, size_t n) {
+    return run_columns(b, n, paths, NULL, NULL);
+}
+
+PH_API ph_error_t ph_batch_hash_buffers(ph_batch_t *b, const ph_batch_buffer_t *buffers, size_t n) {
+    return run_columns(b, n, NULL, buffers, NULL);
+}
+
+PH_API ph_error_t ph_batch_hash_pixels(ph_batch_t *b, const ph_batch_pixels_t *pixels, size_t n) {
+    return run_columns(b, n, NULL, NULL, pixels);
+}
+
+PH_API ph_error_t ph_batch_load_status(const ph_batch_t *b, size_t i, int *os_error) {
+    if (!b || !b->available || i >= b->count) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (os_error) {
+        *os_error = b->errors[i];
+    }
+    return b->loads[i];
+}
+
+static ph_error_t copy_digest(const batch_column *c, size_t i, ph_digest_t *out) {
+    if (c->statuses[i] == PH_SUCCESS) {
+        *out = c->shape;
+        memcpy(out->data, c->data + i * out->size, out->size);
+    } else {
+        memset(out, 0, sizeof(*out));
+    }
+    return c->statuses[i];
+}
+
+PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *b, size_t i, ph_algorithm_t a,
+                                      ph_digest_t *out) {
+    if (!out) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    const batch_column *c = b && b->available && i < b->count ? find_column(b, a) : NULL;
+    if (!c) {
+        memset(out, 0, sizeof(*out));
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    return copy_digest(c, i, out);
+}
+
+PH_API ph_error_t ph_batch_get_digests(const ph_batch_t *b, ph_algorithm_t a, ph_digest_t *out,
+                                       ph_error_t *statuses, size_t capacity) {
+    const batch_column *c = b && b->available ? find_column(b, a) : NULL;
+    if (!c || capacity < b->count || b->count > SIZE_MAX / sizeof(*out) ||
+        (b->count && (!out || !statuses))) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < b->count; i++) {
+        statuses[i] = copy_digest(c, i, &out[i]);
+    }
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_batch_get_column(const ph_batch_t *b, ph_algorithm_t a, ph_batch_column_t *out,
+                                      size_t size) {
+    const batch_column *c = b && b->available ? find_column(b, a) : NULL;
+    if (!c || !out || size < sizeof(*out)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    *out = (ph_batch_column_t){.struct_size = sizeof(*out),
+                               .data = b->count ? c->data : NULL,
+                               .statuses = b->count ? c->statuses : NULL,
+                               .count = b->count,
+                               .digest_size = c->shape.size,
+                               .algorithm = a,
+                               .kind = c->shape.kind,
+                               .revision = c->shape.revision};
+    return PH_SUCCESS;
 }

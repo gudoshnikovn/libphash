@@ -1751,7 +1751,7 @@ PH_NODISCARD PH_API ph_error_t ph_algorithm_from_name(const char *name, ph_algor
  * @param[out] message Receives a NUL-terminated reason on failure or an empty string
  * on success. Use a separate buffer. NULL disables diagnostics.
  * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
- * @return Same codes as ph_algorithm_from_name().
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT as in ph_algorithm_from_name().
  * @since 2.1.0
  * @ingroup algorithms
  */
@@ -2166,7 +2166,7 @@ PH_NODISCARD PH_API ph_error_t ph_digest_from_hex(const char *text, ph_digest_t 
  * @param[out] message Receives a NUL-terminated reason on failure or an empty string
  * on success. Use a separate buffer. NULL disables diagnostics.
  * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
- * @return Same codes as ph_digest_from_hex().
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT as in ph_digest_from_hex().
  * @since 2.1.0
  * @ingroup text
  */
@@ -2206,7 +2206,7 @@ PH_NODISCARD PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out);
  * @param[out] message Receives a NUL-terminated reason on failure or an empty string
  * on success. Use a separate buffer. NULL disables diagnostics.
  * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
- * @return Same codes as ph_hash_from_hex().
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT as in ph_hash_from_hex().
  * @since 2.1.0
  * @ingroup text
  */
@@ -2503,6 +2503,204 @@ PH_API const char *ph_decoder_revision(const char *format);
  */
 PH_DEPRECATED("use ph_get_build_features()->description")
 PH_API const char *ph_get_build_info(void);
+
+/** @brief Computes each requested digest on the loaded image in order. Supply two writable
+ * arrays of count elements. Repetitions are allowed. Unknown algorithms fail individually.
+ * Check statuses before using digests. Failed slots are zero.
+ * @return @c PH_SUCCESS after all attempts, @c PH_ERR_EMPTY_IMAGE without an image or
+ * @c PH_ERR_INVALID_ARGUMENT for missing arguments, zero count or size overflow.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_compute_many(ph_context_t *ctx, const ph_algorithm_t *algorithms,
+                                               size_t count, ph_digest_t *digests,
+                                               ph_error_t *statuses);
+
+/** @brief Reusable batch. Use separate objects for concurrent runs. A run borrows all inputs until
+ * return and replaces previous results even on failure. After PH_SUCCESS or PH_ERR_CANCELLED
+ * read individual statuses. Other errors leave no results. Successful configuration changes
+ * and destruction also invalidate views.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+typedef struct ph_batch ph_batch_t;
+
+/** @brief Copies count distinct valid algorithms (at least one). Sets *out to NULL on failure.
+ * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for invalid arguments or
+ * @c PH_ERR_ALLOCATION_FAILED if allocation fails.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_create(ph_batch_t **out, const ph_algorithm_t *algorithms,
+                                               size_t count);
+
+/** @brief Frees the batch and its results. Accepts NULL.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_API void ph_batch_free(ph_batch_t *batch);
+
+/** @brief Execution settings. Callbacks may overlap on worker threads. Synchronize shared data.
+ * Only on_item_done may read results during execution, and only for its own index.
+ * Never mutate or free the running batch. All callbacks finish before the call returns.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+typedef struct {
+    size_t struct_size; ///< Structure size in bytes. @since 2.1.0
+    int threads; ///< Zero selects available CPUs, one runs inline. Negative values are invalid.
+                 ///< @since 2.1.0
+    size_t max_result_bytes; ///< Output allocation limit in bytes on the next run. Zero means
+                             ///< unlimited. @since 2.1.0
+    ph_batch_continue_fn
+        should_continue; ///< Return zero to stop claiming work. Started items finish. @since 2.1.0
+    ph_batch_progress_fn
+        on_progress; ///< Called after item notification, including load failures. @since 2.1.0
+    void (*on_item_done)(size_t index,
+                         void *user_data); ///< Called once per completed index, including failures,
+                                           ///< before progress. @since 2.1.0
+    void *user_data;                       ///< Borrowed callback state. @since 2.1.0
+} ph_batch_run_options_t;
+
+/** @brief Initializes default options. Pass sizeof(*options) for size.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a NULL or short buffer.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_API ph_error_t ph_batch_run_options_init(ph_batch_run_options_t *options, size_t size);
+
+/** @brief Copies initialized options or restores defaults for NULL. Existing views remain valid.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid settings or a NULL batch.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_set_options(ph_batch_t *batch,
+                                                    const ph_batch_run_options_t *options);
+
+/** @brief Copies validated configuration or restores defaults for NULL. May allocate a context.
+ * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for invalid settings or a NULL batch,
+ * or @c PH_ERR_ALLOCATION_FAILED if validation cannot allocate a context.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_set_config(ph_batch_t *batch, const ph_config_t *config);
+
+/** @brief Returns output bytes for count items, excluding workers and inputs. The query ignores the
+ * configured limit.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for NULL arguments or overflow.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_required_bytes(const ph_batch_t *batch, size_t count,
+                                                       size_t *bytes);
+
+/** @brief Borrowed encoded image. Fixed array element layout.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+typedef struct {
+    const uint8_t *data; ///< Encoded bytes. @since 2.1.0
+    size_t length;       ///< Byte count. @since 2.1.0
+} ph_batch_buffer_t;
+
+/** @brief Borrowed decoded image for ph_load_from_pixels_ex(). Fixed array element layout.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+typedef struct {
+    const void *data;                ///< Pixel storage. @since 2.1.0
+    int width;                       ///< Width in pixels. @since 2.1.0
+    int height;                      ///< Height in pixels. @since 2.1.0
+    const ph_pixel_layout_t *layout; ///< Initialized pixel layout. @since 2.1.0
+} ph_batch_pixels_t;
+
+/** @brief Hashes paths (UTF-8 on Windows) synchronously. Each input is loaded once. NULL is valid
+ * for an empty array. Item failures do not stop processing.
+ * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
+ * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_hash_files(ph_batch_t *batch, const char *const *paths,
+                                                   size_t count);
+
+/** @brief Hashes encoded buffers with the execution and status rules of ph_batch_hash_files().
+ * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
+ * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_hash_buffers(ph_batch_t *batch,
+                                                     const ph_batch_buffer_t *buffers,
+                                                     size_t count);
+
+/** @brief Hashes pixel views with the execution and status rules of ph_batch_hash_files().
+ * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
+ * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_hash_pixels(ph_batch_t *batch,
+                                                    const ph_batch_pixels_t *images, size_t count);
+
+/** @brief Returns load status and optionally the saved file errno (zero when unavailable).
+ * @return The loader result, @c PH_ERR_CANCELLED for skipped inputs or
+ * @c PH_ERR_INVALID_ARGUMENT for an invalid batch or index.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_load_status(const ph_batch_t *batch, size_t index,
+                                                    int *os_error);
+
+/** @brief Copies one independent digest and returns its status. Zeroes the output on failure.
+ * @return @c PH_SUCCESS, the load or hash error, @c PH_ERR_CANCELLED for a skipped input
+ * or @c PH_ERR_INVALID_ARGUMENT for invalid arguments or unavailable results.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *batch, size_t index,
+                                                   ph_algorithm_t algorithm, ph_digest_t *digest);
+
+/** @brief Borrowed column in input order. Check statuses before reading canonical bytes.
+ * Multi-byte values need not be native-endian or aligned. See ph_batch_t for lifetime.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+typedef struct {
+    size_t struct_size; ///< Structure size in bytes. @since 2.1.0
+    const uint8_t
+        *data; ///< Packed bytes at index times digest_size. Failed slots are zero. @since 2.1.0
+    const ph_error_t *statuses; ///< Per-image statuses including load errors. @since 2.1.0
+    size_t count;               ///< Input count. @since 2.1.0
+    size_t digest_size;         ///< Bytes per slot. @since 2.1.0
+    ph_algorithm_t algorithm;   ///< Selected algorithm. @since 2.1.0
+    ph_digest_kind_t kind;      ///< Digest representation. @since 2.1.0
+    uint8_t revision;           ///< Algorithm revision. @since 2.1.0
+} ph_batch_column_t;
+
+/** @brief Initializes a borrowed column. Pass sizeof(*out). Success describes the view only.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, a short
+ * output buffer, an unselected algorithm or unavailable results.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_get_column(const ph_batch_t *batch,
+                                                   ph_algorithm_t algorithm, ph_batch_column_t *out,
+                                                   size_t out_size);
+
+/** @brief Copies one column into two caller arrays in input order. Both must hold capacity
+ * elements, at least the run length. Failed digests are zero.
+ * @return @c PH_SUCCESS regardless of slot statuses or @c PH_ERR_INVALID_ARGUMENT for
+ * insufficient capacity, invalid arguments or unavailable results.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_get_digests(const ph_batch_t *batch,
+                                                    ph_algorithm_t algorithm, ph_digest_t *digests,
+                                                    ph_error_t *statuses, size_t capacity);
 
 #ifdef __cplusplus
 }

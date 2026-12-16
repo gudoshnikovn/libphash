@@ -702,6 +702,28 @@ static void check_batch_item(int i, ph_error_t err, ph_error_t status, const uin
 
 static uint64_t g_buffers_ref[2][BATCH_SLOTS];
 
+static void scen_columns(int recording) {
+    (void)recording;
+    ph_batch_t *batch = NULL;
+    ph_algorithm_t algo = PH_ALGO_AHASH;
+    if (!check("create batch", ph_batch_create(&batch, &algo, 1), ALLOW_ALLOC)) {
+        return;
+    }
+    ph_batch_run_options_t options;
+    ph_batch_run_options_init(&options, sizeof(options));
+    options.threads = 1;
+    ph_config_t config;
+    ph_config_init(&config, sizeof(config));
+    ph_batch_buffer_t buffer = {g_png.data, g_png.size};
+    if (check("config", ph_batch_set_config(batch, &config), ALLOW_ALLOC) &&
+        check("options", ph_batch_set_options(batch, &options), 0) &&
+        check("run", ph_batch_hash_buffers(batch, &buffer, 1), ALLOW_ALLOC)) {
+        ph_digest_t digest;
+        check("result", ph_batch_get_digest(batch, 0, algo, &digest), ALLOW_ALLOC | ALLOW_DECODE);
+    }
+    ph_batch_free(batch);
+}
+
 static void scen_batch_buffers(int recording) {
     ph_batch_buffer_item_t items[2];
     memset(items, 0, sizeof(items));
@@ -784,6 +806,7 @@ static const scenario_t SCENARIOS[] = {
     {"load, interlaced as grey", scen_load_interlaced_as_gray},
     {"load, WebP as grey", scen_load_webp_as_gray},
     {"load, decode scale 1/2", scen_load_scaled},
+    {"compact batch", scen_columns},
     {"ph_hash_buffers, sequential", scen_batch_buffers},
     {"ph_hash_files, sequential", scen_batch_files},
 };

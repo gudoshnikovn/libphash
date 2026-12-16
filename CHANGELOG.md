@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ph_compute_many()` and reusable `ph_batch_t` batches support all nine algorithms,
+  per-digest statuses and compact results. Batches accept files, buffers or pixel
+  views and report completed indices and file errors (#21).
+
 - `ph_get_last_os_error()` exposes the saved file error without a second path
   lookup. `ph_algorithm_from_name_ex()`, `ph_digest_from_hex_ex()` and
   `ph_hash_from_hex_ex()` report parse errors in a caller-provided buffer (#20).

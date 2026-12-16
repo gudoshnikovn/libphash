@@ -732,7 +732,22 @@ class Reference:
         _, s = self.structs[refid]
         name = s.findtext("compoundname")
         self.where = f"{page}: {name}"
+        # Doxygen emits a usage graph for fields pointing to other public structs.
+        # Render those edges as links in the field table.
+        field_links = {}
         for child in s:
+            if child.tag == "collaborationgraph":
+                nodes = {node.get("id"): node for node in child.findall("node")}
+                for edge in child.iter("childnode"):
+                    if edge.get("relation") != "usage":
+                        self.fail(edge)
+                    target = nodes[edge.get("refid")]
+                    link = self.href(target.find("link").get("refid"), page)
+                    if not link:
+                        self.fail(target)
+                    for label in edge.findall("edgelabel"):
+                        field_links[plain(label)] = link
+                continue
             if child.tag not in ("compoundname", "includes", "sectiondef", "briefdescription",
                                  "detaileddescription", "location", "listofallmembers"):
                 self.fail(child)
@@ -744,9 +759,13 @@ class Reference:
             fname = f.findtext("name")
             self.where = f"{page}: {name}.{fname}"
             ftype = plain(f.find("type"))
-            lines.append(f"| `{ftype}` | <span id=\"{name}.{fname}\"></span>"
+            link = field_links.pop(fname, None)
+            type_cell = f"[`{ftype}`]({link})" if link else f"`{ftype}`"
+            lines.append(f"| {type_cell} | <span id=\"{name}.{fname}\"></span>"
                          f"`{fname}{f.findtext('argsstring') or ''}` | "
                          f"{self.one_line(f, page)} |")
+        if field_links:
+            raise GenError(f"{name}: unmatched field links {field_links}")
         out.append("\n".join(lines))
         return out + self.related(name, page)
 

@@ -867,13 +867,14 @@ jobs:
     - name: Build
       run: >
         cmake --build --preset ${{ matrix.preset }} -j --target test_cold_parallel_decode --target test_batch
-        --target test_batch_stress --target test_thread_safety
+        --target test_batch_many --target test_batch_stress --target test_thread_safety
 
     # One at a time: each of these starts a thread per core of its own.
     - name: Run the thread tests
       run: |
         ./build/${{ matrix.preset }}/test_cold_parallel_decode
         ./build/${{ matrix.preset }}/test_batch
+        ./build/${{ matrix.preset }}/test_batch_many
         ./build/${{ matrix.preset }}/test_batch_stress
         ./build/${{ matrix.preset }}/test_thread_safety
 
