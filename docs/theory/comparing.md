@@ -343,13 +343,13 @@ two images with every digest algorithm:
 --8<-- "examples/digest_and_metrics.c:compare"
 ```
 
-## Comparing many pairs
+## Comparing with a collection
 
 [Batch comparison](../guide/batch.md#compare-a-collection) applies the same rules at
 each index. Smaller Hamming and L2 distances mean closer hashes. Larger Radial
-correlations and histogram intersections mean closer hashes. Mixed digest arrays
-can use different metrics at different indices. Interpret each score in its own units.
+correlations and histogram intersections mean closer hashes. Interpret each score in its
+own units.
 
 A constant Radial input yields `PH_ERR_NO_STRUCTURE` at that position. A failed
 comparison writes NaN, so test the accompanying status before sorting, aggregating
-or selecting matches. The application chooses thresholds and which pairs to examine.
+or selecting matches. The application chooses thresholds.

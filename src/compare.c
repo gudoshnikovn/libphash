@@ -528,56 +528,77 @@ PH_API ph_error_t ph_digest_compare(const ph_digest_t *a, const ph_digest_t *b, 
     return status == PH_SUCCESS ? compare_bytes(a, a->data, b->data, score) : status;
 }
 
+static inline void hamming_words(uint64_t query, const uint64_t *hashes, size_t count,
+                                 uint8_t *distances) {
+    for (size_t i = 0; i < count; i++) {
+        distances[i] = (uint8_t)popcount64(query ^ hashes[i]); /* At most 64. */
+    }
+}
+
 PH_API ph_error_t ph_hamming_distance_many(uint64_t query, const uint64_t *hashes, size_t count,
                                            uint8_t *distances, size_t capacity) {
     if (count > capacity || count > SIZE_MAX / sizeof(*hashes) ||
         (count && (!hashes || !distances))) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    for (size_t i = 0; i < count; i++) {
-        distances[i] = (uint8_t)popcount64(query ^ hashes[i]); /* At most 64. */
-    }
+    hamming_words(query, hashes, count, distances);
     return PH_SUCCESS;
 }
 
-PH_API ph_error_t ph_hamming_distance_pairs(const uint64_t *left, size_t left_count,
-                                            const uint64_t *right, size_t right_count,
-                                            uint8_t *distances, size_t capacity) {
-    if (left_count != right_count || left_count > capacity ||
-        left_count > SIZE_MAX / sizeof(*left) || (left_count && (!left || !right || !distances))) {
+PH_API ph_error_t ph_hamming_distance_within(uint64_t query, const uint64_t *hashes, size_t count,
+                                             int max_distance, size_t *indices, uint8_t *distances,
+                                             size_t capacity, size_t *found) {
+    if (!found || max_distance < 0 || max_distance > 64 || count > SIZE_MAX / sizeof(*hashes) ||
+        (count && (!hashes || (capacity && (!indices || !distances))))) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    for (size_t i = 0; i < left_count; i++) {
-        distances[i] = (uint8_t)popcount64(left[i] ^ right[i]); /* At most 64. */
-    }
-    return PH_SUCCESS;
-}
 
-static int valid_outputs(size_t count, double *scores, ph_error_t *statuses, size_t capacity) {
-    return count <= capacity && count <= SIZE_MAX / sizeof(*scores) &&
-           count <= SIZE_MAX / sizeof(*statuses) && (!count || (scores && statuses));
-}
+    /* Distances are computed a block at a time and tested a group at a time, two loops the
+     * compiler vectorizes. At a threshold that tells copies from other images nearly every
+     * group ends there. In one with a match the positions are collected without a branch per
+     * hash, which could not be predicted. */
+    enum {
+        BLOCK = 4096,
+        GROUP = 16,
+    };
 
-PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
-                                          const ph_digest_t *right, size_t right_count,
-                                          double *scores, ph_error_t *statuses, size_t capacity) {
-    if (left_count != right_count || !valid_outputs(left_count, scores, statuses, capacity) ||
-        left_count > SIZE_MAX / sizeof(*left) || (left_count && (!left || !right))) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    for (size_t i = 0; i < left_count; i++) {
-        statuses[i] = ph_digest_compare(&left[i], &right[i], &scores[i]);
-        if (statuses[i] != PH_SUCCESS) {
-            scores[i] = nan("");
+    const uint8_t limit = (uint8_t)max_distance; /* at most 64 */
+    uint8_t block[BLOCK];
+    size_t total = 0;
+    for (size_t start = 0; start < count; start += BLOCK) {
+        const size_t size = count - start < BLOCK ? count - start : BLOCK;
+        hamming_words(query, hashes + start, size, block);
+        /* The last group is filled up with distances that never match. */
+        memset(block + size, UINT8_MAX, (BLOCK - size) % GROUP);
+        for (size_t group = 0; group < size; group += GROUP) {
+            uint8_t any = 0;
+            for (size_t i = 0; i < GROUP; i++) {
+                any |= block[group + i] <= limit;
+            }
+            if (!any) {
+                continue;
+            }
+            uint8_t hits[GROUP];
+            size_t n = 0;
+            for (uint8_t i = 0; i < GROUP; i++) {
+                hits[n] = i;
+                n += block[group + i] <= limit;
+            }
+            for (size_t k = 0; k < n && total + k < capacity; k++) {
+                indices[total + k] = start + group + hits[k];
+                distances[total + k] = block[group + hits[k]];
+            }
+            total += n;
         }
     }
+    *found = total;
     return PH_SUCCESS;
 }
 
 static int column_shape(const ph_digest_column_t *c, ph_digest_t *shape) {
     if (!ph_struct_is_readable(c, sizeof(*c)) || !ph_is_zero(c->reserved, sizeof(c->reserved)) ||
         !c->digest_size || c->digest_size > PH_DIGEST_MAX_BYTES ||
-        c->count > SIZE_MAX / c->digest_size || (c->count && (!c->data || !c->statuses)) ||
+        c->count > SIZE_MAX / c->digest_size || (c->count && !c->data) ||
         (unsigned)c->algorithm >= PH_ALGORITHM_COUNT || (unsigned)c->kind >= PH_DIGEST_KIND_COUNT) {
         return 0;
     }
@@ -589,38 +610,45 @@ static int column_shape(const ph_digest_column_t *c, ph_digest_t *shape) {
     return 1;
 }
 
-static ph_error_t compare_columns(const ph_digest_t *query, const ph_digest_column_t *left,
-                                  const ph_digest_column_t *right, double *scores,
-                                  ph_error_t *statuses, size_t capacity) {
-    ph_digest_t a, b;
-    if (!column_shape(right, &b) || !valid_outputs(right->count, scores, statuses, capacity)) {
+PH_API ph_error_t ph_digest_column_compare_many(const ph_digest_t *query,
+                                                const ph_digest_column_t *column, double *scores,
+                                                ph_error_t *statuses, size_t capacity) {
+    ph_digest_t shape;
+    if (!column_shape(column, &shape) || column->count > capacity ||
+        column->count > SIZE_MAX / sizeof(*scores) ||
+        column->count > SIZE_MAX / sizeof(*statuses) ||
+        (column->count && (!query || !scores || !statuses))) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    if (left) {
-        if (!column_shape(left, &a) || left->count != right->count) {
-            return PH_ERR_INVALID_ARGUMENT;
-        }
-        query = &a;
-    }
-    if (!right->count) {
+    if (!column->count) {
         return PH_SUCCESS;
     }
-    if (!query) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
 
-    ph_error_t compatible = comparison_shape(query, &b);
-    for (size_t i = 0; i < right->count; i++) {
-        ph_error_t status = left ? left->statuses[i] : PH_SUCCESS;
-        if (status == PH_SUCCESS) {
-            status = right->statuses[i];
+    const ph_error_t compatible = comparison_shape(query, &shape);
+    const ph_error_t *source = column->statuses; /* NULL: every row is valid */
+    if (compatible == PH_SUCCESS && shape.kind == PH_DIGEST_KIND_BITS &&
+        shape.size == sizeof(uint64_t)) {
+        /* The size of the 64-bit hashes. One word per row and no call lets the compiler
+         * vectorize the loop; a failed row's bytes are read and their distance dropped. */
+        uint64_t a, b;
+        memcpy(&a, query->data, sizeof(a));
+        for (size_t i = 0; i < column->count; i++) {
+            memcpy(&b, column->data + i * sizeof(b), sizeof(b));
+            const double distance = popcount64(a ^ b);
+            const ph_error_t status = source ? source[i] : PH_SUCCESS;
+            scores[i] = status == PH_SUCCESS ? distance : nan("");
+            statuses[i] = status;
         }
+        return PH_SUCCESS;
+    }
+    for (size_t i = 0; i < column->count; i++) {
+        ph_error_t status = source ? source[i] : PH_SUCCESS;
         if (status == PH_SUCCESS) {
             status = compatible;
         }
         if (status == PH_SUCCESS) {
-            const uint8_t *bytes = left ? left->data + i * left->digest_size : query->data;
-            status = compare_bytes(&b, bytes, right->data + i * right->digest_size, &scores[i]);
+            status = compare_bytes(&shape, query->data, column->data + i * column->digest_size,
+                                   &scores[i]);
         }
         if (status != PH_SUCCESS) {
             scores[i] = nan("");
@@ -628,19 +656,4 @@ static ph_error_t compare_columns(const ph_digest_t *query, const ph_digest_colu
         statuses[i] = status;
     }
     return PH_SUCCESS;
-}
-
-PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
-                                               const ph_digest_column_t *column, double *scores,
-                                               ph_error_t *statuses, size_t capacity) {
-    return compare_columns(query, NULL, column, scores, statuses, capacity);
-}
-
-PH_API ph_error_t ph_batch_column_compare_pairs(const ph_digest_column_t *left,
-                                                const ph_digest_column_t *right, double *scores,
-                                                ph_error_t *statuses, size_t capacity) {
-    if (!left) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    return compare_columns(NULL, left, right, scores, statuses, capacity);
 }

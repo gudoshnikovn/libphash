@@ -168,10 +168,11 @@ static void worker_body(worker_arg_t *arg) {
     ph_error_t status;
     ASSERT_OK(ph_hamming_distance_many(0, hashes, 2, out, 2));
     ASSERT(out[1] == 64);
-    ASSERT_OK(ph_batch_column_compare_many(&d, &c, &score, &status, 1));
+    ASSERT_OK(ph_digest_column_compare_many(&d, &c, &score, &status, 1));
     ASSERT(status == PH_SUCCESS && score == 0);
-    ASSERT_OK(ph_batch_column_compare_pairs(&c, &c, &score, &status, 1));
-    ASSERT(status == PH_SUCCESS && score == 0);
+    size_t index = 0, found = 0;
+    ASSERT_OK(ph_hamming_distance_within(UINT64_MAX, hashes, 2, 8, &index, out, 1, &found));
+    ASSERT(found == 1 && index == 1 && out[0] == 0);
 
     ph_context_t *ctx = NULL;
     if (ph_create(&ctx) != PH_SUCCESS) {

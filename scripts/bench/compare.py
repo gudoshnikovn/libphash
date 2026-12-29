@@ -12,7 +12,8 @@ ffi = cffi.FFI()
 ffi.cdef("""
 int ph_hamming_distance(uint64_t, uint64_t);
 int ph_hamming_distance_many(uint64_t, const uint64_t *, size_t, uint8_t *, size_t);
-int ph_hamming_distance_pairs(const uint64_t *, size_t, const uint64_t *, size_t, uint8_t *, size_t);
+int ph_hamming_distance_within(uint64_t, const uint64_t *, size_t, int, size_t *, uint8_t *, size_t,
+                               size_t *);
 """)
 lib = ffi.dlopen(sys.argv[1])
 print(sys.version, cffi.__version__, np.__version__, file=sys.stderr)
@@ -35,37 +36,27 @@ def check(code):
         raise RuntimeError(code)
 
 
-def compare(pairs):
+def compare():
     query = int(a[0])
-    left = ffi.from_buffer("uint64_t[]", a)
     right = ffi.from_buffer("uint64_t[]", b)
     dest = ffi.from_buffer("uint8_t[]", result, require_writable=True)
-    ref = np.bitwise_count(np.bitwise_xor(a if pairs else query, b))
-    prefix = "pairs" if pairs else "many"
+    ref = np.bitwise_count(np.bitwise_xor(query, b))
 
     def scalar():
         fn = lib.ph_hamming_distance
-        if pairs:
-            for i in range(n):
-                dest[i] = fn(left[i], right[i])
-        else:
-            for i in range(n):
-                dest[i] = fn(query, right[i])
+        for i in range(n):
+            dest[i] = fn(query, right[i])
 
     def batch(start=0, count=n):
-        if pairs:
-            check(lib.ph_hamming_distance_pairs(left + start, count, right + start,
-                                                count, dest + start, count))
-        else:
-            check(lib.ph_hamming_distance_many(query, right + start, count, dest + start, count))
+        check(lib.ph_hamming_distance_many(query, right + start, count, dest + start, count))
 
     def numpy():
-        np.bitwise_xor(a if pairs else query, b, out=scratch)
+        np.bitwise_xor(query, b, out=scratch)
         np.bitwise_count(scratch, out=result)
 
     for name, fn in (("scalar", scalar), ("api", batch), ("numpy", numpy)):
         result.fill(255)
-        measure(f"{prefix}-{name}", fn, 7 if name == "scalar" else 31)
+        measure(f"many-{name}", fn, 7 if name == "scalar" else 31)
         np.testing.assert_array_equal(result, ref)
 
     for workers in (2, 4, 8):
@@ -77,8 +68,34 @@ def compare(pairs):
                     future.result()
 
             result.fill(255)
-            measure(f"{prefix}-pool-{workers}", parallel)
+            measure(f"many-pool-{workers}", parallel)
             np.testing.assert_array_equal(result, ref)
+
+
+def search():
+    """The matches within a distance: about 1 in 100 random words."""
+    query, limit = int(a[0]), 22
+    source = ffi.from_buffer("uint64_t[]", b)
+    distances = np.empty(n, dtype=np.uint8)
+    indices = np.empty(n, dtype=np.uintp)
+    dest = ffi.from_buffer("uint8_t[]", distances, require_writable=True)
+    places = ffi.from_buffer("size_t[]", indices, require_writable=True)
+    found = ffi.new("size_t *")
+    ref = np.flatnonzero(np.bitwise_count(np.bitwise_xor(query, b)) <= limit)
+    got = []
+
+    def within():
+        check(lib.ph_hamming_distance_within(query, source, n, limit, places, dest, n, found))
+        got[:] = [indices[:found[0]]]
+
+    def numpy():
+        np.bitwise_xor(query, b, out=scratch)
+        np.bitwise_count(scratch, out=result)
+        got[:] = [np.flatnonzero(result <= limit)]
+
+    for name, fn in (("api", within), ("numpy", numpy)):
+        measure(f"within-{name}", fn)
+        np.testing.assert_array_equal(got[0], ref)
 
 
 rng = np.random.default_rng(42)
@@ -93,5 +110,5 @@ for n in (100_000, 1_000_000):
     measure("borrow", lambda: ffi.from_buffer("uint64_t[]", a))
     measure("copy-strided", lambda: np.ascontiguousarray(strided))
     measure("convert-list", lambda: np.asarray(values, dtype=np.uint64), 7)
-    compare(False)
-    compare(True)
+    compare()
+    search()

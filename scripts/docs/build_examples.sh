@@ -63,6 +63,11 @@ for src in "$ROOT_DIR"/examples/*.c; do
                     "$D/photo_complex.png" "$D/no-such-file.jpg"
             done
             ;;
+        compare_many)
+            # A near copy, another picture and a path that fails on its own.
+            "$WORK_DIR/$name" "$D/photo.jpeg" "$D/photo_copy.jpeg" "$D/photo_complex.png" \
+                "$D/no-such-file.jpg"
+            ;;
         find_duplicates)
             # Two files of one picture among others, and a path that fails on its own.
             "$WORK_DIR/$name" 7 "$D/photo.jpeg" "$D/photo_copy.jpeg" "$D/photo_rotated_90.jpeg" \

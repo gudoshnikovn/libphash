@@ -95,7 +95,9 @@ hashes and for every pair of a hundred thousand.
   than the comparison it makes: the same XOR and bit count written into the search loop,
   where the compiler can inline them, runs several times faster over the same array. A
   program that scans a large collection keeps its 64-bit hashes in a `uint64_t` array and
-  counts the bits in its own loop.
+  passes the whole array to
+  [`ph_hamming_distance_within()`](../api/compare.md#ph_hamming_distance_within), whose loop
+  is inside the library ([Compare a collection](batch.md#compare-a-collection)).
 - **A digest costs more than its bytes.**
   [`ph_hamming_distance_digest()`](../api/compare.md#ph_hamming_distance_digest) and the
   other digest functions check both digests' kind and size before comparing, and every

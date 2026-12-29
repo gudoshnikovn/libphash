@@ -117,9 +117,10 @@ if column.count:
 Here `check` raises for a failed view request and `consume` reads the slice immediately.
 Keep the batch alive and prevent another run, successful configuration change or
 destruction while any slice exists. Treat the payload as canonical bytes. Casting to
-a native integer pointer can violate alignment and byte order. To return independent
-values instead, copy the bytes together with the statuses, or call
-`ph_batch_get_digest()` for each index.
+a native integer pointer can violate alignment and byte order. For aHash, dHash, pHash and
+wHash, `ph_batch_get_hashes()` fills an array of native `uint64_t` and one of statuses that
+the binding owns, such as NumPy arrays. For other digests, copy the bytes together with the
+statuses, or call `ph_batch_get_digest()` for each index.
 
 ## Compare without copying the inputs
 
@@ -142,9 +143,25 @@ if code != 0:
 print(distances)  # [0 1 2 3 4]
 ```
 
-For pairs, pass two source buffers and both lengths to `ph_hamming_distance_pairs()`.
-Use `ffi.new("double[]", n)` and `ffi.new("ph_error_t[]", n)` for digest results.
-Check each status before consuming a score. Keep the batch owner alive and prevent
+To return only the hashes within a distance, call `ph_hamming_distance_within()`: no loop
+over all distances is left to the binding's language.
+
+```python
+indices = np.empty(hashes.size, dtype=np.uintp)
+places = ffi.from_buffer("size_t[]", indices, require_writable=True)
+found = ffi.new("size_t *")
+code = lib.ph_hamming_distance_within(
+    0, source, len(source), 2, places, target, len(target), found)
+if code != 0:
+    raise ValueError(ffi.string(lib.ph_error_name(code)).decode("ascii"))
+print(indices[:found[0]], distances[:found[0]])  # [0 1 2] [0 1 2]
+```
+
+The call succeeds when `found` exceeds the capacity. A binding that passes smaller arrays
+has to compare the two and repeat the call or report the cut.
+
+For digest columns use `ffi.new("double[]", n)` and `ffi.new("ph_error_t[]", n)` for the
+results. Check each status before consuming a score. Keep the batch owner alive and prevent
 reuse while a borrowed column is in use, including when the runtime lock is released.
 The [benchmark](../development.md#batch-comparison-benchmarks) also measures conversion
 from Python lists and strided arrays separately.

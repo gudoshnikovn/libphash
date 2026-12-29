@@ -2559,7 +2559,9 @@ typedef struct {
     size_t struct_size; ///< Structure size in bytes. @since 2.1.0
     const uint8_t
         *data; ///< Packed bytes at index times digest_size. Failed slots are zero. @since 2.1.0
-    const ph_error_t *statuses; ///< Per-image statuses including load errors. @since 2.1.0
+    const ph_error_t *statuses; ///< Per-image statuses including load errors. NULL in a column
+                                ///< the caller describes means every row is valid; a nonempty
+                                ///< column of a batch always has them. @since 2.1.0
     size_t count;               ///< Input count. @since 2.1.0
     size_t digest_size;         ///< Bytes per slot. @since 2.1.0
     ph_algorithm_t algorithm;   ///< Selected algorithm. @since 2.1.0
@@ -2578,11 +2580,28 @@ PH_NODISCARD PH_API ph_error_t ph_batch_get_column(const ph_batch_t *batch,
                                                    ph_algorithm_t algorithm,
                                                    ph_digest_column_t *out, size_t out_size);
 
+/** @brief Copies the hashes of one 64-bit algorithm as native integers in input order.
+ * @p algorithm is aHash, dHash, pHash or wHash, and each value equals the one its
+ * ph_compute_* function returns for the image. Writes one hash and one status per input,
+ * for ph_hamming_distance_within() and ph_hamming_distance_many(). A failed slot is 0,
+ * which is also a legal hash: only the status tells the two apart.
+ * Supply capacity elements in each output, at least the input count. An empty batch
+ * allows NULL outputs.
+ * @return @c PH_SUCCESS, even if some inputs failed, or @c PH_ERR_INVALID_ARGUMENT for
+ * invalid arguments, another algorithm, one the batch does not compute, unavailable
+ * results or insufficient capacity, with no writes.
+ * @ingroup batch
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_get_hashes(const ph_batch_t *batch,
+                                                   ph_algorithm_t algorithm, uint64_t *hashes,
+                                                   ph_error_t *statuses, size_t capacity);
+
 /** @brief Compare one 64-bit hash with an array in input order.
  * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
  * and revision information separately and check compatibility before calling.
  * Supply capacity bytes, at least the input count. The output must not overlap
- * either input. Empty arrays allow NULL buffers.
+ * the input. Empty arrays allow NULL buffers.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a missing buffer,
  * invalid length or insufficient capacity. Errors leave the output unchanged.
  * @ingroup compare
@@ -2592,41 +2611,35 @@ PH_NODISCARD PH_API ph_error_t ph_hamming_distance_many(uint64_t query, const ui
                                                         size_t count, uint8_t *distances,
                                                         size_t capacity);
 
-/** @brief Compare equal-length arrays element by element in input order.
- * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
- * and revision information separately and check compatibility before calling.
- * Supply capacity bytes, at least the input count. The output must not overlap
- * either input. Empty arrays allow NULL buffers.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a missing buffer,
- * invalid length or insufficient capacity. Errors leave the output unchanged.
+/** @brief Find the hashes within a distance of one 64-bit hash.
+ * A hash matches when its ph_hamming_distance() to @p query is at most @p max_distance,
+ * 0 through 64. Write the index and the distance of each match in input order, at most
+ * @p capacity of them, and leave the rest of both outputs unchanged. Set @p found to the
+ * number of all matches: when it is above @p capacity, matches were left out, and it is the
+ * capacity to repeat the call with. The input count is always enough. Zero capacity with
+ * NULL outputs only counts.
+ *
+ * Hashes from ph_batch_get_hashes() include the zeros of failed inputs, so check the
+ * status at each returned index. Keep algorithm, configuration and revision information
+ * separately and check compatibility before calling. Outputs must be disjoint from each
+ * other and the input. Empty arrays allow NULL buffers.
+ * @return @c PH_SUCCESS, also when @p found exceeds @p capacity, or
+ * @c PH_ERR_INVALID_ARGUMENT for a missing buffer, a NULL @p found, an invalid length or
+ * distance. Errors leave the outputs unchanged.
  * @ingroup compare
  * @since 2.1.0
  */
-PH_NODISCARD PH_API ph_error_t ph_hamming_distance_pairs(const uint64_t *left, size_t left_count,
-                                                         const uint64_t *right, size_t right_count,
-                                                         uint8_t *distances, size_t capacity);
-
-/** @brief Compare equal-length arrays element by element in input order.
- * Write the ph_digest_compare() score and status per position. A failed position gets
- * NaN and its error code. Always check statuses before interpreting scores.
- * Supply capacity elements in each output, at least the input count. Outputs must
- * be disjoint from each other and inputs. Empty inputs allow NULL buffers.
- * @return @c PH_SUCCESS after processing every slot, even if some failed, or
- * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
- * @ingroup compare
- * @since 2.1.0
- */
-PH_NODISCARD PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
-                                                       const ph_digest_t *right, size_t right_count,
-                                                       double *scores, ph_error_t *statuses,
-                                                       size_t capacity);
+PH_NODISCARD PH_API ph_error_t ph_hamming_distance_within(uint64_t query, const uint64_t *hashes,
+                                                          size_t count, int max_distance,
+                                                          size_t *indices, uint8_t *distances,
+                                                          size_t capacity, size_t *found);
 
 /** @brief Compare one query with a compact column in input order.
  * Write the ph_digest_compare() score and status per position. A failed position gets
  * NaN and its error code. Always check statuses before interpreting scores.
  * Accepts ph_batch_get_column() views or equivalent caller-owned columns. Keep both
- * the descriptor and its storage valid and unchanged until return. Failed input slots
- * propagate their status before comparison without reading their bytes.
+ * the descriptor and its storage valid and unchanged until return. A failed input slot
+ * propagates its status, whatever its bytes. NULL input statuses mean every row is valid.
  * Supply capacity elements in each output, at least the input count. Outputs must
  * be disjoint from each other and inputs. Empty inputs allow NULL buffers and query.
  * Column descriptors are required even when empty. See ph_digest_column_t.
@@ -2635,27 +2648,8 @@ PH_NODISCARD PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, 
  * @ingroup compare
  * @since 2.1.0
  */
-PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
-                                                            const ph_digest_column_t *column,
-                                                            double *scores, ph_error_t *statuses,
-                                                            size_t capacity);
-
-/** @brief Compare equal-length columns element by element in input order.
- * Write the ph_digest_compare() score and status per position. A failed position gets
- * NaN and its error code. Always check statuses before interpreting scores.
- * Accepts ph_batch_get_column() views or equivalent caller-owned columns. Keep both
- * the descriptor and its storage valid and unchanged until return. Failed input slots
- * propagate their status before comparison (left first) without reading their bytes.
- * Supply capacity elements in each output, at least the input count. Outputs must
- * be disjoint from each other and inputs. Empty inputs allow NULL buffers.
- * Column descriptors are required even when empty. See ph_digest_column_t.
- * @return @c PH_SUCCESS after processing every slot, even if some failed, or
- * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
- * @ingroup compare
- * @since 2.1.0
- */
-PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_pairs(const ph_digest_column_t *left,
-                                                             const ph_digest_column_t *right,
+PH_NODISCARD PH_API ph_error_t ph_digest_column_compare_many(const ph_digest_t *query,
+                                                             const ph_digest_column_t *column,
                                                              double *scores, ph_error_t *statuses,
                                                              size_t capacity);
 

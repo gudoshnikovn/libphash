@@ -11,6 +11,8 @@
 #include "safety.h"
 #include "structs.h"
 
+#include "bytes.h"
+
 /* MSVC only ships <stdatomic.h> under /std:c11 or later (VS 17.5+); the CMake
  * build gets that flag from CMAKE_C_STANDARD (see CMakeLists.txt), but a build invoking
  * cl.exe directly without it fails inside the header with a confusing
@@ -936,4 +938,19 @@ PH_API ph_error_t ph_batch_get_column(const ph_batch_t *b, ph_algorithm_t a,
                                        .kind = c->shape.kind,
                                        .revision = c->shape.revision};
     return ph_struct_write(out, size, &column, sizeof(column));
+}
+
+PH_API ph_error_t ph_batch_get_hashes(const ph_batch_t *b, ph_algorithm_t a, uint64_t *hashes,
+                                      ph_error_t *statuses, size_t capacity) {
+    /* The size alone does not tell: a BMH of 8 x 8 blocks is 8 bytes as well. */
+    const batch_column *c =
+        b && b->available && (unsigned)a < PH_HASH_FLAGS_COUNT ? find_column(b, a) : NULL;
+    if (!c || b->count > capacity || (b->count && (!hashes || !statuses))) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < b->count; i++) {
+        hashes[i] = ph_load_be64(c->data + i * sizeof(*hashes)); /* a failed slot is zero */
+        statuses[i] = c->statuses[i];
+    }
+    return PH_SUCCESS;
 }

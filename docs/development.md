@@ -895,6 +895,8 @@ initialization and verification. Repeated scans can reuse cache. Compare the sma
 arrays with 16,000,003 words (128 MB per input), recording the host cache size.
 Word outputs use one, two or four bytes per entry. Digest outputs use one double and
 one status. Column tests share metadata and scan packed bytes and source statuses.
+`within-<distance>-<share of matches>` is the search for hashes within a distance, and
+`distances-scan` the same result from the distances of all and a loop over them.
 
 With CFFI and NumPy 2 installed, run
 `python3 scripts/bench/compare.py path/to/libphash.so` against a shared Release build.

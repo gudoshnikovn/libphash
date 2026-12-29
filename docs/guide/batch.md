@@ -29,8 +29,9 @@ columns. Use separate batches for concurrent runs.
 
 A successful run can include failed images. Inspect `ph_batch_load_status(batch, i, &os_error)`
 for the load result and saved file error. A load failure appears in every column at that
-index. A hash failure affects only its own slot. Failed slots contain zeros. To
-read a whole column without copying it, see [bindings](bindings.md#batch-results).
+index. A hash failure affects only its own slot. Failed slots contain zeros. To search
+the 64-bit hashes of a batch, see [Compare a collection](#compare-a-collection). To read a
+whole column without copying it, see [bindings](bindings.md#batch-results).
 
 ### Budgeting a run
 
@@ -106,53 +107,77 @@ balance uneven decode costs. Measure your own files on the target CPU.
 
 ## Compare a collection
 
-Use one call for a query against N candidates or for N corresponding pairs. Each
-position keeps its input index, even if a comparison fails.
+Hash the collection with a batch, copy the native 64-bit hashes out, and search them for
+the ones within a distance of a query. The result is the index and the distance of each
+match, in input order:
 
-| Input | One query | Equal-length pairs |
+```c title="examples/compare_many.c"
+--8<-- "examples/compare_many.c:batch"
+```
+
+```c title="examples/compare_many.c"
+--8<-- "examples/compare_many.c:search"
+```
+
+[`ph_batch_get_hashes()`](../api/batch.md#ph_batch_get_hashes) returns the values of the
+single-image functions, for aHash, dHash, pHash and wHash. A failed image has hash 0, which
+is also the hash of some valid images and can be within the distance, so check the status
+of every match. The hashes and statuses are copies: they outlive the batch, and can be
+appended to an array with the rest of a collection.
+
+[`ph_hamming_distance_within()`](../api/compare.md#ph_hamming_distance_within) writes no
+more than the given capacity and sets `found` to the number of all matches. Outputs with
+as many elements as there are hashes always suffice. With smaller ones, `found` above the
+capacity means that matches were left out: repeat the call with that much room. Zero
+capacity and NULL outputs count the matches. To compare every pair of a collection, call
+it for each hash with the hashes after it.
+
+| Input | Result | Function |
 | --- | --- | --- |
-| Native `uint64_t` | [ph_hamming_distance_many](../api/compare.md#ph_hamming_distance_many) | [ph_hamming_distance_pairs](../api/compare.md#ph_hamming_distance_pairs) |
-| `ph_digest_t` | A loop over [ph_digest_compare](../api/compare.md#ph_digest_compare) | [ph_digest_compare_pairs](../api/compare.md#ph_digest_compare_pairs) |
-| Packed column | [ph_batch_column_compare_many](../api/compare.md#ph_batch_column_compare_many) | [ph_batch_column_compare_pairs](../api/compare.md#ph_batch_column_compare_pairs) |
+| Native `uint64_t` | The matches within a distance | [ph_hamming_distance_within](../api/compare.md#ph_hamming_distance_within) |
+| Native `uint64_t` | Every distance | [ph_hamming_distance_many](../api/compare.md#ph_hamming_distance_many) |
+| Packed column | Every score and status | [ph_digest_column_compare_many](../api/compare.md#ph_digest_column_compare_many) |
+| `ph_digest_t` | One score and status | [ph_digest_compare](../api/compare.md#ph_digest_compare) |
 
-For native words, check that the algorithm, revision and settings agree. Supply N
-bytes for distances (0 through 64). For digests and columns supply N doubles and N
-`ph_error_t` values. Pass the smaller output capacity in elements. A million positions
-take 1 MB for words or 12 MB for scores and statuses with 4-byte errors. Each call uses
-constant additional space and runs on the calling thread. Split a large scan into
-chunks and reuse both output buffers. Independent calls may share immutable inputs.
+For native words, check that the algorithm, revision and settings agree. The search takes
+up to nine bytes of output per hash on a 64-bit system and touches only those of the
+matches. The distances of all take N bytes (0 through 64). For columns supply N doubles
+and N `ph_error_t` values. Pass the smaller output capacity in elements. A million
+positions take 1 MB for the distances or 12 MB for scores and statuses with 4-byte errors.
+Each call uses constant additional space and runs on the calling thread. Split a large
+scan into chunks and reuse the output buffers. Independent calls may share immutable inputs.
 
 `PH_ERR_INVALID_ARGUMENT` from the call means no outputs were written. Check pointers,
-equal lengths for pairs, capacity, descriptor fields and size overflow. Empty arrays
-allow NULL buffers and a NULL query. Always supply column descriptors. Inputs may
-overlap one another. Keep all outputs separate from each other and the inputs.
+capacity, the distance, descriptor fields and size overflow. Empty arrays allow NULL
+buffers and a NULL query. Always supply a column descriptor. Keep all outputs separate
+from each other and the inputs.
 
-After `PH_SUCCESS`, inspect each digest status. A failed slot has a NaN score.
-A source error (including `PH_ERR_CANCELLED`) takes precedence over comparison errors.
-The left source wins if both failed. For two successful inputs, even incompatible
-columns report the scalar result per position. For example, different stated revisions
-of one algorithm produce `PH_ERR_REVISION_MISMATCH`. See [score interpretation](../theory/comparing.md).
+After `PH_SUCCESS` from a column comparison, inspect each status. A failed slot has a NaN
+score. An error of the column's own row (including `PH_ERR_CANCELLED`) takes precedence
+over comparison errors. Even an incompatible query and column report the scalar result per
+position. For example, different stated revisions of one algorithm produce
+`PH_ERR_REVISION_MISMATCH`. See [score interpretation](../theory/comparing.md).
 
 ### Read packed data directly
 
-Borrow a column after a successful or partially canceled run. Complete the comparison
-before another run, a configuration change or destruction. A call never retains the
-view. For two batches, get a column from each, then call
-`ph_batch_column_compare_pairs(&a, &b, scores, statuses, capacity)`.
+The digests of the other algorithms are compared where the batch holds them. Borrow a
+column after a successful or partially canceled run. Complete the comparison before another
+run, a configuration change or destruction. A call never retains the view.
+
+```c title="examples/compare_many.c"
+--8<-- "examples/compare_many.c:column"
+```
 
 An application reading its own database can fill a `ph_digest_column_t` directly.
 Zero it, then set `struct_size = sizeof(ph_digest_column_t)`, a valid algorithm, kind and
 revision, the row count and a fixed digest size from 1 through `PH_DIGEST_MAX_BYTES`.
 Use the stored metadata, including the actual BMH size. Revision zero retains the
 [scalar compatibility rules](../theory/comparing.md). Provide exactly that many
-canonical bytes per row in a contiguous buffer, with a parallel array of aligned
-`ph_error_t` values. Mark valid rows `PH_SUCCESS`. Both buffers must stay readable for
-the call. The byte buffer may be unaligned. A failed row still occupies a full slot.
+canonical bytes per row in a contiguous buffer. Leave `statuses` NULL if every row is
+valid. Otherwise supply a parallel array of aligned `ph_error_t` values, `PH_SUCCESS` for
+the valid rows. A failed row still occupies a full readable slot. Both buffers must stay
+readable for the call. The byte buffer may be unaligned.
 No context, batch object or array of expanded digests is needed.
-
-```c title="examples/compare_many.c"
---8<-- "examples/compare_many.c"
-```
 
 ## Four 64-bit hashes
 

@@ -9,13 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Compare one query with many candidates or two equal-length arrays in one call.
-  Queries run against 64-bit hashes and packed columns, pairs also against digest
-  arrays, with per-position errors for digest metrics (#22).
+- Compare one query with a whole collection in one call. `ph_hamming_distance_within()`
+  returns the indices and distances of the 64-bit hashes within a distance,
+  `ph_hamming_distance_many()` every distance, and `ph_digest_column_compare_many()` scores
+  packed digests of any algorithm with a status per position (#22, #75).
 
 - `ph_compute_digests()` and reusable `ph_batch_t` batches support all nine algorithms,
   per-digest statuses and compact results. Batches accept files, buffers or pixel
-  views and report completed indices and file errors (#21).
+  views and report completed indices and file errors. `ph_batch_get_hashes()` copies the
+  64-bit hashes out as native integers, ready for a search (#21, #75).
 - The structs that start with `struct_size` are safe to use across versions: their
   `_init()` functions zero the caller's whole size, and an option or a reserved field the
   library does not know is refused with `PH_ERR_INVALID_ARGUMENT`, not ignored.

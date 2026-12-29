@@ -11,7 +11,36 @@ static const ph_algorithm_t algorithms[PH_ALGORITHM_COUNT] = {
 static const char photo[] = TEST_DATA_DIR "/photo_complex.png";
 static const ph_digest_t zero;
 
+/* The native values are those the function of the algorithm returns for one image. */
+static void native(const ph_batch_t *batch, ph_context_t *ctx) {
+    ph_error_t (*const compute[])(ph_context_t *, uint64_t *) = {
+        [PH_ALGO_AHASH] = ph_compute_ahash,
+        [PH_ALGO_DHASH] = ph_compute_dhash,
+        [PH_ALGO_PHASH] = ph_compute_phash,
+        [PH_ALGO_WHASH] = ph_compute_whash,
+    };
+    for (size_t j = 0; j < PH_ALGORITHM_COUNT; j++) {
+        ph_algorithm_t a = algorithms[j];
+        uint64_t hashes[3] = {5, 5, 5}, expected;
+        ph_error_t statuses[3] = {PH_ERR_IO, PH_ERR_IO, PH_ERR_IO};
+        if (a > PH_ALGO_WHASH) {
+            /* Whatever the digest size: BMH's is 8 bytes at some block sizes. */
+            ASSERT(ph_batch_get_hashes(batch, a, hashes, statuses, 3) == PH_ERR_INVALID_ARGUMENT);
+            ASSERT(hashes[0] == 5 && statuses[0] == PH_ERR_IO);
+            continue;
+        }
+        ASSERT_OK(compute[a](ctx, &expected));
+        ASSERT_OK(ph_batch_get_hashes(batch, a, hashes, statuses, 3));
+        for (size_t i = 0; i < 2; i++) {
+            ASSERT_OK(statuses[i]);
+            ASSERT(hashes[i] == expected);
+        }
+        ASSERT(hashes[2] == 5 && statuses[2] == PH_ERR_IO);
+    }
+}
+
 static void compare(ph_batch_t *batch, ph_context_t *ctx) {
+    native(batch, ctx);
     ph_digest_t many[PH_ALGORITHM_COUNT];
     ph_error_t status[PH_ALGORITHM_COUNT];
     ASSERT_OK(ph_compute_digests(ctx, algorithms, PH_ALGORITHM_COUNT, many, status));
@@ -40,22 +69,19 @@ static void compare(ph_batch_t *batch, ph_context_t *ctx) {
         }
         ph_digest_column_t second = view;
         second.data = packed + 1;
-        for (int mode = 0; mode < 3; mode++) {
-            switch (mode) {
-                case 0:
-                    ASSERT_OK(ph_digest_compare_pairs(all, 2, other, 2, scores, results, 2));
-                    break;
-                case 1:
-                    ASSERT_OK(ph_batch_column_compare_many(&expected, &second, scores, results, 2));
-                    break;
-                default:
-                    ASSERT_OK(ph_batch_column_compare_pairs(&view, &second, scores, results, 2));
-                    break;
-            }
-            for (int k = 0; k < 2; k++) {
-                ph_error_t err = ph_digest_compare(&expected, &other[k], &ref);
-                ASSERT(results[k] == err);
-                ASSERT(err == PH_SUCCESS ? scores[k] == ref : isnan(scores[k]));
+        ASSERT_OK(ph_digest_column_compare_many(&expected, &second, scores, results, 2));
+        for (int k = 0; k < 2; k++) {
+            ph_error_t err = ph_digest_compare(&expected, &other[k], &ref);
+            ASSERT(results[k] == err);
+            ASSERT(err == PH_SUCCESS ? scores[k] == ref : isnan(scores[k]));
+        }
+        /* The column as the batch gives it, against each of the others. */
+        for (int k = 0; k < 2; k++) {
+            ASSERT_OK(ph_digest_column_compare_many(&other[k], &view, scores, results, 2));
+            ph_error_t err = ph_digest_compare(&other[k], &expected, &ref);
+            for (int i = 0; i < 2; i++) {
+                ASSERT(results[i] == err);
+                ASSERT(err == PH_SUCCESS ? scores[i] == ref : isnan(scores[i]));
             }
         }
         for (size_t i = 0; i < 2; i++) {
@@ -101,10 +127,12 @@ static void sources(void) {
     ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
     ph_config_t config;
     ASSERT_OK(ph_config_init(&config, sizeof(config)));
-    for (int threads = 0; threads <= 2; threads++) {
+    /* BMH digests of 1, 37, 128 and 8 bytes. */
+    static const int block_sizes[] = {2, 17, 32, 8};
+    for (int threads = 0; threads <= 3; threads++) {
         o.threads = threads;
         ASSERT_OK(ph_batch_set_options(b, &o));
-        config.block_size = threads == 0 ? 2 : threads == 1 ? 17 : 32;
+        config.block_size = block_sizes[threads];
         ASSERT_OK(ph_batch_set_config(b, &config));
         ASSERT_OK(ph_context_set_config(ctx, &config));
         ASSERT(ph_batch_load_status(b, 0, NULL) == PH_ERR_INVALID_ARGUMENT);
@@ -200,6 +228,10 @@ static void failures(void) {
     a[0] = PH_ALGO_BMH;
     ph_digest_column_t view;
     ASSERT(ph_batch_get_column(b, PH_ALGO_AHASH, &view, sizeof(view)) == PH_ERR_INVALID_ARGUMENT);
+    uint64_t hashes[16] = {3};
+    ph_error_t hash_status[16] = {PH_ERR_IO};
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, hash_status, 16) ==
+           PH_ERR_INVALID_ARGUMENT);
     ph_config_t config = {0};
     ASSERT(ph_batch_set_config(b, &config) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_set_config(b, NULL));
@@ -227,7 +259,7 @@ static void failures(void) {
     ASSERT_OK(ph_batch_hash_files(b, NULL, 0));
     ASSERT_OK(ph_batch_get_column(b, PH_ALGO_AHASH, &wide.column, sizeof(wide)));
     ASSERT(wide.column.struct_size == sizeof(wide) && wide.extra == 0);
-    ASSERT_OK(ph_batch_column_compare_many(NULL, &wide.column, NULL, NULL, 0));
+    ASSERT_OK(ph_digest_column_compare_many(NULL, &wide.column, NULL, NULL, 0));
     ASSERT_OK(ph_batch_set_config(b, NULL));
     o.threads = -1;
     ASSERT(ph_batch_set_options(b, &o) == PH_ERR_INVALID_ARGUMENT);
@@ -249,6 +281,10 @@ static void failures(void) {
     ASSERT(ph_batch_load_status(b, 0, NULL) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_get_column(b, PH_ALGO_AHASH, &view, sizeof(view)));
     ASSERT(!view.count && !view.data && !view.statuses);
+    ASSERT_OK(ph_batch_get_hashes(b, PH_ALGO_AHASH, NULL, NULL, 0));
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_DHASH, NULL, NULL, 0) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(NULL, PH_ALGO_AHASH, NULL, NULL, 0) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(hashes[0] == 3 && hash_status[0] == PH_ERR_IO);
     const char *paths[16] = {TEST_DATA_DIR "/does-not-exist.png", photo};
     ASSERT(ph_batch_hash_files(b, paths, SIZE_MAX) == PH_ERR_INVALID_ARGUMENT);
     /* The path array fits the address space here, the results do not. */
@@ -274,10 +310,19 @@ static void failures(void) {
         }
         double scores[16];
         ph_error_t results[16];
-        ASSERT_OK(ph_batch_column_compare_many(&copies[1], &view, scores, results, 16));
+        ASSERT_OK(ph_digest_column_compare_many(&copies[1], &view, scores, results, 16));
         for (int k = 0; k < 16; k++) {
             ASSERT(results[k] == statuses[k]);
             ASSERT(k == 1 ? scores[k] == 0 : isnan(scores[k]));
+        }
+        ASSERT_OK(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, hash_status, 16));
+        for (int k = 0; k < 16; k++) {
+            uint64_t value = 0;
+            for (int byte = 0; byte < 8; byte++) {
+                value = value << 8 | copies[k].data[byte];
+            }
+            ASSERT(hash_status[k] == statuses[k] && hashes[k] == value);
+            ASSERT(k == 1 || hashes[k] == 0);
         }
         int completed = atomic_load(&progress);
         ASSERT(completed >= 2 && completed < 16);
@@ -298,6 +343,17 @@ static void failures(void) {
     ASSERT(ph_batch_get_digest(b, 16, PH_ALGO_AHASH, &d) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_get_digest(b, 0, PH_ALGO_AHASH, NULL) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_get_digest(b, 0, PH_ALGO_BMH, &d) == PH_ERR_INVALID_ARGUMENT);
+    hashes[0] = 3;
+    hash_status[0] = PH_ERR_REQUIRES_COLOR;
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, hash_status, 15) ==
+           PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, NULL, hash_status, 16) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, NULL, 16) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_DHASH, hashes, hash_status, 16) ==
+           PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_FORCE_INT32_, hashes, hash_status, 16) ==
+           PH_ERR_INVALID_ARGUMENT);
+    ASSERT(hashes[0] == 3 && hash_status[0] == PH_ERR_REQUIRES_COLOR);
     o.should_continue = NULL;
     o.on_progress = NULL;
     o.on_item_done = NULL;
@@ -306,6 +362,8 @@ static void failures(void) {
     ASSERT_OK(ph_batch_get_digest(b, 1, PH_ALGO_AHASH, &d));
     ASSERT(ph_batch_hash_files(b, NULL, 1) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_get_digest(b, 1, PH_ALGO_AHASH, &d) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, hash_status, 16) ==
+           PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_hash_files(b, NULL, 0));
     ASSERT_OK(ph_batch_hash_files(b, paths, 1));
     ph_batch_free(b);

@@ -38,13 +38,12 @@ ph_batch_buffer_item_t.status            2.0.0
 ph_batch_buffer_t                        2.1.0
 ph_batch_buffer_t.data                   2.1.0
 ph_batch_buffer_t.length                 2.1.0
-ph_batch_column_compare_many             2.1.0
-ph_batch_column_compare_pairs            2.1.0
 ph_batch_continue_fn                     2.0.0
 ph_batch_create                          2.1.0
 ph_batch_free                            2.1.0
 ph_batch_get_column                      2.1.0
 ph_batch_get_digest                      2.1.0
+ph_batch_get_hashes                      2.1.0
 ph_batch_hash_buffers                    2.1.0
 ph_batch_hash_files                      2.1.0
 ph_batch_hash_pixels                     2.1.0
@@ -173,6 +172,7 @@ PH_DECODE_SCALE_QUARTER                  2.0.0
 ph_decode_scale_t                        2.0.0
 ph_decoder_revision                      2.1.0
 ph_detect_format                         2.1.0
+ph_digest_column_compare_many            2.1.0
 ph_digest_column_t                       2.1.0
 ph_digest_column_t.algorithm             2.1.0
 ph_digest_column_t.count                 2.1.0
@@ -184,7 +184,6 @@ ph_digest_column_t.revision              2.1.0
 ph_digest_column_t.statuses              2.1.0
 ph_digest_column_t.struct_size           2.1.0
 ph_digest_compare                        2.1.0
-ph_digest_compare_pairs                  2.1.0
 ph_digest_from_hex                       2.0.0
 ph_digest_from_hex_ex                    2.1.0
 PH_DIGEST_HEX_BUFFER_SIZE                2.0.0
@@ -251,7 +250,7 @@ PH_GRAY_WEIGHT_MAX_SUM                   2.1.0
 ph_hamming_distance                      2.0.0
 ph_hamming_distance_digest               2.0.0
 ph_hamming_distance_many                 2.1.0
-ph_hamming_distance_pairs                2.1.0
+ph_hamming_distance_within               2.1.0
 PH_HASH_AHASH                            2.0.0
 ph_hash_buffers                          2.0.0
 ph_hash_buffers_ex                       2.0.0
