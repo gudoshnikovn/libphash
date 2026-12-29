@@ -35,6 +35,11 @@ binding's structure. Change only the fields requested by the caller, then use
 the next call returning `ph_error_t` on that context. Branch on the numeric code. The text is for people and
 can change. Use `ph_context_get_config()` to capture the effective settings.
 
+Pass each `_init()` function the size of the structure as the binding declares it, and
+leave `reserved` fields zero. A binding written for a newer release than the library it
+loads gets `PH_ERR_INVALID_ARGUMENT` when it sets an option the library does not know
+([Extensible structs](../project/compatibility.md#extensible-structs-and-reserved-fields)).
+
 Serialize all calls on one context, including reads of diagnostics. If a binding
 releases its runtime lock during a library call, hold a separate lock on that
 context. Separate workers may share a read-only configuration snapshot.
@@ -51,6 +56,8 @@ it to `ph_probe_memory()`. A readable header does not guarantee a successful loa
 
 For a BGR array, initialize a [pixel layout](../api/loading.md#ph_pixel_layout_init),
 set `format = PH_PIXEL_BGR`, and pass the array's row and column strides in bytes.
+A transposed array is accepted, one whose rows overlap is refused. The stride of an axis
+of length one is not read, whatever value the array holds there.
 Pass the address of the first logical pixel even for a reversed view. Keep its backing
 allocation pinned until [the load](../api/loading.md#ph_load_from_pixels_ex) returns.
 The library copies the pixels. Validate the reachable address range against the backing
@@ -97,7 +104,7 @@ A binding can export one column without copying. For example, after a successful
 partially canceled run, use a CFFI view of the pHash bytes and statuses.
 
 ```python
-column = ffi.new("ph_batch_column_t *")
+column = ffi.new("ph_digest_column_t *")
 check(lib.ph_batch_get_column(batch, lib.PH_ALGO_PHASH, column, ffi.sizeof(column[0])))
 if column.count:
     data = memoryview(ffi.buffer(column.data, column.count * column.digest_size)).toreadonly()

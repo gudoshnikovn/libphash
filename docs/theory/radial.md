@@ -440,16 +440,20 @@ near the ends of a panorama may go unseen.
 
 The working grid, blur, gamma, standardization and byte scaling follow Radial.
 Each diameter has as many samples as the shorter working side has pixels.
-The angle and sample counts are fixed. Store the 180 bytes of
-`ph_radial_profile_t.data` separately from the 40-byte digest, with the same
-preparation settings for indexing and lookup.
+The angle and sample counts are fixed. Store the whole
+`ph_radial_profile_t` separately from the 40-byte digest, with the same preparation
+settings for indexing and lookup: 180 bytes of `data`, the `revision` and three zero bytes.
+The revision is [Radial's](../api/algorithms.md#ph_algorithm_revision), whose working image
+the profile shares.
 
 [`ph_radial_profile_similarity()`](../api/compare.md#ph_radial_profile_similarity)
 tries all cyclic shifts and returns the highest Pearson correlation. Pass zero
 for rotations alone or a nonzero third argument to try reflections too.
 The latter doubles the number of shifts and can raise scores for unrelated
 pictures. Measure a cutoff for the chosen policy on your own pairs. A constant
-profile gives `PH_ERR_NO_STRUCTURE` and leaves the score untouched.
+profile gives `PH_ERR_NO_STRUCTURE`, two profiles of different revisions
+`PH_ERR_REVISION_MISMATCH`, and one without a revision, such as an all-zero struct,
+`PH_ERR_INVALID_ARGUMENT`. Each leaves the score untouched.
 
 ## Cost
 
@@ -486,7 +490,7 @@ the gamma, which no other hash reads.
 | Setting | Values | Default | Meaning |
 |---|---|---|---|
 | `projections` | 40 … 4096 | 180 | the number of lines, spread over 180° |
-| `samples` | 2 … 4096 | longer working side, capped at 4096 | the points read on each line |
+| `samples` | 0, 2 … 4096 | 0: longer working side, capped at 4096 | the points read on each line |
 | `sigma` | above 0, up to 64/3 | 1 | the blur of step 2 |
 | `gamma` | above 0.001, up to 1000 | 1 | the gamma of step 3 |
 
@@ -532,8 +536,8 @@ digest settles quickly; the time grows with the product of the two:
 ![Time against the number of lines and points, on a 400×400 and a 20 Mpx image, and how close the example's digest comes to that of the finest grid](../assets/generated/radial/grid.light.svg#only-light)
 ![Time against the number of lines and points, on a 400×400 and a 20 Mpx image, and how close the example's digest comes to that of the finest grid](../assets/generated/radial/grid.dark.svg#only-dark)
 
-The dashed line marks the automatic sample count. Calling the parameter setter
-selects a fixed point count. The other settings in the table use that mode.
+The dashed line marks the automatic sample count, which `samples = 0` selects. The other
+settings in the table use a fixed point count.
 
 --8<-- "docs/assets/generated/radial/grid-table.md"
 

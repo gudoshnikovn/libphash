@@ -2,6 +2,7 @@
 #include "hashes/hashes.h"
 #include "image/image.h"
 #include "safety.h"
+#include "structs.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -156,8 +157,8 @@ static ph_error_t set_radial_params(ph_context_t *ctx, ph_config_t *config, int 
                                     int samples, float sigma) {
     /* projections: the number of angles. At least PH_RADIAL_COEFFS of them, because the
      * hash is that many DCT coefficients of the vector they form.
-     * samples: at least PH_RADIAL_MIN_SAMPLES, because a single sample per projection has
-     * zero variance by definition and yields the all-zero digest for every image.
+     * samples: PH_RADIAL_AUTO_SAMPLES, or at least PH_RADIAL_MIN_SAMPLES: a single sample per
+     * projection has zero variance by definition and yields the all-zero digest for every image.
      * Both are capped where the digest has converged, so that one call costs tens of
      * milliseconds at most.
      * sigma: the Gaussian blur applied before the projections are taken. Must be
@@ -175,8 +176,8 @@ static ph_error_t set_radial_params(ph_context_t *ctx, ph_config_t *config, int 
     if ((samples != PH_RADIAL_AUTO_SAMPLES && samples < PH_RADIAL_MIN_SAMPLES) ||
         samples > PH_RADIAL_MAX_SAMPLES) {
         snprintf(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
-                 "radial_samples=%d, expected %d..%d", samples, PH_RADIAL_MIN_SAMPLES,
-                 PH_RADIAL_MAX_SAMPLES);
+                 "radial_samples=%d, expected %d..%d or %d for automatic", samples,
+                 PH_RADIAL_MIN_SAMPLES, PH_RADIAL_MAX_SAMPLES, PH_RADIAL_AUTO_SAMPLES);
         return PH_ERR_INVALID_ARGUMENT;
     }
     if (!isfinite(sigma) || !(sigma > PH_RADIAL_SIGMA_MIN_EXCLUSIVE) ||
@@ -197,12 +198,6 @@ PH_API ph_error_t ph_context_set_radial_params(ph_context_t *ctx, int projection
         return PH_ERR_INVALID_ARGUMENT;
     }
     ph_clear_last_error(ctx);
-    if (samples == PH_RADIAL_AUTO_SAMPLES) {
-        snprintf(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
-                 "radial_samples=%d, expected %d..%d", samples, PH_RADIAL_MIN_SAMPLES,
-                 PH_RADIAL_MAX_SAMPLES);
-        return PH_ERR_INVALID_ARGUMENT;
-    }
     return set_radial_params(ctx, &ctx->config, projections, samples, sigma);
 }
 
@@ -403,49 +398,43 @@ PH_API ph_error_t ph_context_set_decode_scale(ph_context_t *ctx, ph_decode_scale
 /* The configuration of a freshly created context. Shared with ph_digest_info(), which
  * answers for "the defaults" without creating a context. */
 PH_API ph_error_t ph_config_init(ph_config_t *config, size_t size) {
-    if (!config || size < sizeof(*config)) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    memset(config, 0, sizeof(*config));
-    config->struct_size = size;
-    config->gray_r = PH_GRAY_R;
-    config->gray_g = PH_GRAY_G;
-    config->gray_b = PH_GRAY_B;
-    config->phash_dct_size = PH_DCT_SIZE;
-    config->phash_reduction_size = PH_DCT_REDUCTION_SIZE;
-    config->mhash_alpha = PH_MH_ALPHA;
-    config->mhash_level = PH_MH_LEVEL;
-    config->mhash_size = PH_MH_IMAGE_SIZE;
-    config->radial_projections = PH_RADIAL_PROJECTIONS;
-    config->radial_samples = PH_RADIAL_AUTO_SAMPLES;
-    config->radial_sigma = PH_RADIAL_DEFAULT_SIGMA;
-    config->block_size = PH_BLOCK_SIZE;
-    config->whash_mode = PH_WHASH_FAST;
-    config->whash_remove_max_haar_ll = 0;
-    config->max_pixels = PH_DEFAULT_MAX_PIXELS;
-    config->decode_scale = PH_DECODE_SCALE_FULL;
+    ph_config_t defaults = {0};
+    defaults.gray_r = PH_GRAY_R;
+    defaults.gray_g = PH_GRAY_G;
+    defaults.gray_b = PH_GRAY_B;
+    defaults.phash_dct_size = PH_DCT_SIZE;
+    defaults.phash_reduction_size = PH_DCT_REDUCTION_SIZE;
+    defaults.mhash_alpha = PH_MH_ALPHA;
+    defaults.mhash_level = PH_MH_LEVEL;
+    defaults.mhash_size = PH_MH_IMAGE_SIZE;
+    defaults.radial_projections = PH_RADIAL_PROJECTIONS;
+    defaults.radial_samples = PH_RADIAL_AUTO_SAMPLES;
+    defaults.radial_sigma = PH_RADIAL_DEFAULT_SIGMA;
+    defaults.block_size = PH_BLOCK_SIZE;
+    defaults.whash_mode = PH_WHASH_FAST;
+    defaults.whash_remove_max_haar_ll = 0;
+    defaults.max_pixels = PH_DEFAULT_MAX_PIXELS;
+    defaults.decode_scale = PH_DECODE_SCALE_FULL;
 
     /* Optimization Default: disabled by default for compatibility with
      * ColorHash and custom weights. */
-    config->load_grayscale = 0;
-    config->alpha_mode = PH_ALPHA_BLEND_GREY;
+    defaults.load_grayscale = 0;
+    defaults.alpha_mode = PH_ALPHA_BLEND_GREY;
     /* Applying EXIF/WebP-metadata orientation defaults to on: an image hashed
      * "as the sensor stored it" instead of "as it displays" is a correctness
      * bug, not a neutral choice. See ph_context_set_auto_orient(). */
-    config->auto_orient = 1;
-    config->gamma = PH_DEFAULT_GAMMA;
-    return PH_SUCCESS;
+    defaults.auto_orient = 1;
+    defaults.gamma = PH_DEFAULT_GAMMA;
+    return ph_struct_write(config, size, &defaults, sizeof(defaults));
 }
 
 PH_API ph_error_t ph_context_get_config(const ph_context_t *ctx, ph_config_t *config) {
     ph_clear_last_error(ctx);
-    if (!ctx || !config || config->struct_size < sizeof(*config)) {
+    if (!ctx || !config ||
+        ph_struct_write(config, config->struct_size, &ctx->config, sizeof(*config)) != PH_SUCCESS) {
         return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
                        "expected initialized output with sufficient struct_size");
     }
-    size_t size = config->struct_size;
-    *config = ctx->config;
-    config->struct_size = size;
     return PH_SUCCESS;
 }
 
@@ -462,6 +451,11 @@ PH_API ph_error_t ph_context_set_config(ph_context_t *ctx, const ph_config_t *co
     if (config->struct_size < sizeof(*config)) {
         snprintf(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
                  "struct_size=%zu, expected at least %zu", config->struct_size, sizeof(*config));
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (config->reserved != 0 || !ph_struct_is_readable(config, sizeof(*config))) {
+        ph_set_err_msg(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
+                       "config sets a reserved field or one this version does not know");
         return PH_ERR_INVALID_ARGUMENT;
     }
 

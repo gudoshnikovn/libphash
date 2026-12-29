@@ -170,7 +170,8 @@ const float *ph_get_dct_matrix_32(void);
 #define PH_RADIAL_COEFFS        40
 #define PH_RADIAL_SHORT_SIDE    256
 #define PH_RADIAL_DEFAULT_SIGMA 1.0f
-/* Internal sentinel. Explicit sample counts still start at two. */
+/* One sample per pixel of the longer working side: see ph_radial_samples(). Explicit counts
+ * start at two. */
 #define PH_RADIAL_AUTO_SAMPLES  0
 
 int ph_radial_samples(int w, int h);

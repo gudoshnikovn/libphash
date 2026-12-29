@@ -1,8 +1,6 @@
 #include "libphash.h"
 #include "phash_version.h"
 
-#include <string.h>
-
 PH_API const char *ph_version(void) { return PH_VERSION_STRING; }
 
 PH_API int ph_version_number(void) { return PH_VERSION_NUMBER; }
@@ -120,14 +118,6 @@ PH_API const char *ph_format_decoder(ph_format_t format) {
 PH_API int ph_format_supported(ph_format_t format) { return ph_format_decoder(format) != NULL; }
 
 /* Advance only the affected format/backend pair when decoded pixels change. */
-PH_API const char *ph_decoder_revision(const char *format) {
-    if (!format) {
-        return NULL;
-    }
-    for (size_t i = 1; i < sizeof(formats) / sizeof(formats[0]); ++i) {
-        if (strcmp(format, formats[i].name) == 0) {
-            return formats[i].revision;
-        }
-    }
-    return NULL;
+PH_API const char *ph_decoder_revision(ph_format_t format) {
+    return formats[format_index(format)].revision;
 }

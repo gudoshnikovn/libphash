@@ -40,15 +40,6 @@ ph_batch_buffer_t.data                   2.1.0
 ph_batch_buffer_t.length                 2.1.0
 ph_batch_column_compare_many             2.1.0
 ph_batch_column_compare_pairs            2.1.0
-ph_batch_column_t                        2.1.0
-ph_batch_column_t.algorithm              2.1.0
-ph_batch_column_t.count                  2.1.0
-ph_batch_column_t.data                   2.1.0
-ph_batch_column_t.digest_size            2.1.0
-ph_batch_column_t.kind                   2.1.0
-ph_batch_column_t.revision               2.1.0
-ph_batch_column_t.statuses               2.1.0
-ph_batch_column_t.struct_size            2.1.0
 ph_batch_continue_fn                     2.0.0
 ph_batch_create                          2.1.0
 ph_batch_free                            2.1.0
@@ -109,7 +100,7 @@ ph_compute_color_hash                    2.0.0
 ph_compute_color_moments_hash            2.0.0
 ph_compute_dhash                         2.0.0
 ph_compute_digest                        2.0.0
-ph_compute_many                          2.1.0
+ph_compute_digests                       2.1.0
 ph_compute_mhash                         2.0.0
 ph_compute_multi                         2.0.0
 ph_compute_phash                         2.0.0
@@ -136,6 +127,7 @@ ph_config_t.phash_reduction_size         2.1.0
 ph_config_t.radial_projections           2.1.0
 ph_config_t.radial_samples               2.1.0
 ph_config_t.radial_sigma                 2.1.0
+ph_config_t.reserved                     2.1.0
 ph_config_t.struct_size                  2.1.0
 ph_config_t.whash_mode                   2.1.0
 ph_config_t.whash_remove_max_haar_ll     2.1.0
@@ -181,6 +173,16 @@ PH_DECODE_SCALE_QUARTER                  2.0.0
 ph_decode_scale_t                        2.0.0
 ph_decoder_revision                      2.1.0
 ph_detect_format                         2.1.0
+ph_digest_column_t                       2.1.0
+ph_digest_column_t.algorithm             2.1.0
+ph_digest_column_t.count                 2.1.0
+ph_digest_column_t.data                  2.1.0
+ph_digest_column_t.digest_size           2.1.0
+ph_digest_column_t.kind                  2.1.0
+ph_digest_column_t.reserved              2.1.0
+ph_digest_column_t.revision              2.1.0
+ph_digest_column_t.statuses              2.1.0
+ph_digest_column_t.struct_size           2.1.0
 ph_digest_compare                        2.1.0
 ph_digest_compare_pairs                  2.1.0
 ph_digest_from_hex                       2.0.0
@@ -273,6 +275,7 @@ ph_image_info_t.format                   2.1.0
 ph_image_info_t.has_alpha                2.1.0
 ph_image_info_t.height                   2.1.0
 ph_image_info_t.orientation              2.1.0
+ph_image_info_t.reserved                 2.1.0
 ph_image_info_t.struct_size              2.1.0
 ph_image_info_t.width                    2.1.0
 ph_is_loaded                             2.0.0
@@ -306,6 +309,7 @@ ph_pixel_layout_t.format                 2.1.0
 ph_pixel_layout_t.orientation            2.1.0
 ph_pixel_layout_t.pixel_stride           2.1.0
 ph_pixel_layout_t.premultiplied          2.1.0
+ph_pixel_layout_t.reserved               2.1.0
 ph_pixel_layout_t.row_stride             2.1.0
 ph_pixel_layout_t.struct_size            2.1.0
 PH_PIXEL_RGB                             2.1.0
@@ -315,6 +319,8 @@ PH_RADIAL_PCC_THRESHOLD                  2.0.0
 ph_radial_profile_similarity             2.1.0
 ph_radial_profile_t                      2.1.0
 ph_radial_profile_t.data                 2.1.0
+ph_radial_profile_t.reserved             2.1.0
+ph_radial_profile_t.revision             2.1.0
 PH_RADIAL_PROJECTIONS_MAX                2.1.0
 PH_RADIAL_PROJECTIONS_MIN                2.1.0
 PH_RADIAL_SAMPLES_MAX                    2.1.0
@@ -322,7 +328,7 @@ PH_RADIAL_SAMPLES_MIN                    2.1.0
 PH_RADIAL_SIGMA_MAX                      2.1.0
 PH_RADIAL_SIGMA_MIN_EXCLUSIVE            2.1.0
 ph_radial_similarity                     2.0.0
-ph_read_callback_t                       2.1.0
+ph_read_fn                               2.1.0
 ph_similarity                            2.0.0
 ph_similarity_digest                     2.0.0
 PH_SUCCESS                               2.0.0

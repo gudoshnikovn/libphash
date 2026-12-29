@@ -93,6 +93,9 @@ equal, and it exits with an error if they are not.
 byte strides, gray with alpha, RGB and BGR channel orders, and native-endian 16-bit
 samples. The library unpremultiplies associated color before reducing 16-bit samples
 to 8 bits and applying the alpha policy. A failed pixel load preserves the old image.
+The row stride must reach from a row's first byte to its last, or, in a transposed view,
+the pixel stride from a column's first byte to its last; otherwise rows would overlap and
+the load returns [`PH_ERR_INVALID_ARGUMENT`](../api/errors.md#PH_ERR_INVALID_ARGUMENT).
 
 [`ph_load_from_callback()`](../api/loading.md#ph_load_from_callback) buffers encoded
 bytes up to the caller's limit. See [Writing a binding](bindings.md) for lifetime rules.

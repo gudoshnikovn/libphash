@@ -14,14 +14,14 @@ static const ph_digest_t zero;
 static void compare(ph_batch_t *batch, ph_context_t *ctx) {
     ph_digest_t many[PH_ALGORITHM_COUNT];
     ph_error_t status[PH_ALGORITHM_COUNT];
-    ASSERT_OK(ph_compute_many(ctx, algorithms, PH_ALGORITHM_COUNT, many, status));
+    ASSERT_OK(ph_compute_digests(ctx, algorithms, PH_ALGORITHM_COUNT, many, status));
     for (size_t j = 0; j < PH_ALGORITHM_COUNT; j++) {
         ph_algorithm_t a = algorithms[j];
         ph_digest_t expected, all[2];
         ASSERT_OK(ph_compute_digest(ctx, a, &expected));
         ASSERT_OK(status[j]);
         ASSERT(!memcmp(&many[j], &expected, sizeof(expected)));
-        ph_batch_column_t view;
+        ph_digest_column_t view;
         ASSERT_OK(ph_batch_get_column(batch, a, &view, sizeof(view)));
         ASSERT(view.count == 2 && view.digest_size == expected.size && view.algorithm == a &&
                view.kind == expected.kind && view.revision == expected.revision);
@@ -38,7 +38,7 @@ static void compare(ph_batch_t *batch, ph_context_t *ctx) {
             other[k].data[k % expected.size] ^= 0x55;
             memcpy(packed + 1 + k * expected.size, other[k].data, expected.size);
         }
-        ph_batch_column_t second = view;
+        ph_digest_column_t second = view;
         second.data = packed + 1;
         for (int mode = 0; mode < 3; mode++) {
             switch (mode) {
@@ -74,13 +74,13 @@ static void sources(void) {
     ASSERT_OK(ph_batch_create(&b, algorithms, PH_ALGORITHM_COUNT));
     ph_digest_t d;
     ph_error_t status;
-    ASSERT(ph_compute_many(ctx, algorithms, 1, &d, &status) == PH_ERR_EMPTY_IMAGE);
-    ASSERT(ph_compute_many(ctx, NULL, 1, &d, &status) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_compute_many(NULL, algorithms, 1, &d, &status) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_compute_many(ctx, algorithms, 0, &d, &status) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_compute_many(ctx, algorithms, 1, NULL, &status) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_compute_many(ctx, algorithms, 1, &d, NULL) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_compute_many(ctx, algorithms, SIZE_MAX, &d, &status) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(ctx, algorithms, 1, &d, &status) == PH_ERR_EMPTY_IMAGE);
+    ASSERT(ph_compute_digests(ctx, NULL, 1, &d, &status) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(NULL, algorithms, 1, &d, &status) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(ctx, algorithms, 0, &d, &status) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(ctx, algorithms, 1, NULL, &status) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(ctx, algorithms, 1, &d, NULL) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_compute_digests(ctx, algorithms, SIZE_MAX, &d, &status) == PH_ERR_INVALID_ARGUMENT);
     const char *paths[] = {photo, photo};
     static uint8_t encoded[512 * 1024];
     FILE *f = fopen(photo, "rb");
@@ -118,6 +118,13 @@ static void sources(void) {
         ASSERT_OK(ph_batch_hash_pixels(b, pixels, 2));
         compare(b, ctx);
     }
+    /* A row stride one byte short of a row fails like a single load does. */
+    ph_pixel_layout_t tight = layout;
+    tight.row_stride = 48 * 3 - 1;
+    ph_batch_pixels_t overlap[] = {pixels[0], {rgb, 48, 48, &tight}};
+    ASSERT_OK(ph_batch_hash_pixels(b, overlap, 2));
+    ASSERT_OK(ph_batch_load_status(b, 0, NULL));
+    ASSERT(ph_batch_load_status(b, 1, NULL) == PH_ERR_INVALID_ARGUMENT);
     /* Distinct inputs on either side of a bad view keep their original indices. */
     ph_batch_pixels_t mixed[] = {pixels[0], {0}, {rgb + 3, 47, 48, &layout}};
     ASSERT_OK(ph_batch_hash_pixels(b, mixed, 3));
@@ -146,7 +153,7 @@ static void sources(void) {
     ASSERT_OK(ph_load_from_file(ctx, photo));
     ph_digest_t results[3];
     ph_error_t errors[3];
-    ASSERT_OK(ph_compute_many(ctx, algorithms, 3, results, errors));
+    ASSERT_OK(ph_compute_digests(ctx, algorithms, 3, results, errors));
     ASSERT(errors[0] == PH_ERR_REQUIRES_COLOR && !memcmp(&results[0], &zero, sizeof(zero)));
     ASSERT_OK(errors[2]);
     ASSERT_OK(ph_batch_hash_files(b, paths, 2));
@@ -191,7 +198,7 @@ static void failures(void) {
     ASSERT_OK(ph_batch_create(&active, a, 1));
     ph_batch_t *b = active;
     a[0] = PH_ALGO_BMH;
-    ph_batch_column_t view;
+    ph_digest_column_t view;
     ASSERT(ph_batch_get_column(b, PH_ALGO_AHASH, &view, sizeof(view)) == PH_ERR_INVALID_ARGUMENT);
     ph_config_t config = {0};
     ASSERT(ph_batch_set_config(b, &config) == PH_ERR_INVALID_ARGUMENT);
@@ -199,6 +206,29 @@ static void failures(void) {
     ph_batch_run_options_t o;
     ASSERT(ph_batch_run_options_init(&o, 0) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
+
+    /* A caller with a newer header. */
+    struct {
+        ph_batch_run_options_t options;
+        size_t extra;
+    } future = {.extra = 42};
+
+    ASSERT_OK(ph_batch_run_options_init(&future.options, sizeof(future)));
+    ASSERT(future.options.struct_size == sizeof(future) && future.extra == 0);
+    ASSERT_OK(ph_batch_set_options(b, &future.options));
+    future.extra = 1;
+    ASSERT(ph_batch_set_options(b, &future.options) == PH_ERR_INVALID_ARGUMENT);
+
+    struct {
+        ph_digest_column_t column;
+        size_t extra;
+    } wide = {.extra = 42};
+
+    ASSERT_OK(ph_batch_hash_files(b, NULL, 0));
+    ASSERT_OK(ph_batch_get_column(b, PH_ALGO_AHASH, &wide.column, sizeof(wide)));
+    ASSERT(wide.column.struct_size == sizeof(wide) && wide.extra == 0);
+    ASSERT_OK(ph_batch_column_compare_many(NULL, &wide.column, NULL, NULL, 0));
+    ASSERT_OK(ph_batch_set_config(b, NULL));
     o.threads = -1;
     ASSERT(ph_batch_set_options(b, &o) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_set_options(b, NULL));

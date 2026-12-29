@@ -1,6 +1,7 @@
 #include "context.h"
 #include "image/image.h"
 #include "loaders/backends.h"
+#include "structs.h"
 
 #include "../vendor/stb_image.h"
 
@@ -43,11 +44,8 @@ PH_API ph_format_t ph_detect_format(const uint8_t *p, size_t n) {
 }
 
 PH_API ph_error_t ph_image_info_init(ph_image_info_t *out, size_t size) {
-    if (!out || size < sizeof(*out)) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    *out = (ph_image_info_t){.struct_size = size, .orientation = 1, .applied_orientation = 1};
-    return PH_SUCCESS;
+    const ph_image_info_t defaults = {.orientation = 1, .applied_orientation = 1};
+    return ph_struct_write(out, size, &defaults, sizeof(defaults));
 }
 
 /* Read the canvas even on builds without a WebP decoder. */
@@ -174,7 +172,7 @@ PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_i
         return PH_ERR_IMAGE_TOO_LARGE;
     }
     ph_image_info_t info;
-    ph_image_info_init(&info, out->struct_size);
+    ph_image_info_init(&info, sizeof(info));
     info.format = ph_detect_format(data, length);
     switch (info.format) {
         case PH_FORMAT_FORCE_INT32_:
@@ -240,8 +238,7 @@ PH_API ph_error_t ph_probe_memory(const uint8_t *data, size_t length, ph_image_i
         return PH_ERR_IMAGE_TOO_LARGE;
     }
     info.orientation = source_orientation(info.format, data, length);
-    *out = info;
-    return PH_SUCCESS;
+    return ph_struct_write(out, out->struct_size, &info, sizeof(info));
 }
 
 PH_API ph_error_t ph_context_get_image_info(const ph_context_t *ctx, ph_image_info_t *out) {
@@ -253,8 +250,5 @@ PH_API ph_error_t ph_context_get_image_info(const ph_context_t *ctx, ph_image_in
     if (!ph_is_loaded(ctx)) {
         return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
-    size_t size = out->struct_size;
-    *out = ctx->image.source;
-    out->struct_size = size;
-    return PH_SUCCESS;
+    return ph_struct_write(out, out->struct_size, &ctx->image.source, sizeof(*out));
 }

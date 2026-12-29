@@ -90,8 +90,9 @@ static void columns(void) {
     uint8_t bytes[33] = {0};
     const ph_error_t l[] = {PH_SUCCESS, PH_ERR_IO, PH_SUCCESS, PH_SUCCESS};
     const ph_error_t r[] = {PH_SUCCESS, PH_ERR_CANCELLED, PH_ERR_REQUIRES_COLOR, PH_SUCCESS};
-    ph_batch_column_t a = {sizeof(a), bytes + 1, l, 4, 8, PH_ALGO_BMH, PH_DIGEST_KIND_BITS, 1};
-    ph_batch_column_t b = a;
+    ph_digest_column_t a = {sizeof(a),   bytes + 1,           l, 4,  8,
+                            PH_ALGO_BMH, PH_DIGEST_KIND_BITS, 1, {0}};
+    ph_digest_column_t b = a;
     b.statuses = r;
     bytes[25] = 7;
     ph_digest_t query = {.kind = PH_DIGEST_KIND_BITS, .size = 8};
@@ -143,6 +144,24 @@ static void columns(void) {
     b = a;
     b.struct_size = 0;
     ASSERT(ph_batch_column_compare_many(&query, &b, s, e, 4) == PH_ERR_INVALID_ARGUMENT);
+    b = a;
+    b.reserved[6] = 1;
+    ASSERT(ph_batch_column_compare_many(&query, &b, s, e, 4) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_column_compare_pairs(&b, &a, s, e, 4) == PH_ERR_INVALID_ARGUMENT);
+
+    struct {
+        ph_digest_column_t column;
+        size_t extra;
+    } future = {a, 1};
+
+    future.column.struct_size = sizeof(future);
+    ASSERT(ph_batch_column_compare_many(&query, &future.column, s, e, 4) ==
+           PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_column_compare_pairs(&future.column, &a, s, e, 4) == PH_ERR_INVALID_ARGUMENT);
+    double known[4];
+    ph_error_t known_e[4];
+    future.extra = 0;
+    ASSERT_OK(ph_batch_column_compare_many(&query, &future.column, known, known_e, 4));
     b = a;
     b.algorithm = PH_ALGO_FORCE_INT32_;
     ASSERT(ph_batch_column_compare_many(&query, &b, s, e, 4) == PH_ERR_INVALID_ARGUMENT);

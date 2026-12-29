@@ -161,8 +161,8 @@ static void worker_body(worker_arg_t *arg) {
     static const uint64_t hashes[] = {0, UINT64_MAX};
     static const ph_digest_t d = {.kind = PH_DIGEST_KIND_BITS, .size = 8};
     static const ph_error_t ok = PH_SUCCESS;
-    static const ph_batch_column_t c = {sizeof(c),           d.data, &ok, 1, 8, PH_ALGO_AHASH,
-                                        PH_DIGEST_KIND_BITS, 0};
+    static const ph_digest_column_t c = {sizeof(c),           d.data, &ok, 1, 8, PH_ALGO_AHASH,
+                                         PH_DIGEST_KIND_BITS, 0,      {0}};
     uint8_t out[2];
     double score;
     ph_error_t status;

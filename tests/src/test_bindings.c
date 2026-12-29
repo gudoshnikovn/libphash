@@ -36,6 +36,24 @@ static void formats(ph_context_t *ctx) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(NULL, &info));
     ASSERT_INT_EQ(PH_ERR_EMPTY_IMAGE, ph_context_get_image_info(ctx, &info));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(ctx, NULL));
+
+    /* A caller with a newer header: the fields the library does not know read as zero. */
+    struct {
+        ph_image_info_t info;
+        int extra;
+    } future = {.extra = 42};
+
+    ASSERT_OK(ph_image_info_init(&future.info, sizeof(future)));
+    ASSERT_INT_EQ(0, future.extra);
+    ASSERT_UINT64_EQ(sizeof(future), future.info.struct_size);
+    const uint8_t pixel[3] = {1, 2, 3};
+    future.extra = 42;
+    ASSERT_OK(ph_load_from_pixels(ctx, pixel, 1, 1, 3, 0));
+    ASSERT_OK(ph_context_get_image_info(ctx, &future.info));
+    ASSERT_INT_EQ(1, future.info.width);
+    ASSERT_INT_EQ(0, future.info.reserved);
+    ASSERT_INT_EQ(0, future.extra);
+    ASSERT_UINT64_EQ(sizeof(future), future.info.struct_size);
     ASSERT_INT_EQ(PH_FORMAT_UNKNOWN, ph_detect_format(NULL, 12));
     ASSERT_STR_EQ("unknown", ph_format_name((ph_format_t)-1));
     ASSERT_PTR_NULL(ph_format_decoder(PH_FORMAT_FORCE_INT32_));

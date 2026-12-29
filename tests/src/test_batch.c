@@ -44,6 +44,7 @@ static void test_hash_files_matches_compute_multi() {
             for (size_t i = 0; i < n; i++) {
                 items[i].path = paths[i];
                 items[i].status = STATUS_UNWRITTEN;
+                memset(items[i].hashes, 0xFF, sizeof(items[i].hashes));
             }
 
             ASSERT_OK(ph_hash_files(items, n, flags, thread_counts[tc]));
@@ -62,6 +63,9 @@ static void test_hash_files_matches_compute_multi() {
                                 (unsigned long long)items[i].hashes[k]);
                         exit(1);
                     }
+                }
+                for (int k = nset; k < PH_BATCH_HASHES_CAPACITY; k++) {
+                    ASSERT(items[i].hashes[k] == 0);
                 }
             }
         }

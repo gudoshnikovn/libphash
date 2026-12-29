@@ -173,24 +173,25 @@ static void test_build_info_matches_the_expected_build(void) {
 }
 
 static void test_decoder_revisions(void) {
-    ASSERT(ph_decoder_revision(NULL) == NULL);
-    ASSERT(ph_decoder_revision("JPEG") == NULL);
-    ASSERT(ph_decoder_revision("tiff") == NULL);
+    ASSERT(ph_decoder_revision(PH_FORMAT_UNKNOWN) == NULL);
+    ASSERT(ph_decoder_revision(PH_FORMAT_FORCE_INT32_) == NULL);
+    ASSERT(ph_decoder_revision((ph_format_t)-1) == NULL);
+    ASSERT(ph_decoder_revision((ph_format_t)(PH_FORMAT_PNM + 1)) == NULL);
     ASSERT_STR_EQ(ph_can_use_jpeg() ? "jpeg/libjpeg-turbo/1" : "jpeg/stb/1",
-                  ph_decoder_revision("jpeg"));
-    ASSERT_STR_EQ(ph_can_use_png() ? "png/libpng/1" : "png/stb/1", ph_decoder_revision("png"));
+                  ph_decoder_revision(PH_FORMAT_JPEG));
+    ASSERT_STR_EQ(ph_can_use_png() ? "png/libpng/1" : "png/stb/1",
+                  ph_decoder_revision(PH_FORMAT_PNG));
     if (ph_can_use_webp()) {
-        ASSERT_STR_EQ("webp/libwebp/1", ph_decoder_revision("webp"));
+        ASSERT_STR_EQ("webp/libwebp/1", ph_decoder_revision(PH_FORMAT_WEBP));
     } else {
-        ASSERT(ph_decoder_revision("webp") == NULL);
+        ASSERT(ph_decoder_revision(PH_FORMAT_WEBP) == NULL);
     }
-    ASSERT_STR_EQ("bmp/stb/1", ph_decoder_revision("bmp"));
-    ASSERT_STR_EQ("gif/stb/1", ph_decoder_revision("gif"));
-    ASSERT_STR_EQ("tga/stb/1", ph_decoder_revision("tga"));
-    ASSERT_STR_EQ("psd/stb/1", ph_decoder_revision("psd"));
-    ASSERT_STR_EQ("hdr/stb/2", ph_decoder_revision("hdr"));
-    ASSERT(ph_decoder_revision("pic") == NULL);
-    ASSERT_STR_EQ("pnm/stb/1", ph_decoder_revision("pnm"));
+    ASSERT_STR_EQ("bmp/stb/1", ph_decoder_revision(PH_FORMAT_BMP));
+    ASSERT_STR_EQ("gif/stb/1", ph_decoder_revision(PH_FORMAT_GIF));
+    ASSERT_STR_EQ("tga/stb/1", ph_decoder_revision(PH_FORMAT_TGA));
+    ASSERT_STR_EQ("psd/stb/1", ph_decoder_revision(PH_FORMAT_PSD));
+    ASSERT_STR_EQ("hdr/stb/2", ph_decoder_revision(PH_FORMAT_HDR));
+    ASSERT_STR_EQ("pnm/stb/1", ph_decoder_revision(PH_FORMAT_PNM));
 }
 
 int main(void) {

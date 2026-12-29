@@ -28,7 +28,8 @@ accepts one kind:
 For [rotation search](radial.md#searching-at-any-rotation), compare two
 `ph_radial_profile_t` values with
 [`ph_radial_profile_similarity()`](../api/compare.md#ph_radial_profile_similarity).
-These profiles have their own type and carry no digest kind.
+These profiles have their own type and carry no digest kind. They state their revision,
+and two of different revisions are refused.
 
 The four 64-bit hashes also come as a plain `uint64_t`, compared with
 [`ph_hamming_distance()`](../api/compare.md#ph_hamming_distance) (0 to 64) and

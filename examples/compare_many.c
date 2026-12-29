@@ -43,7 +43,7 @@ static ph_error_t compare_files(ph_batch_t *batch, const char *const *paths) {
     }
 
     /* Borrow the whole column while the batch is unchanged. */
-    ph_batch_column_t column;
+    ph_digest_column_t column;
     err = ph_batch_get_column(batch, PH_ALGO_PHASH, &column, sizeof(column));
     if (err != PH_SUCCESS) {
         return err;

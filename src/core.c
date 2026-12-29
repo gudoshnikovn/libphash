@@ -330,8 +330,8 @@ PH_API ph_error_t ph_context_trim(ph_context_t *ctx) {
     return PH_SUCCESS;
 }
 
-PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t read_fn,
-                                        void *user_data, size_t max_bytes) {
+PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_fn read_fn, void *user_data,
+                                        size_t max_bytes) {
     if (!ctx) {
         return PH_ERR_INVALID_ARGUMENT;
     }

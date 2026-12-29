@@ -565,7 +565,7 @@ static void test_radial_working_grid(void) {
 static void test_profile(void) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
-    ph_radial_profile_t a = {{1}}, b = {{0}};
+    ph_radial_profile_t a = {.data = {1}}, b = {.revision = 1};
     double score = -1;
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_radial_profile(NULL, &a));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_radial_profile(ctx, NULL));
@@ -574,11 +574,16 @@ static void test_profile(void) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(NULL, &b, 0, &score));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, NULL, 0, &score));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, &b, 0, NULL));
+    const uint8_t revision = ph_algorithm_revision(PH_ALGO_RADIAL);
+    const uint8_t zero[sizeof(a.data)] = {0};
     uint8_t flat[16] = {0};
     for (int w = 1; w <= 4; w++) {
         ASSERT_OK(ph_load_from_pixels(ctx, flat, w, 4, 1, 0));
         ASSERT_OK(ph_compute_radial_profile(ctx, &a));
-        ASSERT(memcmp(&a, &b, sizeof(a)) == 0);
+        ASSERT(memcmp(a.data, zero, sizeof(zero)) == 0);
+        ASSERT_INT_EQ(revision, a.revision);
+        ASSERT(!a.reserved[0] && !a.reserved[1] && !a.reserved[2]);
+        b = a;
         ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_radial_profile_similarity(&a, &b, 1, &score));
         ASSERT(score == -1);
     }
@@ -587,6 +592,27 @@ static void test_profile(void) {
     ASSERT_OK(ph_context_set_radial_params(ctx, 90, 12, 1.0f));
     ASSERT_OK(ph_compute_radial_profile(ctx, &b));
     ASSERT(memcmp(&a, &b, sizeof(a)) == 0);
+    ASSERT_INT_EQ(revision, a.revision);
+
+    /* A profile from another release, one never computed, and one from a later layout. */
+    score = -1;
+    b.revision++;
+    ASSERT_INT_EQ(PH_ERR_REVISION_MISMATCH, ph_radial_profile_similarity(&a, &b, 0, &score));
+    ASSERT_INT_EQ(PH_ERR_REVISION_MISMATCH, ph_radial_profile_similarity(&b, &a, 1, &score));
+    ASSERT_OK(ph_radial_profile_similarity(&b, &b, 0, &score));
+    score = -1;
+    b.revision = 0;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, &b, 0, &score));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&b, &a, 0, &score));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&b, &b, 0, &score));
+    for (int i = 0; i < 3; i++) {
+        b = a;
+        b.reserved[i] = 1;
+        ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&a, &b, 0, &score));
+        ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_radial_profile_similarity(&b, &a, 0, &score));
+    }
+    ASSERT(score == -1);
+    b = a;
     for (int i = 0; i < 180; i++) {
         b.data[i] = a.data[(179 - i + 17) % 180];
     }

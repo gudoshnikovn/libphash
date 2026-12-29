@@ -1,17 +1,15 @@
 #include "context.h"
 #include "image/image.h"
 #include "safety.h"
+#include "structs.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 PH_API ph_error_t ph_pixel_layout_init(ph_pixel_layout_t *out, size_t size) {
-    if (!out || size < sizeof(*out)) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    *out = (ph_pixel_layout_t){
-        .struct_size = size, .format = PH_PIXEL_RGB, .bits_per_channel = 8, .orientation = 1};
-    return PH_SUCCESS;
+    const ph_pixel_layout_t defaults = {
+        .format = PH_PIXEL_RGB, .bits_per_channel = 8, .orientation = 1};
+    return ph_struct_write(out, size, &defaults, sizeof(defaults));
 }
 
 typedef struct {
@@ -58,7 +56,8 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
         return PH_ERR_INVALID_ARGUMENT;
     }
     ph_clear_last_error(ctx);
-    if (!pixels || !layout || layout->struct_size < sizeof(*layout) || width <= 0 || height <= 0 ||
+    if (!pixels || !ph_struct_is_readable(layout, sizeof(*layout)) || layout->reserved != 0 ||
+        width <= 0 || height <= 0 ||
         (unsigned)layout->format >= sizeof(orders) / sizeof(orders[0]) ||
         (layout->bits_per_channel != 8 && layout->bits_per_channel != 16) ||
         layout->orientation < 1 || layout->orientation > 8) {
@@ -76,8 +75,10 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
     }
     int wide = layout->bits_per_channel == 16;
     ptrdiff_t bytes = channels * (1 + wide);
-    ptrdiff_t step = layout->pixel_stride ? layout->pixel_stride : bytes;
-    ptrdiff_t row = layout->row_stride;
+    /* The stride of an axis with a single position takes no step. Array libraries leave any
+     * value in it, so it is not read. */
+    ptrdiff_t step = width > 1 && layout->pixel_stride ? layout->pixel_stride : bytes;
+    ptrdiff_t row = height > 1 ? layout->row_stride : 0;
     if (step == PTRDIFF_MIN || row == PTRDIFF_MIN) {
         return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "stride magnitude overflow");
     }
@@ -94,6 +95,11 @@ PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const void *pixels, 
         (height > 1 && dy > (PTRDIFF_MAX - (width - 1) * dx - bytes) / (height - 1))) {
         return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__,
                        "invalid row stride or address overflow");
+    }
+    /* Rows must not overlap, unless the view is transposed: then its columns must not. The
+     * bound above keeps both spans within ptrdiff_t. */
+    if (dy < (width - 1) * dx + bytes && dx < (height - 1) * dy + bytes) {
+        return ph_fail(ctx, PH_ERR_INVALID_ARGUMENT, __func__, "row stride shorter than a row");
     }
     size_t total;
     if (!ph_safe_image_alloc_size(ph_size(width), ph_size(height), ph_size(channels), &total)) {

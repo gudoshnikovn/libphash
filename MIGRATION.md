@@ -3,7 +3,7 @@
 ## From 2.0 to 2.1
 
 Existing 64-bit batch calls and structures remain available. For other algorithms or
-independent statuses, use [a reusable batch](https://gudoshnikovn.github.io/libphash/guide/batch/) or `ph_compute_many()`
+independent statuses, use [a reusable batch](https://gudoshnikovn.github.io/libphash/guide/batch/) or `ph_compute_digests()`
 on a loaded image. Select results by algorithm ID and check each status even when the
 run succeeds.
 

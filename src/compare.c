@@ -1,5 +1,6 @@
 #include "digest.h"
 #include "safety.h"
+#include "structs.h"
 
 #include <math.h>
 #include <stddef.h> // For size_t
@@ -260,11 +261,19 @@ PH_API ph_error_t ph_radial_similarity(const ph_digest_t *a, const ph_digest_t *
     return radial_peak(a->data, b->data, a->size, 0, out_pcc);
 }
 
+/* ph_compute_radial_profile() always states a revision, so one without is not its output. */
+static int profile_is_valid(const ph_radial_profile_t *p) {
+    return p && p->revision != 0 && ph_is_zero(p->reserved, sizeof(p->reserved));
+}
+
 PH_API ph_error_t ph_radial_profile_similarity(const ph_radial_profile_t *a,
                                                const ph_radial_profile_t *b, int include_mirror,
                                                double *out_pcc) {
-    if (!a || !b || !out_pcc) {
+    if (!profile_is_valid(a) || !profile_is_valid(b) || !out_pcc) {
         return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (a->revision != b->revision) {
+        return PH_ERR_REVISION_MISMATCH;
     }
     return radial_peak(a->data, b->data, sizeof(a->data), include_mirror != 0, out_pcc);
 }
@@ -565,11 +574,11 @@ PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_c
     return PH_SUCCESS;
 }
 
-static int column_shape(const ph_batch_column_t *c, ph_digest_t *shape) {
-    if (!c || c->struct_size < sizeof(*c) || !c->digest_size ||
-        c->digest_size > PH_DIGEST_MAX_BYTES || c->count > SIZE_MAX / c->digest_size ||
-        (c->count && (!c->data || !c->statuses)) || (unsigned)c->algorithm >= PH_ALGORITHM_COUNT ||
-        (unsigned)c->kind >= PH_DIGEST_KIND_COUNT) {
+static int column_shape(const ph_digest_column_t *c, ph_digest_t *shape) {
+    if (!ph_struct_is_readable(c, sizeof(*c)) || !ph_is_zero(c->reserved, sizeof(c->reserved)) ||
+        !c->digest_size || c->digest_size > PH_DIGEST_MAX_BYTES ||
+        c->count > SIZE_MAX / c->digest_size || (c->count && (!c->data || !c->statuses)) ||
+        (unsigned)c->algorithm >= PH_ALGORITHM_COUNT || (unsigned)c->kind >= PH_DIGEST_KIND_COUNT) {
         return 0;
     }
     /* The bounds above fit the metadata fields of ph_digest_t. */
@@ -580,8 +589,8 @@ static int column_shape(const ph_batch_column_t *c, ph_digest_t *shape) {
     return 1;
 }
 
-static ph_error_t compare_columns(const ph_digest_t *query, const ph_batch_column_t *left,
-                                  const ph_batch_column_t *right, double *scores,
+static ph_error_t compare_columns(const ph_digest_t *query, const ph_digest_column_t *left,
+                                  const ph_digest_column_t *right, double *scores,
                                   ph_error_t *statuses, size_t capacity) {
     ph_digest_t a, b;
     if (!column_shape(right, &b) || !valid_outputs(right->count, scores, statuses, capacity)) {
@@ -622,13 +631,13 @@ static ph_error_t compare_columns(const ph_digest_t *query, const ph_batch_colum
 }
 
 PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
-                                               const ph_batch_column_t *column, double *scores,
+                                               const ph_digest_column_t *column, double *scores,
                                                ph_error_t *statuses, size_t capacity) {
     return compare_columns(query, NULL, column, scores, statuses, capacity);
 }
 
-PH_API ph_error_t ph_batch_column_compare_pairs(const ph_batch_column_t *left,
-                                                const ph_batch_column_t *right, double *scores,
+PH_API ph_error_t ph_batch_column_compare_pairs(const ph_digest_column_t *left,
+                                                const ph_digest_column_t *right, double *scores,
                                                 ph_error_t *statuses, size_t capacity) {
     if (!left) {
         return PH_ERR_INVALID_ARGUMENT;

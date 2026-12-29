@@ -71,7 +71,7 @@ SortIncludes: CaseInsensitive
 MainIncludeChar: Quote
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^"(libphash|phash_version|context|arena|safety|digest|batch|fileio|loader|image/|hashes/|loaders/|test_macros|alloc_shim)'
+  - Regex: '^"(libphash|phash_version|context|arena|safety|structs|digest|batch|fileio|loader|image/|hashes/|loaders/|test_macros|alloc_shim)'
     Priority: 1
   - Regex: '^"'
     Priority: 2

@@ -266,11 +266,13 @@ PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile
     if (!ctx->image.is_loaded) {
         return ph_fail(ctx, PH_ERR_EMPTY_IMAGE, __func__, "load an image first");
     }
+    /* The working image is Radial's, and so is the revision. */
+    ph_radial_profile_t profile = {.revision = ph_algorithm_revision(PH_ALGO_RADIAL)};
     int w = ctx->image.width, h = ctx->image.height;
     ph_radial_size(&w, &h);
     int diameter = w < h ? w : h;
     if (diameter < 2) {
-        memset(out_profile, 0, sizeof(*out_profile));
+        *out_profile = profile;
         return PH_SUCCESS;
     }
     uint8_t *blurred = ph_radial_prepare(ctx, w, h);
@@ -280,7 +282,7 @@ PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile
 
     /* A fixed radius keeps each diameter inside the image at every rotation. */
     enum {
-        angles = sizeof(out_profile->data),
+        angles = sizeof(profile.data),
     };
 
     double values[angles];
@@ -291,10 +293,9 @@ PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx, ph_radial_profile
     }
     free(blurred);
     if (standardize(values, angles)) {
-        quantize(values, angles, out_profile->data);
-    } else {
-        memset(out_profile, 0, sizeof(*out_profile));
+        quantize(values, angles, profile.data);
     }
+    *out_profile = profile;
     return PH_SUCCESS;
 }
 

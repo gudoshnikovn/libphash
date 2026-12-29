@@ -16,8 +16,8 @@ static void invalid_views(ph_context_t *ctx) {
     ASSERT_OK(ph_context_set_max_pixels(ctx, 3));
     ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, ph_load_from_pixels_ex(ctx, pixels, 2, 2, &v));
     ASSERT_OK(ph_context_set_max_pixels(ctx, 0));
-    ph_pixel_layout_t bad[11];
-    for (size_t i = 0; i < 11; ++i) {
+    ph_pixel_layout_t bad[12];
+    for (size_t i = 0; i < 12; ++i) {
         bad[i] = v;
     }
     bad[0].struct_size = 0;
@@ -31,9 +31,109 @@ static void invalid_views(ph_context_t *ctx) {
     bad[8].pixel_stride = PTRDIFF_MAX;
     bad[9].row_stride = 2;
     bad[10].row_stride = PTRDIFF_MAX;
-    for (size_t i = 0; i < 11; ++i) {
+    bad[11].reserved = 1;
+    for (size_t i = 0; i < 12; ++i) {
         ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, pixels, 2, 2, &bad[i]));
         ASSERT(!ph_is_loaded(ctx));
+    }
+}
+
+/* A caller with a newer header. */
+static void unknown_fields(ph_context_t *ctx) {
+    const uint8_t pixels[12] = {0};
+
+    struct {
+        ph_pixel_layout_t layout;
+        size_t extra;
+    } future = {.extra = 42};
+
+    ASSERT_OK(ph_pixel_layout_init(&future.layout, sizeof(future)));
+    ASSERT(future.extra == 0 && future.layout.struct_size == sizeof(future));
+    ASSERT_OK(ph_load_from_pixels_ex(ctx, pixels, 2, 2, &future.layout));
+    future.extra = 1;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_load_from_pixels_ex(ctx, pixels, 2, 2, &future.layout));
+}
+
+/* Loads a w x h RGB view whose samples all differ, and checks every pixel against the
+ * address the strides give it. `origin` is the offset of pixel (0,0) in the buffer. */
+static void check_view(ph_context_t *ctx, int bits, int w, int h, ptrdiff_t origin, ptrdiff_t row,
+                       ptrdiff_t pixel) {
+    uint8_t bytes[256];
+    for (int i = 0; i < 256; i++) {
+        bytes[i] = (uint8_t)i;
+    }
+    ph_pixel_layout_t v;
+    ASSERT_OK(ph_pixel_layout_init(&v, sizeof(v)));
+    v.bits_per_channel = bits;
+    v.row_stride = row;
+    v.pixel_stride = pixel;
+    ASSERT_OK(ph_load_from_pixels_ex(ctx, bytes + origin, w, h, &v));
+    ASSERT_INT_EQ(w, ctx->image.width);
+    ASSERT_INT_EQ(h, ctx->image.height);
+    const uint8_t *out = ctx->image.raw_rgb;
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            for (int c = 0; c < 3; c++) {
+                const uint8_t *src =
+                    bytes + origin + (h > 1 ? y * row : 0) + (w > 1 ? x * pixel : 0) + c * bits / 8;
+                uint16_t wide;
+                memcpy(&wide, src, sizeof(wide));
+                ASSERT_INT_EQ(bits == 8 ? *src : (wide + 128) / 257, *out++);
+            }
+        }
+    }
+}
+
+static void refuse_view(ph_context_t *ctx, int bits, int w, int h, ptrdiff_t row, ptrdiff_t pixel) {
+    const uint8_t bytes[1] = {0}; /* never read */
+    ph_pixel_layout_t v;
+    ASSERT_OK(ph_pixel_layout_init(&v, sizeof(v)));
+    v.bits_per_channel = bits;
+    v.row_stride = row;
+    v.pixel_stride = pixel;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_pixels_ex(ctx, bytes, w, h, &v));
+}
+
+/* The strides of a 4x3 view: rows apart, or columns apart in a transposed one. */
+static void stride_bounds(ph_context_t *ctx) {
+    for (int bits = 8; bits <= 16; bits += 8) {
+        const ptrdiff_t px = 3 * bits / 8;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            /* From the first byte of a row to its last, with a gap of one byte between pixels:
+             * the last pixel of a row needs no gap after it. */
+            const ptrdiff_t gap = px + 1, exact = 3 * gap + px;
+            check_view(ctx, bits, 4, 3, sign < 0 ? 2 * exact : 0, sign * exact, gap);
+            check_view(ctx, bits, 4, 3, sign < 0 ? 2 * exact + 3 * gap : 3 * gap, sign * exact,
+                       -gap);
+            refuse_view(ctx, bits, 4, 3, sign * (exact - 1), gap);
+            refuse_view(ctx, bits, 4, 3, sign * (exact - 1), -gap);
+            refuse_view(ctx, bits, 4, 3, sign * px, px);
+            /* Transposed: the rows are one gap apart and the columns are the long step. */
+            const ptrdiff_t column = 2 * gap + px;
+            check_view(ctx, bits, 4, 3, sign < 0 ? 3 * column : 0, gap, sign * column);
+            refuse_view(ctx, bits, 4, 3, gap, sign * (column - 1));
+            /* Rows closer than one pixel overlap whatever the columns do. */
+            refuse_view(ctx, bits, 4, 3, sign * (px - 1), 100);
+        }
+        /* The stride of an axis one pixel long is not read. */
+        const ptrdiff_t unused[] = {0, 1, -1, px, PTRDIFF_MAX, PTRDIFF_MIN};
+        for (size_t i = 0; i < sizeof(unused) / sizeof(unused[0]); i++) {
+            check_view(ctx, bits, 4, 1, 0, unused[i], px);
+            check_view(ctx, bits, 1, 3, 0, px, unused[i]);
+            check_view(ctx, bits, 1, 1, 0, unused[i], unused[i]);
+        }
+        refuse_view(ctx, bits, 1, 3, px - 1, 0);
+        refuse_view(ctx, bits, 4, 1, 0, px - 1);
+
+        /* No address computation overflows: the extremes are refused, not wrapped. */
+        const ptrdiff_t extreme[] = {PTRDIFF_MIN, PTRDIFF_MIN + 1, PTRDIFF_MAX, PTRDIFF_MAX / 2 + 1,
+                                     PTRDIFF_MIN / 2 - 1};
+        for (size_t i = 0; i < sizeof(extreme) / sizeof(extreme[0]); i++) {
+            refuse_view(ctx, bits, 4, 3, extreme[i], px);
+            refuse_view(ctx, bits, 4, 3, px, extreme[i]);
+            refuse_view(ctx, bits, 4, 3, extreme[i], extreme[i]);
+        }
     }
 }
 
@@ -41,6 +141,8 @@ int main(void) {
     ph_context_t *ctx;
     ASSERT_OK(ph_create(&ctx));
     invalid_views(ctx);
+    unknown_fields(ctx);
+    stride_bounds(ctx);
     ph_pixel_layout_t view;
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_pixel_layout_init(&view, 0));
     ASSERT_OK(ph_pixel_layout_init(&view, sizeof(view)));

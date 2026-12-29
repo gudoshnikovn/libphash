@@ -13,9 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Queries run against 64-bit hashes and packed columns, pairs also against digest
   arrays, with per-position errors for digest metrics (#22).
 
-- `ph_compute_many()` and reusable `ph_batch_t` batches support all nine algorithms,
+- `ph_compute_digests()` and reusable `ph_batch_t` batches support all nine algorithms,
   per-digest statuses and compact results. Batches accept files, buffers or pixel
   views and report completed indices and file errors (#21).
+- The structs that start with `struct_size` are safe to use across versions: their
+  `_init()` functions zero the caller's whole size, and an option or a reserved field the
+  library does not know is refused with `PH_ERR_INVALID_ARGUMENT`, not ignored.
+  `ph_batch_options_t` keeps its 2.0 contract (#73).
 
 - `ph_get_last_os_error()` exposes the saved file error without a second path
   lookup. `ph_digest_from_hex_ex()` reports the parse error in a caller-provided
@@ -25,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ph_probe_memory()` and `ph_context_get_image_info()` expose build capabilities
   and source metadata before scaling or orientation (#19).
 - `ph_load_from_pixels_ex()` accepts signed byte strides, eight channel layouts,
-  premultiplied alpha, native-endian 16-bit samples and EXIF orientation.
+  premultiplied alpha, native-endian 16-bit samples and EXIF orientation, and refuses
+  strides that make rows overlap.
   `ph_load_from_callback()` reads encoded bytes with a caller-supplied limit (#19).
 - `ph_digest_compare()` selects a metric for tagged digests and
   `ph_digest_vector16_value()` reads signed features. `ph_context_memory_usage()`
@@ -39,11 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   return stable names for diagnostics and serialization (#19).
 
 - `ph_compute_radial_profile()` and `ph_radial_profile_similarity()` search across
-  rotations and optionally reflections. The 180-byte `ph_radial_profile_t` is
-  separate from `ph_digest_t`. Existing Radial hashes are unchanged (#40).
+  rotations and optionally reflections. The 184-byte `ph_radial_profile_t` is
+  separate from `ph_digest_t`. It states Radial's revision, and profiles of different
+  revisions are refused with `PH_ERR_REVISION_MISMATCH` (#40, #73).
 
 - `ph_decoder_revision()` identifies the decoder and its pixel-output revision for
-  each format. Store the string separately from the algorithm revision to identify
+  a `ph_format_t`. Store the string separately from the algorithm revision to identify
   files affected by a decoder change without changing `ph_digest_t` (#70).
 - **The release that added each public symbol.** The API reference shows "since X.Y.Z" on
   every declaration added after 2.0.0, and "Changed in" and "Deprecated in" notes when
@@ -87,6 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every call returning `ph_error_t` on a context now replaces its diagnostics.
   Read `ph_get_last_error_message()` before the next such call, including hashes
   and getters. A rejected setting reports its value and constraint (#19, #20).
+
+- `ph_context_set_radial_params()` accepts 0 samples: automatic sampling, the
+  default (#73).
 
 - Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
   supported** in any build because upstream removed its decoder. Convert PIC

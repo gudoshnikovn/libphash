@@ -189,7 +189,7 @@ static void bench_words(void) {
 static ph_digest_t *d;
 static double *scores;
 static ph_error_t *errors;
-static ph_batch_column_t c;
+static ph_digest_column_t c;
 
 static void digests(int mode) {
     if (mode == 0) {
@@ -199,7 +199,7 @@ static void digests(int mode) {
     } else if (mode == 1) {
         assert(ph_digest_compare_pairs(d, n, d + n, n, scores, errors, n) == PH_SUCCESS);
     } else {
-        ph_batch_column_t right = c;
+        ph_digest_column_t right = c;
         right.data += n * c.digest_size;
         right.statuses += n;
         assert((pairs ? ph_batch_column_compare_pairs(&c, &right, scores, errors, n)
@@ -214,7 +214,7 @@ static void bench_digest(ph_algorithm_t algorithm, int block) {
     assert(ph_config_init(&config, sizeof(config)) == PH_SUCCESS);
     config.block_size = block;
     assert(ph_context_set_config(ctx, &config) == PH_SUCCESS);
-    c = (ph_batch_column_t){.struct_size = sizeof(c),
+    c = (ph_digest_column_t){.struct_size = sizeof(c),
                             .algorithm = algorithm,
                             .revision = ph_algorithm_revision(algorithm),
                             .count = n};
@@ -297,7 +297,7 @@ static void access_batch(int expand) {
             errors[i] = ph_digest_compare(&query_digest, &d[i], &scores[i]);
         }
     } else {
-        ph_batch_column_t view;
+        ph_digest_column_t view;
         assert(ph_batch_get_column(batch, PH_ALGO_PHASH, &view, sizeof(view)) == PH_SUCCESS);
         assert(ph_batch_column_compare_many(&query_digest, &view, scores, errors, n) == PH_SUCCESS);
     }

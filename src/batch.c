@@ -9,6 +9,7 @@
 #include "context.h"
 #include "hashes/hashes.h"
 #include "safety.h"
+#include "structs.h"
 
 /* MSVC only ships <stdatomic.h> under /std:c11 or later (VS 17.5+); the CMake
  * build gets that flag from CMAKE_C_STANDARD (see CMakeLists.txt), but a build invoking
@@ -669,8 +670,8 @@ struct ph_batch {
     const ph_batch_pixels_t *pixels;
 };
 
-PH_API ph_error_t ph_compute_many(ph_context_t *ctx, const ph_algorithm_t *algorithms, size_t count,
-                                  ph_digest_t *digests, ph_error_t *statuses) {
+PH_API ph_error_t ph_compute_digests(ph_context_t *ctx, const ph_algorithm_t *algorithms,
+                                     size_t count, ph_digest_t *digests, ph_error_t *statuses) {
     ph_clear_last_error(ctx);
     if (!ctx || !algorithms || !count || !digests || !statuses ||
         count > SIZE_MAX / sizeof(*digests)) {
@@ -700,11 +701,8 @@ static const batch_column *find_column(const ph_batch_t *b, ph_algorithm_t a) {
 }
 
 PH_API ph_error_t ph_batch_run_options_init(ph_batch_run_options_t *o, size_t size) {
-    if (!o || size < sizeof(*o)) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    *o = (ph_batch_run_options_t){.struct_size = sizeof(*o)};
-    return PH_SUCCESS;
+    const ph_batch_run_options_t defaults = {0};
+    return ph_struct_write(o, size, &defaults, sizeof(defaults));
 }
 
 PH_API ph_error_t ph_batch_set_options(ph_batch_t *b, const ph_batch_run_options_t *o) {
@@ -714,7 +712,7 @@ PH_API ph_error_t ph_batch_set_options(ph_batch_t *b, const ph_batch_run_options
     if (!o) {
         return ph_batch_run_options_init(&b->options, sizeof(b->options));
     }
-    if (o->struct_size < sizeof(*o) || o->threads < 0) {
+    if (!ph_struct_is_readable(o, sizeof(*o)) || o->threads < 0) {
         return PH_ERR_INVALID_ARGUMENT;
     }
     b->options = *o;
@@ -924,19 +922,18 @@ PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *b, size_t i, ph_algorith
     return c->statuses[i];
 }
 
-PH_API ph_error_t ph_batch_get_column(const ph_batch_t *b, ph_algorithm_t a, ph_batch_column_t *out,
-                                      size_t size) {
+PH_API ph_error_t ph_batch_get_column(const ph_batch_t *b, ph_algorithm_t a,
+                                      ph_digest_column_t *out, size_t size) {
     const batch_column *c = b && b->available ? find_column(b, a) : NULL;
-    if (!c || !out || size < sizeof(*out)) {
+    if (!c) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    *out = (ph_batch_column_t){.struct_size = sizeof(*out),
-                               .data = b->count ? c->data : NULL,
-                               .statuses = b->count ? c->statuses : NULL,
-                               .count = b->count,
-                               .digest_size = c->shape.size,
-                               .algorithm = a,
-                               .kind = c->shape.kind,
-                               .revision = c->shape.revision};
-    return PH_SUCCESS;
+    const ph_digest_column_t column = {.data = b->count ? c->data : NULL,
+                                       .statuses = b->count ? c->statuses : NULL,
+                                       .count = b->count,
+                                       .digest_size = c->shape.size,
+                                       .algorithm = a,
+                                       .kind = c->shape.kind,
+                                       .revision = c->shape.revision};
+    return ph_struct_write(out, size, &column, sizeof(column));
 }

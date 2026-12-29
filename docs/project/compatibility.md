@@ -54,6 +54,18 @@ A struct whose first field is `struct_size`, such as `ph_batch_options_t`, is
 later release accepts the `struct_size` of every earlier one, reads only that many
 bytes, and uses the defaults for the fields an older caller does not know.
 
+A caller can also be newer than the library it loads, and set a field the library has
+never heard of. Zero means the default in every field added after a struct's first
+version. The `*_init()` functions zero the whole size the caller passes, a function that
+fills a struct zeroes the bytes past the fields it knows, and a function that reads one
+returns `PH_ERR_INVALID_ARGUMENT` if any of those bytes is not zero: an option is honored
+or refused, never dropped. `ph_batch_options_t`, the one such struct of 2.0, ignores them.
+
+An extensible struct ends without padding: one that would have some names it `reserved`.
+A field appended over unnamed padding would leave `sizeof` as it was, and `struct_size`
+could not tell the two versions apart. A `reserved` field added in 2.1 or later is zero
+and is refused otherwise, which is what lets a later release give it a meaning.
+
 A struct without `struct_size` keeps its size. If it has a `reserved` field, a minor
 release may give part of it a meaning, as long as zero keeps meaning what an older
 caller, which zeroes it, expects.
@@ -79,7 +91,7 @@ resampling kernel can change mHash even for `ph_load_from_pixels()`.
 
 A decoder update can instead change the pixels obtained from a file. JPEG decoders
 can round differently even within one library release. For byte-for-byte reproducibility,
-store the string returned by `ph_decoder_revision("jpeg")` (substitute the actual
+store the string returned by `ph_decoder_revision(PH_FORMAT_JPEG)` (substitute the actual
 format) alongside loading settings and the algorithm revision. Compare by content
 with `strcmp`. For example, switching from `jpeg/stb/1` to `jpeg/libjpeg-turbo/1`
 changes the token even though both backends are on their first revision. Treat the
@@ -125,7 +137,8 @@ The `abi-compat` job compares the working tree with the latest release tag:
 
 - `scripts/abi/check_abi_layout.py` compiles the release's structs and enums against both
   headers and compares the size and offset of every field and the value of every
-  enumerator, on Linux, macOS and Windows (MSVC);
+  enumerator, on Linux, macOS and Windows (MSVC). It also fails if an extensible struct
+  of the current header ends in padding;
 - on Linux, `scripts/abi/check_abidiff.sh` builds the release's shared library and the
   current one and compares them with `abidiff` (libabigail): a removed function or a
   changed signature, struct or enum fails, an added function passes.

@@ -29,12 +29,6 @@ int radial_settings(ph_context_t *ctx, const radial_variant_t *v) {
     if (ph_context_set_gamma(ctx, v->gamma) != PH_SUCCESS) {
         return 0;
     }
-    if (v->samples == PH_RADIAL_AUTO_SAMPLES) {
-        ctx->config.radial_projections = v->projections;
-        ctx->config.radial_samples = PH_RADIAL_AUTO_SAMPLES;
-        ctx->config.radial_sigma = v->sigma;
-        return 1;
-    }
     return ph_context_set_radial_params(ctx, v->projections, v->samples, v->sigma) == PH_SUCCESS;
 }
 
@@ -269,7 +263,7 @@ int mode_radial(int argc, char **argv) {
  * structure): one JSON line per image, the reference first. */
 int mode_radial_profiles(int argc, char **argv) {
     ph_digest_t ref = {0};
-    ph_radial_profile_t circle_ref = {{0}}, circle;
+    ph_radial_profile_t circle_ref = {0}, circle;
     for (int i = 0; i < argc; i++) {
         ph_context_t *ctx = NULL;
         if (load_image(&ctx, argv[i])) {

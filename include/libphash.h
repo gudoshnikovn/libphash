@@ -34,6 +34,15 @@
  * moved or reused, and deprecated API is removed only in a major release. See the "API and ABI
  * compatibility" page of the documentation (docs/project/compatibility.md).
  *
+ * Extensible structs: one that starts with @c struct_size can gain fields at its end. Its
+ * @c _init() function zeroes the @c size bytes the caller has and stores that size. A
+ * function that fills such a struct zeroes the bytes past the fields it knows. A function
+ * that reads one returns @c PH_ERR_INVALID_ARGUMENT if @c struct_size is smaller than the
+ * struct's first version, or if a reserved field or a byte past the known fields is not
+ * zero: a caller with a newer header asked for something this library cannot do. In every
+ * field added later zero means the default. @c ph_batch_options_t of 2.0 is the
+ * exception: bytes past its known fields are ignored.
+ *
  * Versions: a declaration's @c @@since names the release that added it; one without it is
  * part of 2.0.0. A later change of its contract and its deprecation follow in its doc
  * comment ("Changed in", "Deprecated in"). symbols-in-versions.txt, installed under
@@ -235,7 +244,7 @@ typedef enum {
                                      ///< every item they never reached.
     PH_ERR_NO_STRUCTURE = -13,       ///< A Radial digest or profile has constant bytes, so
                                      ///< its Pearson correlation is undefined.
-    PH_ERR_REVISION_MISMATCH = -14,  ///< Two digests compared state different revisions of
+    PH_ERR_REVISION_MISMATCH = -14,  ///< Two digests or profiles state different revisions of
                                      ///< their algorithm (see ph_algorithm_revision()): its
                                      ///< values changed between the two releases that computed
                                      ///< them, so no score between them means anything.
@@ -469,121 +478,133 @@ PH_NODISCARD PH_API ph_error_t ph_create(ph_context_t **out_ctx);
  */
 PH_API void ph_free(ph_context_t *ctx);
 
-/** @brief Phash dct size min.
+/** @brief Smallest @p dct_size ph_context_set_phash_params() accepts. The value must also
+ * be at least @p reduction_size.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_PHASH_DCT_SIZE_MIN 4
 
-/** @brief Phash dct size max.
+/** @brief Largest @p dct_size ph_context_set_phash_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_PHASH_DCT_SIZE_MAX 32
 
-/** @brief Phash reduction size min.
+/** @brief Smallest @p reduction_size ph_context_set_phash_params() accepts. With a smaller
+ * block most unrelated images would share a hash.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_PHASH_REDUCTION_SIZE_MIN 4
 
-/** @brief Phash reduction size max.
+/** @brief Largest @p reduction_size ph_context_set_phash_params() accepts: its square is the
+ * 64 bits of the hash.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_PHASH_REDUCTION_SIZE_MAX 8
 
-/** @brief Mhash size min.
+/** @brief Smallest @p size ph_context_set_mhash_params() accepts: two pixels per block of
+ * the 31x31 grid.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_MHASH_SIZE_MIN (31 * 2)
 
-/** @brief Mhash size max.
+/** @brief Largest @p size ph_context_set_mhash_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_MHASH_SIZE_MAX 4096
 
-/** @brief Mhash kernel side max.
+/** @brief Largest mHash kernel side. ph_context_set_mhash_params() refuses an @p alpha and
+ * @p level for which `2 * 4 * alpha^level + 1` exceeds it.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_MHASH_KERNEL_SIDE_MAX 65
 
-/** @brief Mhash alpha min exclusive.
+/** @brief Exclusive lower bound of @p alpha in ph_context_set_mhash_params(): the value
+ * itself is refused.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_MHASH_ALPHA_MIN_EXCLUSIVE 1.0f
 
-/** @brief Mhash level min.
+/** @brief Smallest @p level ph_context_set_mhash_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_MHASH_LEVEL_MIN 0.0f
 
-/** @brief Radial projections min.
+/** @brief Smallest @p projections ph_context_set_radial_params() accepts: one line per DCT
+ * coefficient of the digest.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_PROJECTIONS_MIN 40
 
-/** @brief Radial projections max.
+/** @brief Largest @p projections ph_context_set_radial_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_PROJECTIONS_MAX 4096
 
-/** @brief Radial samples min.
+/** @brief Smallest explicit @p samples ph_context_set_radial_params() accepts. It also
+ * accepts 0, automatic sampling.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_SAMPLES_MIN 2
 
-/** @brief Radial samples max.
+/** @brief Largest @p samples ph_context_set_radial_params() accepts, and the cap of
+ * automatic sampling.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_SAMPLES_MAX 4096
 
-/** @brief Radial sigma min exclusive.
+/** @brief Exclusive lower bound of @p sigma in ph_context_set_radial_params(): the value
+ * itself is refused.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_SIGMA_MIN_EXCLUSIVE 0.0f
 
-/** @brief Radial sigma max.
+/** @brief Largest @p sigma ph_context_set_radial_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_RADIAL_SIGMA_MAX (64.0f / 3.0f)
 
-/** @brief Block size min.
+/** @brief Smallest @p block_size ph_context_set_block_params() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_BLOCK_SIZE_MIN 2
 
-/** @brief Block size max.
+/** @brief Largest @p block_size ph_context_set_block_params() accepts: the bits of its grid
+ * fill a @c ph_digest_t.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_BLOCK_SIZE_MAX 32
 
-/** @brief Gamma min exclusive.
+/** @brief Exclusive lower bound of @p gamma in ph_context_set_gamma(): the value itself is
+ * refused.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_GAMMA_MIN_EXCLUSIVE 0.001f
 
-/** @brief Gamma max.
+/** @brief Largest @p gamma ph_context_set_gamma() accepts.
  * @ingroup params
  * @since 2.1.0
  */
 #define PH_GAMMA_MAX 1000.0f
 
-/** @brief Gray weight max sum.
+/** @brief Largest sum of the three weights ph_context_set_gray_weights() accepts.
  * @ingroup params
  * @since 2.1.0
  */
@@ -592,8 +613,7 @@ PH_API void ph_free(ph_context_t *ctx);
 /**
  * @brief Settings shared by the hash and load functions. Copy by value between workers.
  * Initialize with ph_config_init(). No field owns memory. Load settings take effect
- * on the next load. Each field follows the rules of its individual setter, except
- * that radial_samples also accepts zero for automatic sampling.
+ * on the next load. Each field follows the rules of its individual setter.
  * @ingroup params
  * @since 2.1.0
  */
@@ -619,10 +639,12 @@ typedef struct {
     int whash_remove_max_haar_ll;   ///< Remove the coarsest band. @since 2.1.0
     uint64_t max_pixels;            ///< Pixel limit, or zero for no caller limit. @since 2.1.0
     ph_decode_scale_t decode_scale; ///< JPEG resolution hint. @since 2.1.0
+    int reserved;                   ///< Zero; anything else is refused. @since 2.1.0
 } ph_config_t;
 
 /**
- * @brief Initialize the known fields to library defaults. Pass sizeof(*config) as size.
+ * @brief Initialize the known fields to library defaults and the rest of @p size to zero.
+ * Pass sizeof(*config) as size.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT if config is null or size is too small.
  * @ingroup params
  * @since 2.1.0
@@ -630,7 +652,8 @@ typedef struct {
 PH_API ph_error_t ph_config_init(ph_config_t *config, size_t size);
 
 /**
- * @brief Read effective settings into an initialized buffer. Unknown trailing bytes are unchanged.
+ * @brief Read effective settings into an initialized buffer. Bytes past the known fields are
+ * zeroed.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT if either pointer is null or the buffer is
  * too small.
  * @ingroup params
@@ -639,10 +662,10 @@ PH_API ph_error_t ph_config_init(ph_config_t *config, size_t size);
 PH_API ph_error_t ph_context_get_config(const ph_context_t *ctx, ph_config_t *config);
 
 /**
- * @brief Validate all settings before replacing any. Ignore unknown trailing bytes.
+ * @brief Validate all settings before replacing any.
  * On validation failure, ph_get_last_error_message() describes the first invalid setting.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for null pointers, a short buffer or invalid
- * settings.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for null pointers, a short buffer, invalid
+ * settings, or a nonzero reserved field or byte past the known fields.
  * @ingroup params
  * @since 2.1.0
  */
@@ -857,14 +880,15 @@ PH_API ph_error_t ph_context_set_phash_params(ph_context_t *ctx, int dct_size, i
  * Only @p sigma also affects ph_compute_radial_profile().
  *
  * @changed{2.1.0} Radial revision 2 defaults to sigma 1 and samples each line
- * once per pixel of the longer working side (up to 4096 points). Calling
- * this setter selects a fixed sample count for subsequent images.
+ * once per pixel of the longer working side (up to 4096 points). @p samples
+ * accepts 0, which selects that default.
  *
  * @param ctx The context.
  * @param projections Number of lines through the center, spread over [0, pi), 40..4096
  *        (default 180). Fewer than 40 would give fewer than the 40 DCT coefficients the
  *        digest holds.
- * @param samples Points read on each line, 2..4096. One point has no
+ * @param samples Points read on each line, 2..4096, or 0 (the default) for automatic: as
+ *        many as the longer working side has pixels, at most 4096. One point has no
  *        variance, so every image would have no angular structure.
  * @param sigma Gaussian blur sigma applied before the projections, in (0, 64/3]
  *        (default 1, in working pixels). Above 64/3 the blur's kernel would be silently
@@ -1324,8 +1348,8 @@ PH_NODISCARD PH_API ph_error_t ph_compute_multi(ph_context_t *ctx, uint32_t flag
  * ABI; tying it to the flag count would mean a new uint64_t algorithm moves `status` and
  * changes the struct size. The spare slots are that headroom: up to four new uint64_t
  * algorithms can be added without an ABI break. On a per-item success the first
- * popcount(flags) slots are written and the rest are left untouched; on a per-item
- * failure every slot is zeroed. @ingroup batch */
+ * popcount(flags) slots are written and the rest are zero; on a per-item failure every
+ * slot is zero. @ingroup batch */
 #define PH_BATCH_HASHES_CAPACITY 8
 
 /**
@@ -1437,10 +1461,10 @@ PH_NODISCARD PH_API ph_error_t ph_hash_buffers(ph_batch_buffer_item_t *items, si
  * @brief Called before a batch worker starts each item; return 0 to stop the batch.
  *
  * Called from worker threads -- possibly several at once -- so it must be thread-safe;
- * typically it reads an atomic flag or a deadline. After it returns 0 once, no worker
- * starts another item, items already in progress finish normally, and every item not
- * started gets @c PH_ERR_CANCELLED. It may still be called a few more times by workers
- * that had not yet seen the stop.
+ * typically it reads an atomic flag or a deadline. Returning 0 once stops the batch: the
+ * worker that got it takes no more items, each other worker may still start one, items in
+ * progress finish normally, and every item not started gets @c PH_ERR_CANCELLED. The
+ * callback may still be called by workers that have not yet seen the stop.
  * @ingroup batch
  */
 typedef int (*ph_batch_continue_fn)(void *user_data);
@@ -1761,11 +1785,20 @@ PH_NODISCARD PH_API ph_error_t ph_compute_radial_hash(ph_context_t *ctx, ph_dige
 
 /**
  * @brief Angular variances for rotation search, one byte per degree over a half turn.
+ *
+ * Fill it with ph_compute_radial_profile() and store all of it: ph_radial_profile_similarity()
+ * refuses profiles of different revisions. An all-zero struct is not a profile, since every
+ * computed one states its revision, and is refused as an invalid argument.
+ *
+ * @note 184 bytes, every field a byte: the layout and _Alignof 1 are the same on every target.
  * @since 2.1.0
  * @ingroup digests
  */
 typedef struct {
-    uint8_t data[180]; ///< Quantized profile starting at the horizontal. @since 2.1.0
+    uint8_t data[180];   ///< Quantized profile starting at the horizontal. @since 2.1.0
+    uint8_t revision;    ///< Radial's revision the profile was computed with, 1 or more, as
+                         ///< ph_algorithm_revision(@c PH_ALGO_RADIAL) returns it. @since 2.1.0
+    uint8_t reserved[3]; ///< Zero; anything else is refused. @since 2.1.0
 } ph_radial_profile_t;
 
 /**
@@ -1775,7 +1808,7 @@ typedef struct {
  * and the sample count equals the shorter working side. The projection and sample
  * settings of ph_context_set_radial_params() apply only to ph_compute_radial_hash().
  * Compare profiles with ph_radial_profile_similarity(). An image without angular
- * structure gives an all-zero profile. On failure @p out_profile is untouched.
+ * structure gives zero @c data. On failure @p out_profile is untouched.
  * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for a NULL argument,
  *         @c PH_ERR_EMPTY_IMAGE before loading or @c PH_ERR_ALLOCATION_FAILED.
  * @since 2.1.0
@@ -1790,8 +1823,10 @@ PH_NODISCARD PH_API ph_error_t ph_compute_radial_profile(ph_context_t *ctx,
  * A nonzero @p include_mirror also tries the reversed profile at every shift.
  * On success @p out_pcc receives the peak in [0, 1]. Choose a threshold for
  * your images and mirror policy. On failure the output is unchanged.
- * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for a NULL pointer or
- *         @c PH_ERR_NO_STRUCTURE if either profile is constant.
+ * @return @c PH_SUCCESS; @c PH_ERR_INVALID_ARGUMENT for a NULL pointer, or a profile with
+ *         a zero @c revision or a nonzero @c reserved; @c PH_ERR_REVISION_MISMATCH for
+ *         profiles of different revisions; or @c PH_ERR_NO_STRUCTURE if the @c data of
+ *         either profile is constant.
  * @since 2.1.0
  * @ingroup compare
  */
@@ -2145,9 +2180,10 @@ typedef struct {
     int has_alpha;   ///< Whether the source reports an alpha channel or transparency. @since 2.1.0
     int orientation; ///< EXIF orientation, 1 if absent. @since 2.1.0
     int applied_orientation; ///< Applied transform, 1 for a probe or no transform. @since 2.1.0
+    int reserved;            ///< Zero. @since 2.1.0
 } ph_image_info_t;
 
-/** @brief Initialize the known fields. Pass sizeof(*out) as size.
+/** @brief Initialize the known fields and zero the rest of @p size. Pass sizeof(*out) as size.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a null pointer or short buffer.
  * @ingroup loading
  * @since 2.1.0
@@ -2190,7 +2226,10 @@ typedef enum {
 } ph_pixel_format_t;
 
 /** @brief Layout of a pixel view. Defaults to packed 8-bit straight RGB with orientation 1.
- * The pointer addresses logical pixel (0,0). Both strides are signed byte offsets.
+ * The pointer addresses logical pixel (0,0). Both strides are signed byte offsets. The
+ * pixel stride is at least a pixel long and the row stride at least a row, from its first
+ * byte to its last. In a transposed view the row stride is at least a pixel long and the
+ * pixel stride at least a column. The stride of an axis one pixel long is not read.
  * The caller must provide readable storage for every addressed sample.
  * @ingroup loading
  * @since 2.1.0
@@ -2207,9 +2246,10 @@ typedef struct {
         pixel_stride; ///< Step to the next pixel. Zero uses the packed pixel size. @since 2.1.0
     int orientation;  ///< EXIF value 1 through 8, subject to the context's auto-orient setting.
                       ///< @since 2.1.0
+    int reserved;     ///< Zero; anything else is refused. @since 2.1.0
 } ph_pixel_layout_t;
 
-/** @brief Initialize the known fields. Pass sizeof(*out) as size.
+/** @brief Initialize the known fields and zero the rest of @p size. Pass sizeof(*out) as size.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a null pointer or short buffer.
  * @ingroup loading
  * @since 2.1.0
@@ -2218,8 +2258,9 @@ PH_API ph_error_t ph_pixel_layout_init(ph_pixel_layout_t *out, size_t size);
 
 /** @brief Copy a strided view, converting to 8-bit and resolving alpha. As with
  * ph_load_from_pixels(), load_grayscale has no effect. Failure preserves the previous image.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, @c
- * PH_ERR_IMAGE_TOO_LARGE for the pixel limit or @c PH_ERR_ALLOCATION_FAILED.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, strides that make
+ * rows overlap included, @c PH_ERR_IMAGE_TOO_LARGE for the pixel limit or @c
+ * PH_ERR_ALLOCATION_FAILED.
  * @ingroup loading
  * @since 2.1.0
  */
@@ -2232,7 +2273,7 @@ PH_NODISCARD PH_API ph_error_t ph_load_from_pixels_ex(ph_context_t *ctx, const v
  * @ingroup loading
  * @since 2.1.0
  */
-typedef ptrdiff_t (*ph_read_callback_t)(void *user_data, uint8_t *dst, size_t capacity);
+typedef ptrdiff_t (*ph_read_fn)(void *user_data, uint8_t *dst, size_t capacity);
 
 /** @brief Synchronously buffer one encoded image until EOF, then call the memory decoder.
  * Pass a positive byte limit. The reader may consume one extra byte to detect overflow.
@@ -2243,7 +2284,7 @@ typedef ptrdiff_t (*ph_read_callback_t)(void *user_data, uint8_t *dst, size_t ca
  * @ingroup loading
  * @since 2.1.0
  */
-PH_NODISCARD PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_callback_t read_fn,
+PH_NODISCARD PH_API ph_error_t ph_load_from_callback(ph_context_t *ctx, ph_read_fn read_fn,
                                                      void *user_data, size_t max_bytes);
 
 /** @brief Return context bytes plus logical image bytes, grayscale cache and reserved scratch
@@ -2317,15 +2358,16 @@ PH_API int ph_can_use_webp(void);
 
 /**
  * @brief Identifies the decoder and its pixel-output revision for a format in this build.
- * @param format Lowercase format name: jpeg, png, webp, bmp, gif, tga, psd, hdr or pnm.
- * @return A static, opaque string to compare by content, or NULL for NULL, unknown or
- * unavailable formats. Copy its contents to persistent storage alongside the loading
+ * @param format The encoded format, as ph_detect_format() or ph_context_get_image_info()
+ * reports it.
+ * @return A static, opaque string to compare by content, or NULL for an unknown or
+ * unavailable format. Copy its contents to persistent storage alongside the loading
  * settings and ph_algorithm_revision(). A change means decoded pixels may differ.
  * Inputs loaded by ph_load_from_pixels() bypass decoding and need no decoder revision.
  * @since 2.1.0
  * @ingroup build
  */
-PH_API const char *ph_decoder_revision(const char *format);
+PH_API const char *ph_decoder_revision(ph_format_t format);
 
 /**
  * @brief Describes how this library binary was built, as one line of text for logs and
@@ -2364,9 +2406,9 @@ PH_API const char *ph_get_build_info(void);
  * @ingroup batch
  * @since 2.1.0
  */
-PH_NODISCARD PH_API ph_error_t ph_compute_many(ph_context_t *ctx, const ph_algorithm_t *algorithms,
-                                               size_t count, ph_digest_t *digests,
-                                               ph_error_t *statuses);
+PH_NODISCARD PH_API ph_error_t ph_compute_digests(ph_context_t *ctx,
+                                                  const ph_algorithm_t *algorithms, size_t count,
+                                                  ph_digest_t *digests, ph_error_t *statuses);
 
 /** @brief Reusable batch. Use separate objects for concurrent runs. A run borrows all inputs until
  * return and replaces previous results even on failure. After PH_SUCCESS or PH_ERR_CANCELLED
@@ -2403,7 +2445,8 @@ typedef struct {
     int threads; ///< Zero selects available CPUs, one runs inline. Negative values are invalid.
                  ///< @since 2.1.0
     ph_batch_continue_fn
-        should_continue; ///< Return zero to stop claiming work. Started items finish. @since 2.1.0
+        should_continue; ///< Return zero to stop the run, as ph_batch_continue_fn describes: each
+                         ///< other worker may still start one item. @since 2.1.0
     ph_batch_progress_fn
         on_progress; ///< Called after item notification, including load failures. @since 2.1.0
     void (*on_item_done)(size_t index,
@@ -2420,7 +2463,8 @@ typedef struct {
 PH_API ph_error_t ph_batch_run_options_init(ph_batch_run_options_t *options, size_t size);
 
 /** @brief Copies initialized options or restores defaults for NULL. Existing views remain valid.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid settings or a NULL batch.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid settings, a nonzero byte
+ * past the known fields or a NULL batch.
  * @ingroup batch
  * @since 2.1.0
  */
@@ -2505,7 +2549,8 @@ PH_NODISCARD PH_API ph_error_t ph_batch_load_status(const ph_batch_t *batch, siz
 PH_NODISCARD PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *batch, size_t index,
                                                    ph_algorithm_t algorithm, ph_digest_t *digest);
 
-/** @brief Borrowed column in input order. Check statuses before reading canonical bytes.
+/** @brief Column of packed digests in input order, borrowed from a batch or described by the
+ * caller, who sets struct_size and zeroes reserved. Check statuses before reading canonical bytes.
  * Multi-byte values need not be native-endian or aligned. See ph_batch_t for lifetime.
  * @ingroup batch
  * @since 2.1.0
@@ -2520,7 +2565,8 @@ typedef struct {
     ph_algorithm_t algorithm;   ///< Selected algorithm. @since 2.1.0
     ph_digest_kind_t kind;      ///< Digest representation. @since 2.1.0
     uint8_t revision;           ///< Algorithm revision. @since 2.1.0
-} ph_batch_column_t;
+    uint8_t reserved[7];        ///< Zero; anything else is refused. @since 2.1.0
+} ph_digest_column_t;
 
 /** @brief Initializes a borrowed column. Pass sizeof(*out). Success describes the view only.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid arguments, a short
@@ -2529,8 +2575,8 @@ typedef struct {
  * @since 2.1.0
  */
 PH_NODISCARD PH_API ph_error_t ph_batch_get_column(const ph_batch_t *batch,
-                                                   ph_algorithm_t algorithm, ph_batch_column_t *out,
-                                                   size_t out_size);
+                                                   ph_algorithm_t algorithm,
+                                                   ph_digest_column_t *out, size_t out_size);
 
 /** @brief Compare one 64-bit hash with an array in input order.
  * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
@@ -2583,14 +2629,14 @@ PH_NODISCARD PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, 
  * propagate their status before comparison without reading their bytes.
  * Supply capacity elements in each output, at least the input count. Outputs must
  * be disjoint from each other and inputs. Empty inputs allow NULL buffers and query.
- * Column descriptors are required even when empty. See ph_batch_column_t.
+ * Column descriptors are required even when empty. See ph_digest_column_t.
  * @return @c PH_SUCCESS after processing every slot, even if some failed, or
  * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
  * @ingroup compare
  * @since 2.1.0
  */
 PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
-                                                            const ph_batch_column_t *column,
+                                                            const ph_digest_column_t *column,
                                                             double *scores, ph_error_t *statuses,
                                                             size_t capacity);
 
@@ -2602,14 +2648,14 @@ PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *q
  * propagate their status before comparison (left first) without reading their bytes.
  * Supply capacity elements in each output, at least the input count. Outputs must
  * be disjoint from each other and inputs. Empty inputs allow NULL buffers.
- * Column descriptors are required even when empty. See ph_batch_column_t.
+ * Column descriptors are required even when empty. See ph_digest_column_t.
  * @return @c PH_SUCCESS after processing every slot, even if some failed, or
  * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
  * @ingroup compare
  * @since 2.1.0
  */
-PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_pairs(const ph_batch_column_t *left,
-                                                             const ph_batch_column_t *right,
+PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_pairs(const ph_digest_column_t *left,
+                                                             const ph_digest_column_t *right,
                                                              double *scores, ph_error_t *statuses,
                                                              size_t capacity);
 

@@ -104,6 +104,20 @@ void test_config_radial_params() {
         exit(1);
     }
 
+    // The settings a new context reports are accepted back and give its digest.
+    int projections, samples;
+    float sigma;
+    ph_context_t *fresh;
+    ASSERT_OK(ph_create(&fresh));
+    ASSERT_OK(ph_context_get_radial_params(fresh, &projections, &samples, &sigma));
+    ph_free(fresh);
+    ASSERT_INT_EQ(0, samples);
+    ASSERT_OK(ph_context_set_radial_params(ctx, projections, samples, sigma));
+    ASSERT_OK(ph_compute_radial_hash(ctx, &d2));
+    ASSERT_INT_EQ(0, memcmp(&d1, &d2, sizeof(d1)));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 180, 1, sigma));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 180, -1, sigma));
+
     // Below the coefficient count there is no hash to compute, and the setter says so.
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 39, 128, 3.5f));
 
@@ -153,10 +167,11 @@ static void test_snapshot(void) {
     ASSERT_OK(ph_create(&ctx));
     ASSERT_OK(ph_create(&worker));
 
+    /* A caller whose header has one more field than the library. */
     struct {
         ph_config_t cfg;
-        int guard;
-    } future = {.guard = 42};
+        int option;
+    } future = {.option = 42};
 
     ph_config_t *cfg = &future.cfg;
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_config_init(NULL, sizeof(*cfg)));
@@ -166,6 +181,7 @@ static void test_snapshot(void) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(ctx, NULL));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, NULL));
     ASSERT_OK(ph_config_init(cfg, sizeof(future)));
+    ASSERT_INT_EQ(0, future.option);
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(NULL, cfg));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(NULL, cfg));
     ASSERT_INT_EQ(0, cfg->radial_samples);
@@ -193,9 +209,30 @@ static void test_snapshot(void) {
     ASSERT_OK(ph_context_get_config(ctx, cfg));
     ASSERT_INT_EQ(128, cfg->gray_r);
     ASSERT_INT_EQ(1, cfg->load_grayscale);
-    ASSERT_INT_EQ(42, future.guard);
     ASSERT_UINT64_EQ(sizeof(future), cfg->struct_size);
     ASSERT_OK(ph_context_set_config(worker, cfg));
+
+    /* An option the library does not know is refused, in any of its bytes, and nothing of the
+     * configuration is applied; reading the settings back resets it to the default. */
+    for (size_t i = 0; i < sizeof(future) - sizeof(future.cfg); i++) {
+        uint8_t *tail = (uint8_t *)&future + sizeof(future.cfg);
+        tail[i] = 1;
+        cfg->block_size = 9;
+        ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(worker, cfg));
+        ASSERT(ph_get_last_error_message(worker)[0] != '\0');
+        ASSERT_OK(ph_context_get_config(worker, cfg));
+        ASSERT_INT_EQ(16, cfg->block_size);
+        ASSERT_INT_EQ(0, tail[i]);
+    }
+    /* Past struct_size nothing is read. */
+    cfg->struct_size = sizeof(*cfg);
+    future.option = 42;
+    ASSERT_OK(ph_context_set_config(worker, cfg));
+    ASSERT_OK(ph_context_get_config(worker, cfg));
+    ASSERT_INT_EQ(42, future.option);
+    cfg->reserved = 1;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(worker, cfg));
+    cfg->reserved = 0;
     ph_free(ctx);
     ph_config_t readback = {0};
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(NULL, &readback.gamma));

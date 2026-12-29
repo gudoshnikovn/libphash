@@ -17,7 +17,9 @@ The two outputs must be equal, with two exceptions the compatibility policy allo
     as the struct's size stays the same, so its own offset and size are not compared.
 
 What appears only in the working tree (a new struct, field or enumerator) is an addition
-and is not compared. Function signatures and removed symbols are abidiff's part
+and is not compared. An extensible struct of the working tree must not end in padding,
+though: a field appended over it would leave sizeof unchanged, and struct_size could not
+tell the two versions apart. Function signatures and removed symbols are abidiff's part
 (scripts/abi/check_abidiff.sh, Linux); this check runs wherever CMake and a C compiler do,
 MSVC included. The tags have to be fetched (CI: fetch-depth 0).
 
@@ -36,14 +38,20 @@ HEADER = "include/libphash.h"
 TYPEDEF = re.compile(r"typedef\s+(struct|enum)\s*\{(.*?)\}\s*(\w+)\s*;", re.S)
 
 
+def member_name(declaration):
+    """The name a struct member's declaration gives it, a pointer to a function included."""
+    m = (re.search(r"\(\s*\*\s*(\w+)\s*\)\s*\(", declaration)
+         or re.search(r"(\w+)\s*(\[[^\]]*\]\s*)*$", declaration.strip()))
+    return m.group(1)
+
+
 def definitions(header):
     """[(kind, name, [member names])] of the typedef'd structs and enums in a header."""
     text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", header, flags=re.S)
     out = []
     for kind, body, name in TYPEDEF.findall(text):
         if kind == "struct":
-            members = [re.search(r"(\w+)\s*(\[[^\]]*\]\s*)*$", d.strip()).group(1)
-                       for d in body.split(";") if d.strip()]
+            members = [member_name(d) for d in body.split(";") if d.strip()]
         else:
             members = [re.match(r"\s*(\w+)", e).group(1) for e in body.split(",") if e.strip()]
         out.append((kind, name, members))
@@ -87,10 +95,9 @@ def run_probe(work, label, header, source):
     built = subprocess.run(["cmake", "--build", build, "--config", "Release"],
                            capture_output=True, text=True)
     if built.returncode:
-        # A struct, field or enumerator of the release that the header lacks.
-        sys.exit(f"{built.stdout}{built.stderr}\ncheck_abi_layout: the probe of the "
-                 f"release's structs and enums does not compile against the {label} "
-                 "header: a public name is missing (docs/project/compatibility.md)")
+        # A declaration definitions() misreads.
+        sys.exit(f"{built.stdout}{built.stderr}\ncheck_abi_layout: the probe of the {label} "
+                 "header's structs and enums does not compile")
     exe = next(p for p in build.rglob("probe*") if p.is_file() and p.suffix in ("", ".exe"))
     out = subprocess.run([exe], check=True, capture_output=True, text=True).stdout
     return dict(line.rsplit(" ", 1) for line in out.splitlines())
@@ -114,6 +121,18 @@ def compare(defs, old, new):
     return problems
 
 
+def padded_tails(defs, layout):
+    """The extensible structs that end in padding, as problems."""
+    problems = []
+    for kind, name, members in defs:
+        if kind == "struct" and "struct_size" in members:
+            last = f"{name}.{members[-1]}"
+            end = int(layout[f"offsetof {last}"]) + int(layout[f"sizeof {last}"])
+            if end != int(layout[f"sizeof {name}"]):
+                problems.append(f"{name} ends in padding after {members[-1]}: name it reserved")
+    return problems
+
+
 def main():
     tag = sys.argv[1] if len(sys.argv) > 1 else latest_tag()[0]
     released = subprocess.run(["git", "show", f"{tag}:{HEADER}"], cwd=ROOT, check=True,
@@ -121,11 +140,12 @@ def main():
     current = (ROOT / HEADER).read_text(encoding="utf-8")
     defs = definitions(released)
     source = probe_source(defs)
+    current_defs = definitions(current)
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
         old = run_probe(work, "release", released, source)
-        new = run_probe(work, "current", current, source)
-    problems = compare(defs, old, new)
+        new = run_probe(work, "current", current, probe_source(current_defs))
+    problems = compare(defs, old, new) + padded_tails(current_defs, new)
     for p in problems:
         print(f"check_abi_layout: {p}", file=sys.stderr)
     if problems:

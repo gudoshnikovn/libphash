@@ -7,7 +7,7 @@ description: 'Hash many images on a thread pool with ph_hash_files() and ph_hash
 
 ## Several algorithms per image
 
-For an image already loaded in a context, call `ph_compute_many(ctx, algorithms, count,
+For an image already loaded in a context, call `ph_compute_digests(ctx, algorithms, count,
 digests, statuses)`. Allocate one `ph_digest_t` and one `ph_error_t` per request. Check
 the return code first, then each status. A grayscale load can yield a valid pHash and
 `PH_ERR_REQUIRES_COLOR` for ColorMoments in the same call.
@@ -54,12 +54,13 @@ batch's allocation reuses it. A larger one releases it before allocating again, 
 
 ### Cancellation and partial results
 
-A zero return from `should_continue` stops workers from taking more work. Workers finish
-items already started. Each completed item, including a failed load, triggers
-`on_item_done(index, user_data)` once and then `on_progress`. Different workers can call
-back concurrently and out of order. Synchronize shared state and keep it alive through
-the call. Only the completion callback may inspect its own finished index during a run.
-Never reconfigure, rerun or free the same batch in a callback.
+A zero return from `should_continue` stops the run. The worker that got it takes no more
+items, each other worker may still start one, and items already started finish. Each
+completed item, including a failed load, triggers `on_item_done(index, user_data)` once
+and then `on_progress`. Different workers can call back concurrently and out of order.
+Synchronize shared state and keep it alive through the call. Only the completion
+callback may inspect its own finished index during a run. Never reconfigure, rerun or
+free the same batch in a callback.
 
 Skipped items have zero bytes, zero OS error and `PH_ERR_CANCELLED` in every status.
 They trigger neither notification. If any were skipped, the run returns
@@ -139,9 +140,9 @@ before another run, a configuration change or destruction. A call never retains 
 view. For two batches, get a column from each, then call
 `ph_batch_column_compare_pairs(&a, &b, scores, statuses, capacity)`.
 
-An application reading its own database can fill a `ph_batch_column_t` directly.
-Set `struct_size = sizeof(ph_batch_column_t)`, a valid algorithm, kind and revision,
-the row count and a fixed digest size from 1 through `PH_DIGEST_MAX_BYTES`.
+An application reading its own database can fill a `ph_digest_column_t` directly.
+Zero it, then set `struct_size = sizeof(ph_digest_column_t)`, a valid algorithm, kind and
+revision, the row count and a fixed digest size from 1 through `PH_DIGEST_MAX_BYTES`.
 Use the stored metadata, including the actual BMH size. Revision zero retains the
 [scalar compatibility rules](../theory/comparing.md). Provide exactly that many
 canonical bytes per row in a contiguous buffer, with a parallel array of aligned
@@ -176,9 +177,10 @@ and each item's `hashes` holds one value per flag in ascending bit order, as
 --8<-- "examples/batch_hash.c:items"
 ```
 
-The array has room for [`PH_BATCH_HASHES_CAPACITY`](../api/batch.md#PH_BATCH_HASHES_CAPACITY)
-values, more than the four algorithms need, so that a fifth 64-bit algorithm would not
-change the size of an item.
+The array has room for
+[`PH_BATCH_HASHES_CAPACITY`](../api/batch.md#PH_BATCH_HASHES_CAPACITY) values, the
+unused ones zero: more than the four algorithms need, so that a fifth 64-bit algorithm
+would not change the size of an item.
 
 The plain call takes the items, their number, the flags and a thread count, and returns
 when every item is done:
@@ -234,10 +236,11 @@ needed:
   pHash and wHash parameters, the ones its four hashes use
   ([Configuring a context](configuring.md#the-same-settings-everywhere)).
 - **`threads`** is the worker count, as in the plain call ([How many workers](#how-many-workers)).
-- **`should_continue`** is called before each item. Once it returns 0, no worker starts
-  another item, the items in progress finish, and every item not started gets
-  [`PH_ERR_CANCELLED`](../api/errors.md#PH_ERR_CANCELLED). It may still be called a few
-  times by workers that had not yet seen the stop.
+- **`should_continue`** is called before each item. Once it returns 0, the worker that got
+  it takes no more items, each other worker may still start one, the items in progress
+  finish, and every item not started gets
+  [`PH_ERR_CANCELLED`](../api/errors.md#PH_ERR_CANCELLED). It may still be called by
+  workers that have not yet seen the stop.
 - **`on_progress`** is called after each finished item, successful or not, with the number
   of items finished so far and the size of the batch. Each count from 1 up is passed once,
   but not necessarily in order; items a cancellation skipped are not counted.
