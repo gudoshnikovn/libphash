@@ -28,5 +28,5 @@
 6 src/loaders/png_libpng.c
 9 src/metadata.c
 3 src/pixels.c
-7 src/safety.h
+8 src/safety.h
 2 src/version.c

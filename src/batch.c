@@ -786,22 +786,6 @@ PH_API void ph_batch_free(ph_batch_t *b) {
     free(b);
 }
 
-PH_API ph_error_t ph_batch_required_bytes(const ph_batch_t *b, size_t count, size_t *bytes) {
-    if (!b || !bytes) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    /* At most PH_ALGORITHM_COUNT columns of PH_DIGEST_MAX_BYTES each. */
-    size_t width = sizeof(int) + (1 + b->columns) * sizeof(ph_error_t);
-    for (size_t j = 0; j < b->columns; j++) {
-        width += b->column[j].shape.size;
-    }
-    if (count > SIZE_MAX / width) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    *bytes = count * width;
-    return PH_SUCCESS;
-}
-
 static void store_item(ph_context_t *ctx, ph_batch_t *b, size_t i, ph_error_t load, int os_error) {
     b->loads[i] = load;
     b->errors[i] = os_error;
@@ -841,18 +825,21 @@ static ph_error_t run_columns(ph_batch_t *b, size_t n, const char *const *paths,
     }
     b->available = 0;
     const ph_batch_run_options_t *o = &b->options;
-    size_t bytes;
+    /* One item's output: at most PH_ALGORITHM_COUNT columns of PH_DIGEST_MAX_BYTES each. */
+    size_t width = sizeof(int) + (1 + b->columns) * sizeof(ph_error_t);
+    for (size_t j = 0; j < b->columns; j++) {
+        width += b->column[j].shape.size;
+    }
     size_t stride = paths ? sizeof(*paths) : buffers ? sizeof(*buffers) : sizeof(*pixels);
-    if ((n && !paths && !buffers && !pixels) || n > SIZE_MAX / stride ||
-        ph_batch_required_bytes(b, n, &bytes) != PH_SUCCESS ||
-        (o->max_result_bytes && bytes > o->max_result_bytes)) {
+    if ((n && !paths && !buffers && !pixels) || n > SIZE_MAX / stride || n > SIZE_MAX / width) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    if (bytes > b->capacity || (o->max_result_bytes && b->capacity > o->max_result_bytes)) {
+    size_t bytes = n * width;
+    if (bytes > b->capacity) {
         free(b->loads);
         b->capacity = 0;
-        b->loads = bytes ? malloc(bytes) : NULL;
-        if (bytes && !b->loads) {
+        b->loads = malloc(bytes);
+        if (!b->loads) {
             return PH_ERR_ALLOCATION_FAILED;
         }
         b->capacity = bytes;
@@ -918,16 +905,6 @@ PH_API ph_error_t ph_batch_load_status(const ph_batch_t *b, size_t i, int *os_er
     return b->loads[i];
 }
 
-static ph_error_t copy_digest(const batch_column *c, size_t i, ph_digest_t *out) {
-    if (c->statuses[i] == PH_SUCCESS) {
-        *out = c->shape;
-        memcpy(out->data, c->data + i * out->size, out->size);
-    } else {
-        memset(out, 0, sizeof(*out));
-    }
-    return c->statuses[i];
-}
-
 PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *b, size_t i, ph_algorithm_t a,
                                       ph_digest_t *out) {
     if (!out) {
@@ -938,20 +915,13 @@ PH_API ph_error_t ph_batch_get_digest(const ph_batch_t *b, size_t i, ph_algorith
         memset(out, 0, sizeof(*out));
         return PH_ERR_INVALID_ARGUMENT;
     }
-    return copy_digest(c, i, out);
-}
-
-PH_API ph_error_t ph_batch_get_digests(const ph_batch_t *b, ph_algorithm_t a, ph_digest_t *out,
-                                       ph_error_t *statuses, size_t capacity) {
-    const batch_column *c = b && b->available ? find_column(b, a) : NULL;
-    if (!c || capacity < b->count || b->count > SIZE_MAX / sizeof(*out) ||
-        (b->count && (!out || !statuses))) {
-        return PH_ERR_INVALID_ARGUMENT;
+    if (c->statuses[i] == PH_SUCCESS) {
+        *out = c->shape;
+        memcpy(out->data, c->data + i * out->size, out->size);
+    } else {
+        memset(out, 0, sizeof(*out));
     }
-    for (size_t i = 0; i < b->count; i++) {
-        statuses[i] = copy_digest(c, i, &out[i]);
-    }
-    return PH_SUCCESS;
+    return c->statuses[i];
 }
 
 PH_API ph_error_t ph_batch_get_column(const ph_batch_t *b, ph_algorithm_t a, ph_batch_column_t *out,

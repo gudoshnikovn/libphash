@@ -10,16 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Compare one query with many candidates or two equal-length arrays in one call.
-  Batch comparison accepts 64-bit hashes, digests and packed columns, with
-  per-position errors for digest metrics (#22).
+  Queries run against 64-bit hashes and packed columns, pairs also against digest
+  arrays, with per-position errors for digest metrics (#22).
 
 - `ph_compute_many()` and reusable `ph_batch_t` batches support all nine algorithms,
   per-digest statuses and compact results. Batches accept files, buffers or pixel
   views and report completed indices and file errors (#21).
 
 - `ph_get_last_os_error()` exposes the saved file error without a second path
-  lookup. `ph_algorithm_from_name_ex()`, `ph_digest_from_hex_ex()` and
-  `ph_hash_from_hex_ex()` report parse errors in a caller-provided buffer (#20).
+  lookup. `ph_digest_from_hex_ex()` reports the parse error in a caller-provided
+  buffer (#20).
 
 - `ph_get_build_features()`, format and decoder queries, `ph_detect_format()`,
   `ph_probe_memory()` and `ph_context_get_image_info()` expose build capabilities
@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bindings can initialize, read and apply a whole configuration with
   `ph_config_init()`, `ph_context_get_config()` and `ph_context_set_config()`.
-  Each setter has a matching getter. The public header exposes defaults, limits
+  Each setter has a matching getter. The public header exposes limits
   and `PH_HASH_FLAG()` and can be parsed before version header generation with
   compilers supporting `__has_include`. `ph_error_name()` and `ph_digest_kind_name()`
   return stable names for diagnostics and serialization (#19).

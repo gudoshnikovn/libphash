@@ -504,23 +504,16 @@ static void row_message_is_about_this_call(ph_context_t *ctx) {
     ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
 
     char msg[96];
-    ph_algorithm_t algo;
     ph_digest_t digest;
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
-                  ph_algorithm_from_name_ex("bad", &algo, msg, sizeof(msg)));
-    ASSERT(strstr(msg, "algorithm"));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
                   ph_digest_from_hex_ex("ahash.256:bits:00", &digest, msg, sizeof(msg)));
     ASSERT(strstr(msg, "revision"));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_hash_from_hex_ex("abc", &hash, msg, sizeof(msg)));
-    ASSERT(strstr(msg, "16"));
-    ASSERT(hash == 42);
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_hash_from_hex_ex("x", &hash, msg, 1));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_from_hex_ex("x", &digest, msg, 1));
     ASSERT_STR_EQ("", msg);
     msg[0] = 'x';
-    ASSERT_OK(ph_hash_from_hex_ex("0000000000000001", &hash, msg, 0));
+    ASSERT_OK(ph_digest_from_hex_ex("bits:00", &digest, msg, 0));
     ASSERT(msg[0] == 'x');
-    ASSERT_OK(ph_hash_from_hex_ex("0000000000000001", &hash, msg, sizeof(msg)));
+    ASSERT_OK(ph_digest_from_hex_ex("bits:00", &digest, msg, sizeof(msg)));
     ASSERT_STR_EQ("", msg);
 
     /* Produce a real, detailed message first: a load that fails inside the decoder. */

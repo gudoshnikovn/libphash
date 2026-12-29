@@ -136,8 +136,8 @@ After `ph_load_from_file()` returns `PH_ERR_IO`, use
 An empty file gives zero because the system calls succeeded. Branch on codes
 and use the English message for logs.
 
-For parsing without a context, pass a separate buffer and its size to
-`ph_algorithm_from_name_ex()`, `ph_digest_from_hex_ex()` or `ph_hash_from_hex_ex()`.
+To learn why a digest string was refused, pass a separate buffer and its size to
+[`ph_digest_from_hex_ex()`](../api/text.md#ph_digest_from_hex_ex), which needs no context.
 The buffer receives a reason on failure and an empty string on success.
 A NULL buffer or zero capacity disables writes.
 

@@ -197,8 +197,7 @@ static void digests(int mode) {
             errors[i] = ph_digest_compare(&d[pairs ? i : 0], &d[n + i], &scores[i]);
         }
     } else if (mode == 1) {
-        assert((pairs ? ph_digest_compare_pairs(d, n, d + n, n, scores, errors, n)
-                      : ph_digest_compare_many(d, d + n, n, scores, errors, n)) == PH_SUCCESS);
+        assert(ph_digest_compare_pairs(d, n, d + n, n, scores, errors, n) == PH_SUCCESS);
     } else {
         ph_batch_column_t right = c;
         right.data += n * c.digest_size;
@@ -243,6 +242,9 @@ static void bench_digest(ph_algorithm_t algorithm, int block) {
     const char *methods[] = {"scalar", "array", "column"};
     for (pairs = 0; pairs <= 1; pairs++) {
         for (int mode = 0; mode < 3; mode++) {
+            if (mode == 1 && !pairs) {
+                continue; /* The array call takes pairs only. */
+            }
             char label[100];
             snprintf(label, sizeof(label), "%s-%zu-%s", ph_algorithm_name(algorithm), size,
                      methods[mode]);
@@ -290,8 +292,10 @@ static ph_digest_t query_digest;
 
 static void access_batch(int expand) {
     if (expand) {
-        assert(ph_batch_get_digests(batch, PH_ALGO_PHASH, d, source, n) == PH_SUCCESS);
-        assert(ph_digest_compare_many(&query_digest, d, n, scores, errors, n) == PH_SUCCESS);
+        for (size_t i = 0; i < n; i++) {
+            source[i] = ph_batch_get_digest(batch, i, PH_ALGO_PHASH, &d[i]);
+            errors[i] = ph_digest_compare(&query_digest, &d[i], &scores[i]);
+        }
     } else {
         ph_batch_column_t view;
         assert(ph_batch_get_column(batch, PH_ALGO_PHASH, &view, sizeof(view)) == PH_SUCCESS);

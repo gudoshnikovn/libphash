@@ -111,7 +111,8 @@ Here `check` raises for a failed view request and `consume` reads the slice imme
 Keep the batch alive and prevent another run, successful configuration change or
 destruction while any slice exists. Treat the payload as canonical bytes. Casting to
 a native integer pointer can violate alignment and byte order. To return independent
-values instead, copy with `ph_batch_get_digests()` and keep the parallel statuses.
+values instead, copy the bytes together with the statuses, or call
+`ph_batch_get_digest()` for each index.
 
 ## Compare without copying the inputs
 

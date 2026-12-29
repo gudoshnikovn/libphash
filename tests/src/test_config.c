@@ -168,7 +168,7 @@ static void test_snapshot(void) {
     ASSERT_OK(ph_config_init(cfg, sizeof(future)));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_config(NULL, cfg));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(NULL, cfg));
-    ASSERT_INT_EQ(PH_DEFAULT_RADIAL_SAMPLES, cfg->radial_samples);
+    ASSERT_INT_EQ(0, cfg->radial_samples);
     ASSERT_OK(ph_context_set_config(worker, cfg));
     ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo_color_changed.jpeg"));
     uint64_t original, after;
@@ -184,7 +184,7 @@ static void test_snapshot(void) {
     ASSERT_UINT64_EQ(original, after);
     float gamma;
     ASSERT_OK(ph_context_get_gamma(ctx, &gamma));
-    ASSERT_FLOAT_EQ(PH_DEFAULT_GAMMA, gamma, 0.0001);
+    ASSERT_FLOAT_EQ(1.0, gamma, 0.0001);
     cfg->alpha_mode = PH_ALPHA_IGNORE;
     cfg->load_grayscale = -1;
     ASSERT_OK(ph_context_set_config(ctx, cfg));

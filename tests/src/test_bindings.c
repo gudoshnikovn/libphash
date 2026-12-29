@@ -12,7 +12,7 @@ static void config_errors(ph_context_t *ctx) {
     ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "phash_reduction_size=9"));
     ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "4..8"));
     ASSERT_OK(ph_context_get_config(ctx, &cfg));
-    ASSERT_INT_EQ(PH_DEFAULT_PHASH_REDUCTION_SIZE, cfg.phash_reduction_size);
+    ASSERT_INT_EQ(8, cfg.phash_reduction_size);
     ASSERT_OK(ph_context_set_config(ctx, &cfg));
     ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 180, 1, 1));

@@ -29,9 +29,8 @@ columns. Use separate batches for concurrent runs.
 
 A successful run can include failed images. Inspect `ph_batch_load_status(batch, i, &os_error)`
 for the load result and saved file error. A load failure appears in every column at that
-index. A hash failure affects only its own slot. Failed slots contain zeros. For bulk
-copies, pass `ph_batch_get_digests()` two arrays large enough for every input, including
-failures. For direct access see [bindings](bindings.md#batch-results).
+index. A hash failure affects only its own slot. Failed slots contain zeros. To
+read a whole column without copying it, see [bindings](bindings.md#batch-results).
 
 ### Budgeting a run
 
@@ -41,19 +40,17 @@ and pass it to `ph_batch_set_options()`. Both setters copy their input and accep
 restore defaults. The default thread count observes CPU affinity and quotas on Linux.
 Set `threads = 1` to run on the calling thread.
 
-`ph_batch_required_bytes(batch, count, &bytes)` checks overflow and reports the output
-allocation for that many inputs. Each input costs the sum of the selected digest sizes
+The results are a single allocation. Each input costs the sum of the selected digest sizes
 (including the configured BMH grid), one status per digest, one load status and one
 `int` for the file error. With four-byte statuses and integers, a million inputs and three
 64-bit algorithms take 44 MB, including 24 MB of payload. A million path pointers take
 another 8 MB on LP64. Budget separately for strings, input storage, the batch object
 and each worker's decoder and scratch space. Bound those with `threads` and `max_pixels`.
 
-Set `max_result_bytes` to reject oversized runs before starting workers. Zero disables the
-limit. Divide the budget by the one-image estimate to choose a chunk size. Consume each
-chunk before submitting the next. Indices start at zero for each chunk. Smaller runs
-reuse the allocation. Growth or a lowered limit below the retained capacity releases
-the old allocation before allocating again.
+Divide the budget by the cost of one input to choose a chunk size. Consume each chunk
+before submitting the next. Indices start at zero for each chunk. A run that fits the
+batch's allocation reuses it. A larger one releases it before allocating again, and
+`ph_batch_free()` releases the last.
 
 ### Cancellation and partial results
 
@@ -114,7 +111,7 @@ position keeps its input index, even if a comparison fails.
 | Input | One query | Equal-length pairs |
 | --- | --- | --- |
 | Native `uint64_t` | [ph_hamming_distance_many](../api/compare.md#ph_hamming_distance_many) | [ph_hamming_distance_pairs](../api/compare.md#ph_hamming_distance_pairs) |
-| `ph_digest_t` | [ph_digest_compare_many](../api/compare.md#ph_digest_compare_many) | [ph_digest_compare_pairs](../api/compare.md#ph_digest_compare_pairs) |
+| `ph_digest_t` | A loop over [ph_digest_compare](../api/compare.md#ph_digest_compare) | [ph_digest_compare_pairs](../api/compare.md#ph_digest_compare_pairs) |
 | Packed column | [ph_batch_column_compare_many](../api/compare.md#ph_batch_column_compare_many) | [ph_batch_column_compare_pairs](../api/compare.md#ph_batch_column_compare_pairs) |
 
 For native words, check that the algorithm, revision and settings agree. Supply N

@@ -408,31 +408,31 @@ PH_API ph_error_t ph_config_init(ph_config_t *config, size_t size) {
     }
     memset(config, 0, sizeof(*config));
     config->struct_size = size;
-    config->gray_r = PH_DEFAULT_GRAY_R;
-    config->gray_g = PH_DEFAULT_GRAY_G;
-    config->gray_b = PH_DEFAULT_GRAY_B;
-    config->phash_dct_size = PH_DEFAULT_PHASH_DCT_SIZE;
-    config->phash_reduction_size = PH_DEFAULT_PHASH_REDUCTION_SIZE;
-    config->mhash_alpha = PH_DEFAULT_MHASH_ALPHA;
-    config->mhash_level = PH_DEFAULT_MHASH_LEVEL;
-    config->mhash_size = PH_DEFAULT_MHASH_SIZE;
-    config->radial_projections = PH_DEFAULT_RADIAL_PROJECTIONS;
-    config->radial_samples = PH_DEFAULT_RADIAL_SAMPLES;
-    config->radial_sigma = PH_DEFAULT_RADIAL_SIGMA;
-    config->block_size = PH_DEFAULT_BLOCK_SIZE;
-    config->whash_mode = PH_DEFAULT_WHASH_MODE;
-    config->whash_remove_max_haar_ll = PH_DEFAULT_WHASH_REMOVE_MAX_HAAR_LL;
+    config->gray_r = PH_GRAY_R;
+    config->gray_g = PH_GRAY_G;
+    config->gray_b = PH_GRAY_B;
+    config->phash_dct_size = PH_DCT_SIZE;
+    config->phash_reduction_size = PH_DCT_REDUCTION_SIZE;
+    config->mhash_alpha = PH_MH_ALPHA;
+    config->mhash_level = PH_MH_LEVEL;
+    config->mhash_size = PH_MH_IMAGE_SIZE;
+    config->radial_projections = PH_RADIAL_PROJECTIONS;
+    config->radial_samples = PH_RADIAL_AUTO_SAMPLES;
+    config->radial_sigma = PH_RADIAL_DEFAULT_SIGMA;
+    config->block_size = PH_BLOCK_SIZE;
+    config->whash_mode = PH_WHASH_FAST;
+    config->whash_remove_max_haar_ll = 0;
     config->max_pixels = PH_DEFAULT_MAX_PIXELS;
-    config->decode_scale = PH_DEFAULT_DECODE_SCALE;
+    config->decode_scale = PH_DECODE_SCALE_FULL;
 
     /* Optimization Default: disabled by default for compatibility with
      * ColorHash and custom weights. */
-    config->load_grayscale = PH_DEFAULT_LOAD_GRAYSCALE;
-    config->alpha_mode = PH_DEFAULT_ALPHA_MODE;
+    config->load_grayscale = 0;
+    config->alpha_mode = PH_ALPHA_BLEND_GREY;
     /* Applying EXIF/WebP-metadata orientation defaults to on: an image hashed
      * "as the sensor stored it" instead of "as it displays" is a correctness
      * bug, not a neutral choice. See ph_context_set_auto_orient(). */
-    config->auto_orient = PH_DEFAULT_AUTO_ORIENT;
+    config->auto_orient = 1;
     config->gamma = PH_DEFAULT_GAMMA;
     return PH_SUCCESS;
 }

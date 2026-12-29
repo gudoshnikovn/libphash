@@ -454,30 +454,21 @@ PH_API ph_error_t ph_hash_to_hex(uint64_t hash, char *out, size_t out_size) {
 }
 
 PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out) {
-    return ph_hash_from_hex_ex(hex, out, NULL, 0);
-}
-
-PH_API ph_error_t ph_hash_from_hex_ex(const char *hex, uint64_t *out, char *message,
-                                      size_t capacity) {
     if (!hex || !out) {
-        ph_set_err_msg(message, capacity, "hex and out are required");
         return PH_ERR_INVALID_ARGUMENT;
     }
     uint64_t value = 0;
     for (int i = 0; i < 16; i++) {
         int nibble = ph_hex_nibble(hex[i]); /* also stops at a NUL before the 16th digit */
         if (nibble < 0) {
-            ph_set_err_msg(message, capacity, "expected 16 hexadecimal digits");
             return PH_ERR_INVALID_ARGUMENT;
         }
         value = (value << 4) | (uint64_t)nibble;
     }
     if (hex[16] != '\0') {
-        ph_set_err_msg(message, capacity, "more than 16 hexadecimal digits");
         return PH_ERR_INVALID_ARGUMENT;
     }
     *out = value;
-    ph_set_err_msg(message, capacity, "");
     return PH_SUCCESS;
 }
 
@@ -558,35 +549,20 @@ static int valid_outputs(size_t count, double *scores, ph_error_t *statuses, siz
            count <= SIZE_MAX / sizeof(*statuses) && (!count || (scores && statuses));
 }
 
-static ph_error_t compare_array(const ph_digest_t *left, int pairs, const ph_digest_t *right,
-                                size_t count, double *scores, ph_error_t *statuses,
-                                size_t capacity) {
-    if (!valid_outputs(count, scores, statuses, capacity) || count > SIZE_MAX / sizeof(*right) ||
-        (count && (!left || !right))) {
+PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
+                                          const ph_digest_t *right, size_t right_count,
+                                          double *scores, ph_error_t *statuses, size_t capacity) {
+    if (left_count != right_count || !valid_outputs(left_count, scores, statuses, capacity) ||
+        left_count > SIZE_MAX / sizeof(*left) || (left_count && (!left || !right))) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    for (size_t i = 0; i < count; i++) {
-        statuses[i] = ph_digest_compare(&left[pairs ? i : 0], &right[i], &scores[i]);
+    for (size_t i = 0; i < left_count; i++) {
+        statuses[i] = ph_digest_compare(&left[i], &right[i], &scores[i]);
         if (statuses[i] != PH_SUCCESS) {
             scores[i] = nan("");
         }
     }
     return PH_SUCCESS;
-}
-
-PH_API ph_error_t ph_digest_compare_many(const ph_digest_t *query, const ph_digest_t *digests,
-                                         size_t count, double *scores, ph_error_t *statuses,
-                                         size_t capacity) {
-    return compare_array(query, 0, digests, count, scores, statuses, capacity);
-}
-
-PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
-                                          const ph_digest_t *right, size_t right_count,
-                                          double *scores, ph_error_t *statuses, size_t capacity) {
-    if (left_count != right_count) {
-        return PH_ERR_INVALID_ARGUMENT;
-    }
-    return compare_array(left, 1, right, left_count, scores, statuses, capacity);
 }
 
 static int column_shape(const ph_batch_column_t *c, ph_digest_t *shape) {

@@ -65,32 +65,25 @@ static void check_arrays(void) {
     a[8].kind = b[8].kind = 255;
     double scores[11] = {[10] = 23};
     ph_error_t statuses[11] = {[10] = PH_ERR_IO};
-    for (int pairs = 0; pairs <= 1; pairs++) {
-        if (pairs) {
-            ASSERT_OK(ph_digest_compare_pairs(a, 10, b, 10, scores, statuses, 10));
-        } else {
-            ASSERT_OK(ph_digest_compare_many(a, b, 10, scores, statuses, 10));
-        }
-        for (size_t i = 0; i < 10; i++) {
-            double expected = 0;
-            ph_error_t err = ph_digest_compare(&a[pairs ? i : 0], &b[i], &expected);
-            ASSERT(statuses[i] == err);
-            ASSERT(err == PH_SUCCESS ? scores[i] == expected : isnan(scores[i]));
-        }
-        ASSERT(scores[10] == 23 && statuses[10] == PH_ERR_IO);
+    ASSERT_OK(ph_digest_compare_pairs(a, 10, b, 10, scores, statuses, 10));
+    for (size_t i = 0; i < 10; i++) {
+        double expected = 0;
+        ph_error_t err = ph_digest_compare(&a[i], &b[i], &expected);
+        ASSERT(statuses[i] == err);
+        ASSERT(err == PH_SUCCESS ? scores[i] == expected : isnan(scores[i]));
     }
+    ASSERT(scores[10] == 23 && statuses[10] == PH_ERR_IO);
     ASSERT(statuses[1] == PH_ERR_REVISION_MISMATCH && statuses[4] == PH_SUCCESS);
     ASSERT(statuses[6] == PH_ERR_NO_STRUCTURE);
-    ASSERT_OK(ph_digest_compare_many(NULL, NULL, 0, NULL, NULL, 0));
     ASSERT_OK(ph_digest_compare_pairs(NULL, 0, NULL, 0, NULL, NULL, 0));
     ASSERT(ph_digest_compare_pairs(a, 1, b, 2, scores, statuses, 2) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(a, b, 1, NULL, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(a, b, 1, scores, NULL, 1) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(NULL, b, 1, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(a, NULL, 1, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(a, b, 2, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_digest_compare_many(a, b, SIZE_MAX / sizeof(*a) + 1, scores, statuses, SIZE_MAX) ==
-           PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(a, 1, b, 1, NULL, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(a, 1, b, 1, scores, NULL, 1) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(NULL, 1, b, 1, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(a, 1, NULL, 1, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(a, 2, b, 2, scores, statuses, 1) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_digest_compare_pairs(a, SIZE_MAX / sizeof(*a) + 1, b, SIZE_MAX / sizeof(*a) + 1,
+                                   scores, statuses, SIZE_MAX) == PH_ERR_INVALID_ARGUMENT);
 }
 
 static void columns(void) {

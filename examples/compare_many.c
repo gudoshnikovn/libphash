@@ -51,18 +51,6 @@ static ph_error_t compare_files(ph_batch_t *batch, const char *const *paths) {
     double scores[2];
     ph_error_t statuses[2];
     err = ph_batch_column_compare_many(&query, &column, scores, statuses, 2);
-    if (err != PH_SUCCESS) {
-        return err;
-    }
-    print_scores(scores, statuses);
-
-    /* If the application already owns separate digests, compare those directly. */
-    ph_digest_t digests[2] = {query};
-    err = ph_batch_get_digest(batch, 1, PH_ALGO_PHASH, &digests[1]);
-    if (err != PH_SUCCESS) {
-        return err;
-    }
-    err = ph_digest_compare_many(&query, digests, 2, scores, statuses, 2);
     if (err == PH_SUCCESS) {
         print_scores(scores, statuses);
     }

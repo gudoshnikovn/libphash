@@ -127,10 +127,10 @@ void ph_haar_2d_level_inverse(float *data, int size, int stride, float *temp_row
 const float *ph_get_dct_matrix_32(void);
 
 #define PH_HASH_FLAGS_ALL     (PH_HASH_AHASH | PH_HASH_DHASH | PH_HASH_PHASH | PH_HASH_WHASH)
-#define PH_DCT_SIZE           PH_DEFAULT_PHASH_DCT_SIZE
-#define PH_DCT_REDUCTION_SIZE PH_DEFAULT_PHASH_REDUCTION_SIZE
+#define PH_DCT_SIZE           32
+#define PH_DCT_REDUCTION_SIZE 8
 #define PH_CORE_HASH_SIZE     8 // Standard 8x8 grid for ahash/dhash/phash
-#define PH_BLOCK_SIZE         PH_DEFAULT_BLOCK_SIZE
+#define PH_BLOCK_SIZE         16
 #define PH_HAAR_SCALE         1.41421356237 // sqrt(2) for Haar wavelet normalization
 /* Radial: 180 angles over [0, pi) -- the Radon transform is symmetric, so 180 covers the
  * whole circle -- reduced by a 1D DCT to 40 coefficients, which are the hash. Both
@@ -145,8 +145,8 @@ const float *ph_get_dct_matrix_32(void);
  *   3x3 windows of that grid, stride 4, give 8 * 8 = 64 windows of 9 values
  *   64 * 9 = 576 bits = 72 bytes
  */
-#define PH_MH_ALPHA           PH_DEFAULT_MHASH_ALPHA
-#define PH_MH_LEVEL           PH_DEFAULT_MHASH_LEVEL
+#define PH_MH_ALPHA           2.0f
+#define PH_MH_LEVEL           1.0f
 #define PH_MH_EQUALIZE_LEVELS 256
 #define PH_MH_GRID            31
 
@@ -155,7 +155,7 @@ const float *ph_get_dct_matrix_32(void);
  * because the ratio between the kernel's scale and the block grid is the one thing in
  * this algorithm that decides what it sees. The default is pHash's: a sweep of the
  * alternatives finds none better -- see docs/algorithm-provenance.md. */
-#define PH_MH_IMAGE_SIZE       PH_DEFAULT_MHASH_SIZE
+#define PH_MH_IMAGE_SIZE       512
 #define PH_MH_MIN_IMAGE_SIZE   PH_MHASH_SIZE_MIN
 #define PH_MH_MAX_IMAGE_SIZE   PH_MHASH_SIZE_MAX
 #define PH_MH_BLOCK_PIXELS     16
@@ -166,12 +166,12 @@ const float *ph_get_dct_matrix_32(void);
 #define PH_MH_BITS  (PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOWS_PER_AXIS * PH_MH_WINDOW * PH_MH_WINDOW)
 #define PH_MH_BYTES (PH_MH_BITS / 8)
 
-#define PH_RADIAL_PROJECTIONS   PH_DEFAULT_RADIAL_PROJECTIONS
+#define PH_RADIAL_PROJECTIONS   180
 #define PH_RADIAL_COEFFS        40
 #define PH_RADIAL_SHORT_SIDE    256
-#define PH_RADIAL_DEFAULT_SIGMA PH_DEFAULT_RADIAL_SIGMA
+#define PH_RADIAL_DEFAULT_SIGMA 1.0f
 /* Internal sentinel. Explicit sample counts still start at two. */
-#define PH_RADIAL_AUTO_SAMPLES  PH_DEFAULT_RADIAL_SAMPLES
+#define PH_RADIAL_AUTO_SAMPLES  0
 
 int ph_radial_samples(int w, int h);
 void ph_radial_size(int *w, int *h);

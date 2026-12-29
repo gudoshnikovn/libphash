@@ -469,126 +469,6 @@ PH_NODISCARD PH_API ph_error_t ph_create(ph_context_t **out_ctx);
  */
 PH_API void ph_free(ph_context_t *ctx);
 
-/** @brief Default for @c gray_r.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_GRAY_R 38
-
-/** @brief Default for @c gray_g.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_GRAY_G 75
-
-/** @brief Default for @c gray_b.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_GRAY_B 15
-
-/** @brief Default for @c phash_dct_size.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_PHASH_DCT_SIZE 32
-
-/** @brief Default for @c phash_reduction_size.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_PHASH_REDUCTION_SIZE 8
-
-/** @brief Default for @c mhash_alpha.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_MHASH_ALPHA 2.0f
-
-/** @brief Default for @c mhash_level.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_MHASH_LEVEL 1.0f
-
-/** @brief Default for @c mhash_size.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_MHASH_SIZE 512
-
-/** @brief Default for @c radial_projections.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_RADIAL_PROJECTIONS 180
-
-/** @brief Default for @c radial_samples.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_RADIAL_SAMPLES 0
-
-/** @brief Default for @c radial_sigma.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_RADIAL_SIGMA 1.0f
-
-/** @brief Default for @c block_size.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_BLOCK_SIZE 16
-
-/** @brief Default for @c whash_mode.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_WHASH_MODE PH_WHASH_FAST
-
-/** @brief Default for @c whash_remove_max_haar_ll.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_WHASH_REMOVE_MAX_HAAR_LL 0
-
-/** @brief Default for @c max_pixels.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_MAX_PIXELS ((uint64_t)256 * 1024 * 1024)
-
-/** @brief Default for @c decode_scale.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_DECODE_SCALE PH_DECODE_SCALE_FULL
-
-/** @brief Default for @c load_grayscale.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_LOAD_GRAYSCALE 0
-
-/** @brief Default for @c alpha_mode.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_ALPHA_MODE PH_ALPHA_BLEND_GREY
-
-/** @brief Default for @c auto_orient.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_AUTO_ORIENT 1
-
-/** @brief Default for @c gamma.
- * @ingroup params
- * @since 2.1.0
- */
-#define PH_DEFAULT_GAMMA 1.0f
-
 /** @brief Phash dct size min.
  * @ingroup params
  * @since 2.1.0
@@ -1745,20 +1625,6 @@ PH_API const char *ph_algorithm_name(ph_algorithm_t algo);
 PH_NODISCARD PH_API ph_error_t ph_algorithm_from_name(const char *name, ph_algorithm_t *out_algo);
 
 /**
- * @brief Like ph_algorithm_from_name() with an optional diagnostic buffer.
- * @param name Input as in ph_algorithm_from_name().
- * @param[out] out_algo Result, untouched on failure.
- * @param[out] message Receives a NUL-terminated reason on failure or an empty string
- * on success. Use a separate buffer. NULL disables diagnostics.
- * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT as in ph_algorithm_from_name().
- * @since 2.1.0
- * @ingroup algorithms
- */
-PH_NODISCARD PH_API ph_error_t ph_algorithm_from_name_ex(const char *name, ph_algorithm_t *out_algo,
-                                                         char *message, size_t capacity);
-
-/**
  * @brief The revision of an algorithm's values: a number that a release raises whenever it
  * changes what the algorithm computes.
  *
@@ -2199,20 +2065,6 @@ PH_NODISCARD PH_API ph_error_t ph_hash_to_hex(uint64_t hash, char *out, size_t o
  */
 PH_NODISCARD PH_API ph_error_t ph_hash_from_hex(const char *hex, uint64_t *out);
 
-/**
- * @brief Like ph_hash_from_hex() with an optional diagnostic buffer.
- * @param hex Input as in ph_hash_from_hex().
- * @param[out] out Result, untouched on failure.
- * @param[out] message Receives a NUL-terminated reason on failure or an empty string
- * on success. Use a separate buffer. NULL disables diagnostics.
- * @param capacity Buffer size in bytes including the terminator. Zero disables writes.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT as in ph_hash_from_hex().
- * @since 2.1.0
- * @ingroup text
- */
-PH_NODISCARD PH_API ph_error_t ph_hash_from_hex_ex(const char *hex, uint64_t *out, char *message,
-                                                   size_t capacity);
-
 /** @brief Read-only build descriptor owned by the library. All strings have static lifetime.
  * @ingroup build
  * @since 2.1.0
@@ -2550,8 +2402,6 @@ typedef struct {
     size_t struct_size; ///< Structure size in bytes. @since 2.1.0
     int threads; ///< Zero selects available CPUs, one runs inline. Negative values are invalid.
                  ///< @since 2.1.0
-    size_t max_result_bytes; ///< Output allocation limit in bytes on the next run. Zero means
-                             ///< unlimited. @since 2.1.0
     ph_batch_continue_fn
         should_continue; ///< Return zero to stop claiming work. Started items finish. @since 2.1.0
     ph_batch_progress_fn
@@ -2585,15 +2435,6 @@ PH_NODISCARD PH_API ph_error_t ph_batch_set_options(ph_batch_t *batch,
  */
 PH_NODISCARD PH_API ph_error_t ph_batch_set_config(ph_batch_t *batch, const ph_config_t *config);
 
-/** @brief Returns output bytes for count items, excluding workers and inputs. The query ignores the
- * configured limit.
- * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for NULL arguments or overflow.
- * @ingroup batch
- * @since 2.1.0
- */
-PH_NODISCARD PH_API ph_error_t ph_batch_required_bytes(const ph_batch_t *batch, size_t count,
-                                                       size_t *bytes);
-
 /** @brief Borrowed encoded image. Fixed array element layout.
  * @ingroup batch
  * @since 2.1.0
@@ -2617,7 +2458,7 @@ typedef struct {
 /** @brief Hashes paths (UTF-8 on Windows) synchronously. Each input is loaded once. NULL is valid
  * for an empty array. Item failures do not stop processing.
  * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
- * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Invalid arrays or overflow give @c PH_ERR_INVALID_ARGUMENT.
  * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
  * @ingroup batch
  * @since 2.1.0
@@ -2627,7 +2468,7 @@ PH_NODISCARD PH_API ph_error_t ph_batch_hash_files(ph_batch_t *batch, const char
 
 /** @brief Hashes encoded buffers with the execution and status rules of ph_batch_hash_files().
  * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
- * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Invalid arrays or overflow give @c PH_ERR_INVALID_ARGUMENT.
  * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
  * @ingroup batch
  * @since 2.1.0
@@ -2638,7 +2479,7 @@ PH_NODISCARD PH_API ph_error_t ph_batch_hash_buffers(ph_batch_t *batch,
 
 /** @brief Hashes pixel views with the execution and status rules of ph_batch_hash_files().
  * @return @c PH_SUCCESS if all items ran or @c PH_ERR_CANCELLED if any were skipped.
- * Invalid arrays, overflow or excess output size give @c PH_ERR_INVALID_ARGUMENT.
+ * Invalid arrays or overflow give @c PH_ERR_INVALID_ARGUMENT.
  * Failure to prepare storage or workers gives @c PH_ERR_ALLOCATION_FAILED.
  * @ingroup batch
  * @since 2.1.0
@@ -2691,17 +2532,6 @@ PH_NODISCARD PH_API ph_error_t ph_batch_get_column(const ph_batch_t *batch,
                                                    ph_algorithm_t algorithm, ph_batch_column_t *out,
                                                    size_t out_size);
 
-/** @brief Copies one column into two caller arrays in input order. Both must hold capacity
- * elements, at least the run length. Failed digests are zero.
- * @return @c PH_SUCCESS regardless of slot statuses or @c PH_ERR_INVALID_ARGUMENT for
- * insufficient capacity, invalid arguments or unavailable results.
- * @ingroup batch
- * @since 2.1.0
- */
-PH_NODISCARD PH_API ph_error_t ph_batch_get_digests(const ph_batch_t *batch,
-                                                    ph_algorithm_t algorithm, ph_digest_t *digests,
-                                                    ph_error_t *statuses, size_t capacity);
-
 /** @brief Compare one 64-bit hash with an array in input order.
  * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
  * and revision information separately and check compatibility before calling.
@@ -2729,21 +2559,6 @@ PH_NODISCARD PH_API ph_error_t ph_hamming_distance_many(uint64_t query, const ui
 PH_NODISCARD PH_API ph_error_t ph_hamming_distance_pairs(const uint64_t *left, size_t left_count,
                                                          const uint64_t *right, size_t right_count,
                                                          uint8_t *distances, size_t capacity);
-
-/** @brief Compare one digest with an array in input order.
- * Write the ph_digest_compare() score and status per position. A failed position gets
- * NaN and its error code. Always check statuses before interpreting scores.
- * Supply capacity elements in each output, at least the input count. Outputs must
- * be disjoint from each other and inputs. Empty inputs allow NULL buffers and query.
- * @return @c PH_SUCCESS after processing every slot, even if some failed, or
- * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
- * @ingroup compare
- * @since 2.1.0
- */
-PH_NODISCARD PH_API ph_error_t ph_digest_compare_many(const ph_digest_t *query,
-                                                      const ph_digest_t *digests, size_t count,
-                                                      double *scores, ph_error_t *statuses,
-                                                      size_t capacity);
 
 /** @brief Compare equal-length arrays element by element in input order.
  * Write the ph_digest_compare() score and status per position. A failed position gets
