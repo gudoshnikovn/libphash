@@ -2702,6 +2702,102 @@ PH_NODISCARD PH_API ph_error_t ph_batch_get_digests(const ph_batch_t *batch,
                                                     ph_algorithm_t algorithm, ph_digest_t *digests,
                                                     ph_error_t *statuses, size_t capacity);
 
+/** @brief Compare one 64-bit hash with an array in input order.
+ * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
+ * and revision information separately and check compatibility before calling.
+ * Supply capacity bytes, at least the input count. The output must not overlap
+ * either input. Empty arrays allow NULL buffers.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a missing buffer,
+ * invalid length or insufficient capacity. Errors leave the output unchanged.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_hamming_distance_many(uint64_t query, const uint64_t *hashes,
+                                                        size_t count, uint8_t *distances,
+                                                        size_t capacity);
+
+/** @brief Compare equal-length arrays element by element in input order.
+ * Write one ph_hamming_distance() in [0, 64] per position. Keep algorithm, configuration
+ * and revision information separately and check compatibility before calling.
+ * Supply capacity bytes, at least the input count. The output must not overlap
+ * either input. Empty arrays allow NULL buffers.
+ * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for a missing buffer,
+ * invalid length or insufficient capacity. Errors leave the output unchanged.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_hamming_distance_pairs(const uint64_t *left, size_t left_count,
+                                                         const uint64_t *right, size_t right_count,
+                                                         uint8_t *distances, size_t capacity);
+
+/** @brief Compare one digest with an array in input order.
+ * Write the ph_digest_compare() score and status per position. A failed position gets
+ * NaN and its error code. Always check statuses before interpreting scores.
+ * Supply capacity elements in each output, at least the input count. Outputs must
+ * be disjoint from each other and inputs. Empty inputs allow NULL buffers and query.
+ * @return @c PH_SUCCESS after processing every slot, even if some failed, or
+ * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_digest_compare_many(const ph_digest_t *query,
+                                                      const ph_digest_t *digests, size_t count,
+                                                      double *scores, ph_error_t *statuses,
+                                                      size_t capacity);
+
+/** @brief Compare equal-length arrays element by element in input order.
+ * Write the ph_digest_compare() score and status per position. A failed position gets
+ * NaN and its error code. Always check statuses before interpreting scores.
+ * Supply capacity elements in each output, at least the input count. Outputs must
+ * be disjoint from each other and inputs. Empty inputs allow NULL buffers.
+ * @return @c PH_SUCCESS after processing every slot, even if some failed, or
+ * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
+                                                       const ph_digest_t *right, size_t right_count,
+                                                       double *scores, ph_error_t *statuses,
+                                                       size_t capacity);
+
+/** @brief Compare one query with a compact column in input order.
+ * Write the ph_digest_compare() score and status per position. A failed position gets
+ * NaN and its error code. Always check statuses before interpreting scores.
+ * Accepts ph_batch_get_column() views or equivalent caller-owned columns. Keep both
+ * the descriptor and its storage valid and unchanged until return. Failed input slots
+ * propagate their status before comparison without reading their bytes.
+ * Supply capacity elements in each output, at least the input count. Outputs must
+ * be disjoint from each other and inputs. Empty inputs allow NULL buffers and query.
+ * Column descriptors are required even when empty. See ph_batch_column_t.
+ * @return @c PH_SUCCESS after processing every slot, even if some failed, or
+ * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
+                                                            const ph_batch_column_t *column,
+                                                            double *scores, ph_error_t *statuses,
+                                                            size_t capacity);
+
+/** @brief Compare equal-length columns element by element in input order.
+ * Write the ph_digest_compare() score and status per position. A failed position gets
+ * NaN and its error code. Always check statuses before interpreting scores.
+ * Accepts ph_batch_get_column() views or equivalent caller-owned columns. Keep both
+ * the descriptor and its storage valid and unchanged until return. Failed input slots
+ * propagate their status before comparison (left first) without reading their bytes.
+ * Supply capacity elements in each output, at least the input count. Outputs must
+ * be disjoint from each other and inputs. Empty inputs allow NULL buffers.
+ * Column descriptors are required even when empty. See ph_batch_column_t.
+ * @return @c PH_SUCCESS after processing every slot, even if some failed, or
+ * @c PH_ERR_INVALID_ARGUMENT for invalid arguments, lengths or capacity, with no writes.
+ * @ingroup compare
+ * @since 2.1.0
+ */
+PH_NODISCARD PH_API ph_error_t ph_batch_column_compare_pairs(const ph_batch_column_t *left,
+                                                             const ph_batch_column_t *right,
+                                                             double *scores, ph_error_t *statuses,
+                                                             size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

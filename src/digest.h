@@ -73,6 +73,9 @@ static inline int ph_digests_comparable_as(const ph_digest_t *a, const ph_digest
            !ph_digest_algorithms_differ(a, b) && !ph_digest_revisions_differ(a, b);
 }
 
+/* Caller has checked both histogram shapes. */
+ph_error_t ph_histogram_bytes(const uint8_t *a, const uint8_t *b, int size, double *out_similarity);
+
 /* Same contract as the public ph_hamming_distance_digest(), but always the scalar path,
  * even on a build with a SIMD-capable target. Exists only so
  * tests/src/test_simd_equivalence.c can compare the two against each other; production

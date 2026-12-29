@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Compare one query with many candidates or two equal-length arrays in one call.
+  Batch comparison accepts 64-bit hashes, digests and packed columns, with
+  per-position errors for digest metrics (#22).
+
 - `ph_compute_many()` and reusable `ph_batch_t` batches support all nine algorithms,
   per-digest statuses and compact results. Batches accept files, buffers or pixel
   views and report completed indices and file errors (#21).

@@ -868,6 +868,40 @@ every algorithm on the loaded `photo.jpeg`. Its JSON carries a `schema` number t
 what the metrics measure; it changes whenever a metric keeps its name but starts timing
 different work, so two runs are comparable only when their schemas match.
 
+#### Batch comparison benchmarks
+
+Run on native hardware from the repository root. Record the CPU, instruction set,
+OS, compiler version, build flags and container CPU limits with each CSV. Use an
+optimized library and compile the driver separately with assertions enabled.
+
+```sh
+make -j8 libphash.a
+cc -O3 -ffp-contract=off -std=c17 -Iinclude -Igenerated scripts/bench/compare.c \
+    libphash.a -lm -pthread -o build/compare
+build/compare > build/compare.csv
+```
+
+On Linux x86-64 pass `-msse4.2 -mpopcnt` to the driver to match the library baseline.
+For an AVX2-capable host repeat with `-mavx2` on the driver only. AArch64 includes
+the NEON experiment. These prototypes are confined to the benchmark. Check compiler
+vectorization reports alongside timings. The native loops use compiler popcount
+builtins, which can themselves be vectorized.
+
+The driver verifies scores against scalar calls. It reports median microseconds and
+millions of comparisons per second for 31 samples after three warmups. Small sizes
+repeat within a sample. Synthetic arrays use a fixed seed. Times exclude allocation,
+initialization and verification. Repeated scans can reuse cache. Compare the small
+arrays with 16,000,003 words (128 MB per input), recording the host cache size.
+Word outputs use one, two or four bytes per entry. Digest outputs use one double and
+one status. Column tests share metadata and scan packed bytes and source statuses.
+
+With CFFI and NumPy 2 installed, run
+`python3 scripts/bench/compare.py path/to/libphash.so` against a shared Release build.
+The Python driver uses seven samples for scalar FFI loops and list conversion,
+31 otherwise, after three warmups. It reports conversion separately and uses an
+extra preallocated eight-byte word per entry for NumPy XOR. Pool timings include
+submitting work to existing threads. Compare timings on the same machine.
+
 #### Measurement methodology
 
 Every mode warms up before measuring and then times each iteration separately,

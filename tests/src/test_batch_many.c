@@ -27,6 +27,39 @@ static void compare(ph_batch_t *batch, ph_context_t *ctx) {
         ASSERT(view.count == 2 && view.digest_size == expected.size && view.algorithm == a &&
                view.kind == expected.kind && view.revision == expected.revision);
         ASSERT_OK(ph_batch_get_digests(batch, a, all, errors, 2));
+        double scores[2], ref = 0;
+        ph_error_t results[2];
+        /* Different bytes on each side catch a swapped offset or a self-comparison.
+         * Offset the packed copy by one byte even for multi-byte features. */
+        ph_digest_t other[2] = {expected, expected};
+        uint8_t packed[2 * PH_DIGEST_MAX_BYTES + 1];
+        for (size_t k = 0; k < 2; k++) {
+            other[k].data[k % expected.size] ^= 0x55;
+            memcpy(packed + 1 + k * expected.size, other[k].data, expected.size);
+        }
+        ph_batch_column_t second = view;
+        second.data = packed + 1;
+        for (int mode = 0; mode < 4; mode++) {
+            switch (mode) {
+                case 0:
+                    ASSERT_OK(ph_digest_compare_many(&expected, other, 2, scores, results, 2));
+                    break;
+                case 1:
+                    ASSERT_OK(ph_digest_compare_pairs(all, 2, other, 2, scores, results, 2));
+                    break;
+                case 2:
+                    ASSERT_OK(ph_batch_column_compare_many(&expected, &second, scores, results, 2));
+                    break;
+                default:
+                    ASSERT_OK(ph_batch_column_compare_pairs(&view, &second, scores, results, 2));
+                    break;
+            }
+            for (int k = 0; k < 2; k++) {
+                ph_error_t err = ph_digest_compare(&expected, &other[k], &ref);
+                ASSERT(results[k] == err);
+                ASSERT(err == PH_SUCCESS ? scores[k] == ref : isnan(scores[k]));
+            }
+        }
         for (size_t i = 0; i < 2; i++) {
             ASSERT_OK(errors[i]);
             ASSERT_OK(view.statuses[i]);
@@ -218,6 +251,13 @@ static void failures(void) {
         ph_digest_t copies[16];
         ph_error_t statuses[16];
         ASSERT_OK(ph_batch_get_digests(b, PH_ALGO_AHASH, copies, statuses, 16));
+        double scores[16];
+        ph_error_t results[16];
+        ASSERT_OK(ph_batch_column_compare_many(&copies[1], &view, scores, results, 16));
+        for (int k = 0; k < 16; k++) {
+            ASSERT(results[k] == statuses[k]);
+            ASSERT(k == 1 ? scores[k] == 0 : isnan(scores[k]));
+        }
         int completed = atomic_load(&progress);
         ASSERT(completed >= 2 && completed < 16);
         for (int i = 0; i < 16; i++) {

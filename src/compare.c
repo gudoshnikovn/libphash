@@ -35,10 +35,10 @@ PH_API int ph_hamming_distance(uint64_t hash1, uint64_t hash2) { return popcount
  * both for the bytes the word loop leaves, and standalone (over the whole digest) by
  * ph_hamming_distance_digest_scalar(), which exists only so
  * tests/src/test_simd_equivalence.c can compare the two against each other. */
-static int hamming_scalar_tail(const ph_digest_t *a, const ph_digest_t *b, size_t start,
+static int hamming_scalar_tail(const uint8_t *a, const uint8_t *b, size_t len, size_t start,
                                int total) {
-    for (size_t i = start; i < a->size; i++) {
-        uint8_t x = a->data[i] ^ b->data[i];
+    for (size_t i = start; i < len; i++) {
+        uint8_t x = a[i] ^ b[i];
 #if defined(__GNUC__) || defined(__clang__)
         total += __builtin_popcount(x);
 #else
@@ -55,7 +55,19 @@ int ph_hamming_distance_digest_scalar(const ph_digest_t *a, const ph_digest_t *b
     if (!ph_digests_comparable_as(a, b, PH_DIGEST_KIND_BITS)) {
         return -1;
     }
-    return hamming_scalar_tail(a, b, 0, 0);
+    return hamming_scalar_tail(a->data, b->data, a->size, 0, 0);
+}
+
+static int hamming_bytes(const uint8_t *a, const uint8_t *b, size_t len) {
+    int total = 0;
+    size_t i = 0;
+    for (; i + 8 <= len; i += 8) {
+        uint64_t wa, wb;
+        memcpy(&wa, &a[i], sizeof(wa));
+        memcpy(&wb, &b[i], sizeof(wb));
+        total += popcount64(wa ^ wb);
+    }
+    return hamming_scalar_tail(a, b, len, i, total);
 }
 
 /* Eight bytes at a time, then the byte tail. The words are read with memcpy(): the digest's
@@ -68,16 +80,27 @@ PH_API int ph_hamming_distance_digest(const ph_digest_t *a, const ph_digest_t *b
         return -1;
     }
 
-    size_t len = a->size;
-    int total = 0;
-    size_t i = 0;
-    for (; i + 8 <= len; i += 8) {
-        uint64_t wa, wb;
-        memcpy(&wa, &a->data[i], sizeof(wa));
-        memcpy(&wb, &b->data[i], sizeof(wb));
-        total += popcount64(wa ^ wb);
+    return hamming_bytes(a->data, b->data, a->size);
+}
+
+static double l2_bytes(const uint8_t *a, const uint8_t *b, int size, int wide) {
+    if (wide) {
+        double sum = 0;
+        for (int i = 0; i + 1 < size; i += 2) {
+            double va = ph_read_i16_be(&a[i]) / (double)PH_VECTOR16_SCALE;
+            double vb = ph_read_i16_be(&b[i]) / (double)PH_VECTOR16_SCALE;
+            double diff = va - vb;
+            sum += diff * diff;
+        }
+        return sqrt(sum);
     }
-    return hamming_scalar_tail(a, b, i, total);
+
+    double sum = 0;
+    for (int i = 0; i < size; i++) {
+        double diff = a[i] - b[i];
+        sum += diff * diff;
+    }
+    return sqrt(sum);
 }
 
 /* Euclidean distance over a feature vector, in the features' own units.
@@ -104,26 +127,12 @@ PH_API double ph_l2_distance(const ph_digest_t *a, const ph_digest_t *b) {
             return -1.0;
         }
 
-        double sum = 0;
-        for (int i = 0; i + 1 < a->size; i += 2) {
-            double va = ph_read_i16_be(&a->data[i]) / (double)PH_VECTOR16_SCALE;
-            double vb = ph_read_i16_be(&b->data[i]) / (double)PH_VECTOR16_SCALE;
-            double diff = va - vb;
-            sum += diff * diff;
-        }
-        return sqrt(sum);
+        return l2_bytes(a->data, b->data, a->size, 1);
     }
-
     if (!ph_digests_comparable_as(a, b, PH_DIGEST_KIND_VECTOR)) {
         return -1.0;
     }
-
-    double sum = 0;
-    for (int i = 0; i < a->size; i++) {
-        double diff = a->data[i] - b->data[i];
-        sum += diff * diff;
-    }
-    return sqrt(sum);
+    return l2_bytes(a->data, b->data, a->size, 0);
 }
 
 PH_API double ph_similarity(uint64_t a, uint64_t b) {
@@ -481,43 +490,172 @@ PH_API ph_error_t ph_digest_vector16_value(const ph_digest_t *digest, size_t ind
     return PH_SUCCESS;
 }
 
+/* Validate once per pair of shapes. Columns share a shape across all rows. */
+static ph_error_t comparison_shape(const ph_digest_t *a, const ph_digest_t *b) {
+    if (ph_digest_revisions_differ(a, b)) {
+        return PH_ERR_REVISION_MISMATCH;
+    }
+    if (a->kind != b->kind || a->kind == PH_DIGEST_KIND_UNSPECIFIED ||
+        a->kind >= PH_DIGEST_KIND_COUNT ||
+        !ph_digests_comparable_as(a, b, (ph_digest_kind_t)a->kind) ||
+        (a->kind == PH_DIGEST_KIND_VECTOR16 && a->size % 2 != 0)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    return PH_SUCCESS;
+}
+
+static ph_error_t compare_bytes(const ph_digest_t *shape, const uint8_t *a, const uint8_t *b,
+                                double *score) {
+    switch (shape->kind) {
+        case PH_DIGEST_KIND_BITS:
+            *score = hamming_bytes(a, b, shape->size);
+            return PH_SUCCESS;
+        case PH_DIGEST_KIND_COEFFICIENTS:
+            return radial_peak(a, b, shape->size, 0, score);
+        case PH_DIGEST_KIND_HISTOGRAM:
+            return ph_histogram_bytes(a, b, shape->size, score);
+        default: /* The two validated vector encodings. */
+            *score = l2_bytes(a, b, shape->size, shape->kind == PH_DIGEST_KIND_VECTOR16);
+            return PH_SUCCESS;
+    }
+}
+
 PH_API ph_error_t ph_digest_compare(const ph_digest_t *a, const ph_digest_t *b, double *score) {
     if (!a || !b || !score) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    if (ph_digest_revisions_differ(a, b)) {
-        return PH_ERR_REVISION_MISMATCH;
-    }
-    if (a->kind != b->kind) {
+    ph_error_t status = comparison_shape(a, b);
+    return status == PH_SUCCESS ? compare_bytes(a, a->data, b->data, score) : status;
+}
+
+PH_API ph_error_t ph_hamming_distance_many(uint64_t query, const uint64_t *hashes, size_t count,
+                                           uint8_t *distances, size_t capacity) {
+    if (count > capacity || count > SIZE_MAX / sizeof(*hashes) ||
+        (count && (!hashes || !distances))) {
         return PH_ERR_INVALID_ARGUMENT;
     }
-    double result;
-    ph_error_t status = PH_SUCCESS;
-    switch (a->kind) {
-        case PH_DIGEST_KIND_BITS:
-            result = ph_hamming_distance_digest(a, b);
-            if (result < 0) {
-                return PH_ERR_INVALID_ARGUMENT;
-            }
-            break;
-        case PH_DIGEST_KIND_VECTOR:
-        case PH_DIGEST_KIND_VECTOR16:
-            result = ph_l2_distance(a, b);
-            if (result < 0) {
-                return PH_ERR_INVALID_ARGUMENT;
-            }
-            break;
-        case PH_DIGEST_KIND_COEFFICIENTS:
-            status = ph_radial_similarity(a, b, &result);
-            break;
-        case PH_DIGEST_KIND_HISTOGRAM:
-            status = ph_histogram_intersection(a, b, &result);
-            break;
-        default:
+    for (size_t i = 0; i < count; i++) {
+        distances[i] = (uint8_t)popcount64(query ^ hashes[i]); /* At most 64. */
+    }
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_hamming_distance_pairs(const uint64_t *left, size_t left_count,
+                                            const uint64_t *right, size_t right_count,
+                                            uint8_t *distances, size_t capacity) {
+    if (left_count != right_count || left_count > capacity ||
+        left_count > SIZE_MAX / sizeof(*left) || (left_count && (!left || !right || !distances))) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < left_count; i++) {
+        distances[i] = (uint8_t)popcount64(left[i] ^ right[i]); /* At most 64. */
+    }
+    return PH_SUCCESS;
+}
+
+static int valid_outputs(size_t count, double *scores, ph_error_t *statuses, size_t capacity) {
+    return count <= capacity && count <= SIZE_MAX / sizeof(*scores) &&
+           count <= SIZE_MAX / sizeof(*statuses) && (!count || (scores && statuses));
+}
+
+static ph_error_t compare_array(const ph_digest_t *left, int pairs, const ph_digest_t *right,
+                                size_t count, double *scores, ph_error_t *statuses,
+                                size_t capacity) {
+    if (!valid_outputs(count, scores, statuses, capacity) || count > SIZE_MAX / sizeof(*right) ||
+        (count && (!left || !right))) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < count; i++) {
+        statuses[i] = ph_digest_compare(&left[pairs ? i : 0], &right[i], &scores[i]);
+        if (statuses[i] != PH_SUCCESS) {
+            scores[i] = nan("");
+        }
+    }
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_digest_compare_many(const ph_digest_t *query, const ph_digest_t *digests,
+                                         size_t count, double *scores, ph_error_t *statuses,
+                                         size_t capacity) {
+    return compare_array(query, 0, digests, count, scores, statuses, capacity);
+}
+
+PH_API ph_error_t ph_digest_compare_pairs(const ph_digest_t *left, size_t left_count,
+                                          const ph_digest_t *right, size_t right_count,
+                                          double *scores, ph_error_t *statuses, size_t capacity) {
+    if (left_count != right_count) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    return compare_array(left, 1, right, left_count, scores, statuses, capacity);
+}
+
+static int column_shape(const ph_batch_column_t *c, ph_digest_t *shape) {
+    if (!c || c->struct_size < sizeof(*c) || !c->digest_size ||
+        c->digest_size > PH_DIGEST_MAX_BYTES || c->count > SIZE_MAX / c->digest_size ||
+        (c->count && (!c->data || !c->statuses)) || (unsigned)c->algorithm >= PH_ALGORITHM_COUNT ||
+        (unsigned)c->kind >= PH_DIGEST_KIND_COUNT) {
+        return 0;
+    }
+    /* The bounds above fit the metadata fields of ph_digest_t. */
+    shape->size = (uint8_t)c->digest_size;
+    shape->kind = (uint8_t)c->kind;
+    shape->algorithm = (uint8_t)c->algorithm;
+    shape->revision = c->revision;
+    return 1;
+}
+
+static ph_error_t compare_columns(const ph_digest_t *query, const ph_batch_column_t *left,
+                                  const ph_batch_column_t *right, double *scores,
+                                  ph_error_t *statuses, size_t capacity) {
+    ph_digest_t a, b;
+    if (!column_shape(right, &b) || !valid_outputs(right->count, scores, statuses, capacity)) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    if (left) {
+        if (!column_shape(left, &a) || left->count != right->count) {
             return PH_ERR_INVALID_ARGUMENT;
+        }
+        query = &a;
     }
-    if (status == PH_SUCCESS) {
-        *score = result;
+    if (!right->count) {
+        return PH_SUCCESS;
     }
-    return status;
+    if (!query) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+
+    ph_error_t compatible = comparison_shape(query, &b);
+    for (size_t i = 0; i < right->count; i++) {
+        ph_error_t status = left ? left->statuses[i] : PH_SUCCESS;
+        if (status == PH_SUCCESS) {
+            status = right->statuses[i];
+        }
+        if (status == PH_SUCCESS) {
+            status = compatible;
+        }
+        if (status == PH_SUCCESS) {
+            const uint8_t *bytes = left ? left->data + i * left->digest_size : query->data;
+            status = compare_bytes(&b, bytes, right->data + i * right->digest_size, &scores[i]);
+        }
+        if (status != PH_SUCCESS) {
+            scores[i] = nan("");
+        }
+        statuses[i] = status;
+    }
+    return PH_SUCCESS;
+}
+
+PH_API ph_error_t ph_batch_column_compare_many(const ph_digest_t *query,
+                                               const ph_batch_column_t *column, double *scores,
+                                               ph_error_t *statuses, size_t capacity) {
+    return compare_columns(query, NULL, column, scores, statuses, capacity);
+}
+
+PH_API ph_error_t ph_batch_column_compare_pairs(const ph_batch_column_t *left,
+                                                const ph_batch_column_t *right, double *scores,
+                                                ph_error_t *statuses, size_t capacity) {
+    if (!left) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    return compare_columns(NULL, left, right, scores, statuses, capacity);
 }

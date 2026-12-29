@@ -4,7 +4,7 @@
 1 src/arena.h
 9 src/batch.c
 10 src/bytes.h
-20 src/compare.c
+28 src/compare.c
 19 src/config.c
 4 src/core.c
 19 src/detmath.c

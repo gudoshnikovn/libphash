@@ -112,3 +112,31 @@ Keep the batch alive and prevent another run, successful configuration change or
 destruction while any slice exists. Treat the payload as canonical bytes. Casting to
 a native integer pointer can violate alignment and byte order. To return independent
 values instead, copy with `ph_batch_get_digests()` and keep the parallel statuses.
+
+## Compare without copying the inputs
+
+Expose [the comparison functions](batch.md#compare-a-collection) as synchronous calls.
+Pin each buffer through return. Validate the type, native byte order, alignment,
+contiguity and writable output capacity before passing a pointer. Reject overlapping
+outputs. CFFI can borrow NumPy storage directly. With the public declarations in
+`ffi` and a loaded `lib`, this example makes a single comparison call.
+
+```python
+import numpy as np
+
+hashes = np.array([0, 1, 3, 7, 15], dtype=np.uint64)
+distances = np.empty(hashes.size, dtype=np.uint8)
+source = ffi.from_buffer("uint64_t[]", hashes)
+target = ffi.from_buffer("uint8_t[]", distances, require_writable=True)
+code = lib.ph_hamming_distance_many(0, source, len(source), target, len(target))
+if code != 0:
+    raise ValueError(ffi.string(lib.ph_error_name(code)).decode("ascii"))
+print(distances)  # [0 1 2 3 4]
+```
+
+For pairs, pass two source buffers and both lengths to `ph_hamming_distance_pairs()`.
+Use `ffi.new("double[]", n)` and `ffi.new("ph_error_t[]", n)` for digest results.
+Check each status before consuming a score. Keep the batch owner alive and prevent
+reuse while a borrowed column is in use, including when the runtime lock is released.
+The [benchmark](../development.md#batch-comparison-benchmarks) also measures conversion
+from Python lists and strided arrays separately.

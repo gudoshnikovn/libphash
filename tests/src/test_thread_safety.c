@@ -158,6 +158,20 @@ typedef struct {
 
 static void worker_body(worker_arg_t *arg) {
     wait_at_barrier();
+    static const uint64_t hashes[] = {0, UINT64_MAX};
+    static const ph_digest_t d = {.kind = PH_DIGEST_KIND_BITS, .size = 8};
+    static const ph_error_t ok = PH_SUCCESS;
+    static const ph_batch_column_t c = {sizeof(c),           d.data, &ok, 1, 8, PH_ALGO_AHASH,
+                                        PH_DIGEST_KIND_BITS, 0};
+    uint8_t out[2];
+    double score;
+    ph_error_t status;
+    ASSERT_OK(ph_hamming_distance_many(0, hashes, 2, out, 2));
+    ASSERT(out[1] == 64);
+    ASSERT_OK(ph_digest_compare_many(&d, &d, 1, &score, &status, 1));
+    ASSERT(status == PH_SUCCESS && score == 0);
+    ASSERT_OK(ph_batch_column_compare_pairs(&c, &c, &score, &status, 1));
+    ASSERT(status == PH_SUCCESS && score == 0);
 
     ph_context_t *ctx = NULL;
     if (ph_create(&ctx) != PH_SUCCESS) {

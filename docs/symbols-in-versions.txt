@@ -39,6 +39,8 @@ ph_batch_buffer_item_t.status            2.0.0
 ph_batch_buffer_t                        2.1.0
 ph_batch_buffer_t.data                   2.1.0
 ph_batch_buffer_t.length                 2.1.0
+ph_batch_column_compare_many             2.1.0
+ph_batch_column_compare_pairs            2.1.0
 ph_batch_column_t                        2.1.0
 ph_batch_column_t.algorithm              2.1.0
 ph_batch_column_t.count                  2.1.0
@@ -204,6 +206,8 @@ PH_DEFAULT_WHASH_MODE                    2.1.0
 PH_DEFAULT_WHASH_REMOVE_MAX_HAAR_LL      2.1.0
 ph_detect_format                         2.1.0
 ph_digest_compare                        2.1.0
+ph_digest_compare_many                   2.1.0
+ph_digest_compare_pairs                  2.1.0
 ph_digest_from_hex                       2.0.0
 ph_digest_from_hex_ex                    2.1.0
 PH_DIGEST_HEX_BUFFER_SIZE                2.0.0
@@ -269,6 +273,8 @@ ph_get_last_os_error                     2.1.0
 PH_GRAY_WEIGHT_MAX_SUM                   2.1.0
 ph_hamming_distance                      2.0.0
 ph_hamming_distance_digest               2.0.0
+ph_hamming_distance_many                 2.1.0
+ph_hamming_distance_pairs                2.1.0
 PH_HASH_AHASH                            2.0.0
 ph_hash_buffers                          2.0.0
 ph_hash_buffers_ex                       2.0.0

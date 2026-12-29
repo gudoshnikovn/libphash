@@ -7,6 +7,11 @@ independent statuses, use [a reusable batch](https://gudoshnikovn.github.io/libp
 on a loaded image. Select results by algorithm ID and check each status even when the
 run succeeds.
 
+To replace a scalar comparison loop, use the `_many` or `_pairs` functions.
+Hamming distances between 64-bit words use one output byte each. For digests,
+allocate both scores and statuses. A failed comparison writes NaN in its slot.
+Existing scalar functions retain their output behavior.
+
 On Windows, pass UTF-8 to `ph_load_from_file()`, `ph_hash_files()` and
 `ph_hash_files_ex()`. ASCII paths work unchanged. Convert UTF-16 with
 `WideCharToMultiByte(CP_UTF8, ...)`. If your application uses a legacy code

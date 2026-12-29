@@ -182,6 +182,11 @@ PH_API ph_error_t ph_histogram_intersection(const ph_digest_t *a, const ph_diges
         return PH_ERR_INVALID_ARGUMENT;
     }
 
+    return ph_histogram_bytes(a->data, b->data, a->size, out_similarity);
+}
+
+ph_error_t ph_histogram_bytes(const uint8_t *a, const uint8_t *b, int size,
+                              double *out_similarity) {
     /* Swain and Ballard normalise by the reference histogram, which makes the score
      * asymmetric -- H(t,r) and H(r,t) differ whenever the two hold different pixel counts.
      * Each side is normalised by its own sum here instead, which is the same quantity
@@ -198,9 +203,9 @@ PH_API ph_error_t ph_histogram_intersection(const ph_digest_t *a, const ph_diges
      * exactly 1.0. min(a_i * B, b_i * A) <= a_i * B, so the numerator never exceeds the
      * denominator and the score is in [0, 1] without clamping. */
     uint64_t sum_a = 0, sum_b = 0;
-    for (int i = 0; i < a->size; i++) {
-        sum_a += a->data[i];
-        sum_b += b->data[i];
+    for (int i = 0; i < size; i++) {
+        sum_a += a[i];
+        sum_b += b[i];
     }
     if (sum_a == 0 || sum_b == 0) {
         /* An empty histogram intersects nothing -- unless the other is empty too, in
@@ -210,9 +215,9 @@ PH_API ph_error_t ph_histogram_intersection(const ph_digest_t *a, const ph_diges
     }
 
     uint64_t overlap = 0;
-    for (int i = 0; i < a->size; i++) {
-        uint64_t wa = (uint64_t)a->data[i] * sum_b;
-        uint64_t wb = (uint64_t)b->data[i] * sum_a;
+    for (int i = 0; i < size; i++) {
+        uint64_t wa = (uint64_t)a[i] * sum_b;
+        uint64_t wb = (uint64_t)b[i] * sum_a;
         overlap += wa < wb ? wa : wb;
     }
 
