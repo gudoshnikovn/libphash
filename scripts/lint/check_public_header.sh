@@ -88,7 +88,7 @@ if ! diag="$("$CC_BIN" "${FLAGS[@]}" -c -o "$WORK_DIR/discard.o" "$WORK_DIR/disc
     echo "!!! discarded-result TU does not compile as -std=$STD" >&2
     exit 1
 fi
-if ! printf '%s\n' "$diag" | grep -q 'discard.c:4:[0-9]*: warning:'; then
+if ! grep -q 'discard.c:4:[0-9]*: warning:' <<<"$diag"; then
     printf '%s\n' "$diag" >&2
     echo "!!! PH_NODISCARD is inert as -std=$STD: discarding ph_create()'s result draws no warning" >&2
     exit 1
@@ -109,7 +109,7 @@ if ! diag="$("$CC_BIN" "${FLAGS[@]}" -fsyntax-only "$WORK_DIR/deprecated.c" 2>&1
     echo "!!! a PH_DEPRECATED declaration does not compile as -std=$STD" >&2
     exit 1
 fi
-if ! printf '%s\n' "$diag" | grep -q 'deprecated.c:4:[0-9]*: warning:.*use ph_hamming_distance()'; then
+if ! grep -q 'deprecated.c:4:[0-9]*: warning:.*use ph_hamming_distance()' <<<"$diag"; then
     printf '%s\n' "$diag" >&2
     echo "!!! PH_DEPRECATED is inert as -std=$STD: a call draws no warning with its message" >&2
     exit 1

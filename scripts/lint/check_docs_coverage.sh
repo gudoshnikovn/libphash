@@ -20,6 +20,9 @@ DEV_DOC="$ROOT/docs/development.md"
 # are not picked up (there is no PH_API line for a typedef), so this only checks
 # functions. Not `mapfile` (bash 4+ only) -- this script must run under whatever `bash`
 # a contributor has, including macOS's stock bash 3.2.
+#
+# The lookups below read a here-string, not `printf | grep -q`: grep exits at the first
+# match, printf can then die of SIGPIPE, and pipefail reports a match as a miss.
 decl_lines=$(grep -E '^(PH_[A-Z_]+[[:space:]]+)*PH_API[[:space:]]' "$HEADER")
 symbols=$(printf '%s\n' "$decl_lines" | sed -E 's/.*[^a-zA-Z0-9_](ph_[a-zA-Z0-9_]+)[[:space:]]*\(.*/\1/' | sort -u)
 
@@ -60,7 +63,7 @@ option_count=0
 while IFS= read -r opt; do
     [ -z "$opt" ] && continue
     option_count=$((option_count + 1))
-    if ! printf '%s\n' "$flow_table" | grep -qE "\`${opt}="; then
+    if ! grep -qE "\`${opt}=" <<<"$flow_table"; then
         missing="${missing}  - ${opt} (no row in the build-flow table of docs/development.md)\n"
         missing_count=$((missing_count + 1))
     fi
@@ -78,7 +81,7 @@ setters=$(printf '%s\n' "$symbols" | grep '^ph_context_set_' || true)
 setter_count=$(printf '%s\n' "$setters" | grep -c . || true)
 while IFS= read -r sym; do
     [ -z "$sym" ] && continue
-    if ! printf '%s\n' "$table_setters" | grep -qx "$sym"; then
+    if ! grep -qx "$sym" <<<"$table_setters"; then
         missing="${missing}  - ${sym} (no row in the settings tables of docs/guide/configuring.md)\n"
         missing_count=$((missing_count + 1))
     fi
@@ -87,7 +90,7 @@ $setters
 EOF
 while IFS= read -r sym; do
     [ -z "$sym" ] && continue
-    if ! printf '%s\n' "$setters" | grep -qx "$sym"; then
+    if ! grep -qx "$sym" <<<"$setters"; then
         missing="${missing}  - ${sym} (a row in the settings tables of docs/guide/configuring.md, but no such setter in include/libphash.h)\n"
         missing_count=$((missing_count + 1))
     fi
@@ -113,7 +116,7 @@ if [ "$code_count" -eq 0 ]; then
 fi
 while IFS= read -r code; do
     [ -z "$code" ] && continue
-    if ! printf '%s\n' "$table_codes" | grep -qx "$code"; then
+    if ! grep -qx "$code" <<<"$table_codes"; then
         missing="${missing}  - ${code% *} = ${code#* } (no row with this value in the codes table of docs/guide/errors.md)\n"
         missing_count=$((missing_count + 1))
     fi
@@ -122,7 +125,7 @@ $codes
 EOF
 while IFS= read -r code; do
     [ -z "$code" ] && continue
-    if ! printf '%s\n' "$codes" | grep -qx "$code"; then
+    if ! grep -qx "$code" <<<"$codes"; then
         missing="${missing}  - ${code% *} = ${code#* } (a row in the codes table of docs/guide/errors.md, but no such code in include/libphash.h)\n"
         missing_count=$((missing_count + 1))
     fi
