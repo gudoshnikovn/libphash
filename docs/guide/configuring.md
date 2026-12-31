@@ -11,7 +11,7 @@ The tables below show which settings affect each hash and when they take effect.
 
 ## Every setting
 
-Eight settings are read by the hash, and only the algorithms they name read them.
+Eight settings are for the hash, and concern only the algorithms they name.
 
 | Setter | Sets | Accepted | Default | Getter |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Eight settings are read by the hash, and only the algorithms they name read them
 | [`ph_context_set_gamma()`](../api/params.md#ph_context_set_gamma) | Radial's [gamma](../theory/radial.md#gamma), and nothing else's | finite, (0.001, 1000] | 1, the step skipped | `ph_context_get_gamma()` |
 | [`ph_context_set_phash_params()`](../api/params.md#ph_context_set_phash_params) | pHash's [DCT grid and block of coefficients](../theory/phash.md#parameters) | `dct_size` from `reduction_size` to 32; `reduction_size` 4 … 8 | 32, 8 | `ph_context_get_phash_params()` |
 | [`ph_context_set_whash_mode()`](../api/params.md#ph_context_set_whash_mode) | wHash's [mode](../theory/whash.md#the-full-mode) | `PH_WHASH_FAST`, `PH_WHASH_FULL` | `PH_WHASH_FAST` | `ph_context_get_whash_mode()` |
-| [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll) | wHash's [removal of the coarsest LL band](../theory/whash.md#remove_max_haar_ll) | any `int`; non-zero is on | off | `ph_context_get_whash_remove_max_haar_ll()` |
+| [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll) | ImageHash's `remove_max_haar_ll`, stored [without effect on wHash](../theory/whash.md#remove_max_haar_ll) | any `int`; non-zero is on | off | `ph_context_get_whash_remove_max_haar_ll()` |
 | [`ph_context_set_mhash_params()`](../api/params.md#ph_context_set_mhash_params) | mHash's [kernel scale and normalized size](../theory/mhash.md#parameters) | `alpha` > 1, `level` ≥ 0, a kernel of at most 65 on a side; `size` 62 … 4096 | 2, 1, 512 | `ph_context_get_mhash_params()` |
 | [`ph_context_set_block_params()`](../api/params.md#ph_context_set_block_params) | BMH's [grid](../theory/bmh.md#block_size), and with it the digest's size | 2 … 32 | 16 | `ph_context_get_block_params()` |
 | [`ph_context_set_radial_params()`](../api/params.md#ph_context_set_radial_params) | Radial's [projections, samples and blur](../theory/radial.md#parameters) | 40 … 4096, 0 (automatic) or 2 … 4096, σ in (0, 64/3] | 180, longer working side (up to 4096), 1 | `ph_context_get_radial_params()` |
@@ -79,7 +79,7 @@ since the hashes computed after an ignored refusal use the setting that was ther
 A hash or digest does not record the settings it was computed with, and neither does its
 text form. Two hashes are comparable only when computed with the same settings, so hashes
 are stored next to the configuration that made them, and recomputed when it changes.
-Every setting except the size limit can change a value:
+Every setting except the size limit and `remove_max_haar_ll` can change a value:
 
 - **Always, for the algorithms it names**: the pHash, wHash, mHash, BMH and Radial
   parameters, and the grayscale weights for the seven grayscale hashes. The BMH grid

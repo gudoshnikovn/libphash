@@ -168,10 +168,12 @@ void test_hashes_extra_coverage(void) {
 
     // Out-of-range sizes / NULL args are reported, not silently ignored
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_dct2_partial(NULL, NULL, 33, 8, NULL));
-    // Hits ph_median_bitpack guards (insertion sort & boundary)
+    // ph_median_bitpack guards: no values, more than a hash holds
     ASSERT_UINT64_EQ(0, ph_median_bitpack(NULL, 0));
+    ASSERT_UINT64_EQ(0, ph_median_bitpack(NULL, 65));
+    // The insertion sort of ph_median_bitpack_margin moves an element
     float vals[2] = {1.0f, 0.5f};
-    ph_median_bitpack(vals, 2); // Hits insertion sort while
+    ASSERT_UINT64_EQ(1, ph_median_bitpack_margin(vals, 2, 0, 0.0f));
 
     // Out-of-range reduction_size is rejected by the setter, config unchanged
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_phash_params(ctx, 32, 16));

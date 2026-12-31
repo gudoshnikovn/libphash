@@ -636,7 +636,7 @@ typedef struct {
     float radial_sigma;             ///< Gaussian blur sigma. @since 2.1.0
     int block_size;                 ///< BMH grid side. @since 2.1.0
     ph_whash_mode_t whash_mode;     ///< Wavelet scale policy. @since 2.1.0
-    int whash_remove_max_haar_ll;   ///< Remove the coarsest band. @since 2.1.0
+    int whash_remove_max_haar_ll;   ///< Stored, no effect on wHash. @since 2.1.0
     uint64_t max_pixels;            ///< Pixel limit, or zero for no caller limit. @since 2.1.0
     ph_decode_scale_t decode_scale; ///< JPEG resolution hint. @since 2.1.0
     int reserved;                   ///< Zero; anything else is refused. @since 2.1.0
@@ -803,8 +803,9 @@ PH_API ph_error_t ph_context_get_auto_orient(const ph_context_t *ctx, int *auto_
  * @brief Sets gamma for ph_compute_radial_hash() and ph_compute_radial_profile().
  *
  * Applied to the blurred grayscale image before the radial projections:
- * `out = (in / max)^gamma * max`, where `max` is the brightest value in it, as pHash
- * applies it. The default, 1.0, is the identity, and the step is skipped.
+ * `out = (in / max)^gamma * max`, rounded to the nearest level, where `max` is the
+ * brightest value in it, as pHash applies it. The default, 1.0, is the identity, and the
+ * step is skipped.
  *
  * @warning Only the two Radial functions use this setting. See docs/theory/radial.md.
  *
@@ -955,19 +956,21 @@ PH_API ph_error_t ph_context_set_mhash_params(ph_context_t *ctx, float alpha, fl
 PH_API ph_error_t ph_context_set_whash_mode(ph_context_t *ctx, ph_whash_mode_t mode);
 
 /**
- * @brief Controls wHash's removal of the coarsest LL band (ImageHash's
- *        @c remove_max_haar_ll). Off by default.
+ * @brief ImageHash's @c remove_max_haar_ll setting, which has no effect on the hash. Off by
+ *        default.
  *
- * Zeroing the coarsest LL coefficient and reconstructing subtracts the image mean from
- * every sample, shifting the working LL band and its median alike. Rounding can
- * split a group of equal values that wHash would otherwise keep together.
- * The group gets set bits only if that brings the total closer to 32.
- * Offered for callers who mirror ImageHash's configuration, where it is on. See
- * docs/theory/whash.md.
+ * In ImageHash the option zeroes the coarsest LL value before the working decomposition.
+ * That subtracts the same mean from every cell of the 8x8 grid, and so from their median:
+ * a threshold at the median does not see it. wHash compares exact integer sums, where no
+ * rounding is left to tell the two settings apart, and ignores the value. It is stored
+ * and returned by ph_context_get_whash_remove_max_haar_ll(), for callers who carry
+ * ImageHash's configuration over. See docs/theory/whash.md.
+ *
+ * @changed{2.1.0} The setting no longer changes a wHash. In 2.0 rounding in the extra
+ * transform could move values equal to the median across it.
  *
  * @param ctx The context.
- * @param enable Non-zero to zero the coarsest LL coefficient before the working
- *        decomposition, zero to leave it in place.
+ * @param enable Non-zero for on, zero for off.
  * @return @c PH_SUCCESS, or @c PH_ERR_INVALID_ARGUMENT for NULL @p ctx.
  * @ingroup params
  */
@@ -1270,11 +1273,10 @@ PH_NODISCARD PH_API ph_error_t ph_compute_phash(ph_context_t *ctx, uint64_t *out
  * @brief Wavelet hash: the low-frequency Haar band of a grayscale reduction, thresholded
  *        at its median.
  *
- * @changed{2.1.0} Revision 2 sets bits for values equal to the median only when
- * doing so brings the number of set bits closer to 32.
+ * @changed{2.1.0} Revision 2 compares exact integer sums, and sets bits for values equal
+ * to the median only when doing so brings the number of set bits closer to 32.
  *
- * The scale and depth come from ph_context_set_whash_mode(); the coarsest band can be
- * zeroed with ph_context_set_whash_remove_max_haar_ll(). What the band amounts to, and
+ * The scale and depth come from ph_context_set_whash_mode(). What the band amounts to, and
  * what moves the hash, measured: docs/theory/whash.md.
  * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT, @c PH_ERR_EMPTY_IMAGE or
  *         @c PH_ERR_ALLOCATION_FAILED, as the shared contract above says.

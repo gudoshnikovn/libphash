@@ -20,7 +20,6 @@
 1 src/hashes/multi.c
 6 src/hashes/phash.c
 36 src/hashes/radial.c
-3 src/hashes/whash.c
 12 src/image/color.c
 14 src/image/filters.c
 18 src/image/resize.c

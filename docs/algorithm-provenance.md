@@ -405,7 +405,7 @@ to obtain a deterministic hash discards what the paper demonstrates.
 It belongs in a related-work list, not in an attribution header.
 
 **wHash is an algorithm of this library**: an unkeyed Haar descriptor, justified by
-measurement (separability 3.81) rather than by a citation. A keyed
+measurement (separability 4.01) rather than by a citation. A keyed
 algorithm would break determinism, which is the premise this library is built on. The gap
 is not in the implementation: none of the papers in [`references.md`](references.md)
 describes an unkeyed wavelet hash.
@@ -422,22 +422,24 @@ for the same reason given in the delta table below: its working band is threshol
 median too.
 
 **What this implementation does** (`src/hashes/whash.c`): two modes. In both, only the
-final 8×8 LL band reaches the hash, and after *k* levels an LL value is 2ᵏ times the
-mean of its block, so the band is the image averaged over an 8×8 grid: the hash comes
-close to aHash's grid thresholded at its median, and the two modes to each other
+final 8×8 LL band reaches the hash, and after *k* levels of the orthonormal transform an LL
+value is the sum of its 2ᵏ×2ᵏ block divided by 2ᵏ. A median threshold does not see the
+common factor, so the code compares the integer sums and runs no transform: the bits are
+those of the band in exact arithmetic. The band is the image averaged over an 8×8 grid: the
+hash comes close to aHash's grid thresholded at its median, and the two modes to each other
 ([measured](theory/whash.md#what-the-wavelet-adds)).
 
-- `PH_WHASH_FAST` (default): exact area average to a fixed 16×16, divide by 255, one Haar
-  level (orthonormal, both sums and differences divided by √2), take the top-left 8×8,
-  threshold at the median with balanced ties.
+- `PH_WHASH_FAST` (default): exact area average to a fixed 16×16, one Haar level: the sums
+  of the 2×2 blocks, thresholded at their median with balanced ties.
 - `PH_WHASH_FULL`: `image_scale` = largest power of two ≤ the smaller dimension, floored
-  at 8; cascade Haar levels down to 8×8; same median and comparison.
+  at 8; as many Haar levels as lead down to 8×8: the sums of `image_scale`/8-sided blocks;
+  same median and comparison.
 
 **Delta** — against the reference implementation, since there is no source to conform to:
 
 | Difference | Class | Note |
 |---|---|---|
-| `remove_max_haar_ll` implemented, defaults to off | deliberate (a proved identity, except at ties) | Under a median threshold the operation changes nothing but ties, here and in ImageHash. Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else (verified: max deviation 1.9e-07 against `orig − mean`, on a cascade whose round-trip error is 4.2e-07). A constant subtracted from every sample shifts every working-LL coefficient and their median by that same constant, so `value > median` is unchanged for every coefficient off the median. Rounding can split tied coefficients and change their bits ([measurements](theory/whash.md#remove_max_haar_ll)). Exposed as `ph_context_set_whash_remove_max_haar_ll()` for callers mirroring ImageHash's configuration; default off, because the only thing it can do is let rounding error decide ties. Pinned by `test_remove_max_haar_ll_subtracts_the_mean`, `test_remove_max_haar_ll_leaves_the_hash_alone` and `test_remove_max_haar_ll_on_a_solid_fill`. |
+| `remove_max_haar_ll` accepted, without effect | deliberate (a proved identity) | Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else. That shifts every working LL coefficient and their median by the same constant, so `value > median` comes out the same for every coefficient, here and in ImageHash. In floating point, rounding can still move tied coefficients across the median; the integer sums compared here leave no rounding, so `ph_context_set_whash_remove_max_haar_ll()` stores the value for callers mirroring ImageHash's configuration and the hash ignores it. Pinned by `test_whash_matches_the_integer_reference`, which checks both settings against one reference. |
 | Default mode fixes the scale at 16×16 | deliberate | `PH_WHASH_FULL` implements the power-of-two rule. Speed/robustness trade-off. |
 | Area-average resampling (fast mode) and box resampling (full mode), where the reference implementation resamples with PIL's `LANCZOS` | undefined | Neither ImageHash's own choice of `LANCZOS` nor this library's averaging filters is asked for by anything upstream of ImageHash — there being no primary source for wHash at all (see above), there is nothing to conform to or diverge from, only a reference implementation to differ from by choice. Averaging was picked because it is cheap and a defensible low-pass step ahead of a wavelet decomposition that is itself a filter bank; the fast mode's 16×16 comes from the exact area average shared with aHash and pHash, the full mode's power-of-two size from `ph_resize_box()`. |
 | Grayscale coefficients | pinned | As for aHash — see §1. |
@@ -672,7 +674,7 @@ other.
 | DCT of the radial variance vector, first 40 coefficients | conforms | The DCT of the 180-angle variance vector; the first 40 coefficients are the hash — the step the paper credits for the improvement. |
 | Comparison by the peak of cross-correlation, threshold 0.9 | conforms, one deliberate difference | `ph_radial_similarity()`, pHash's `ph_crosscorr()`. One deliberate difference: pHash divides by the first digest's variance alone, which makes its score asymmetric — `crosscorr(x,y)` and `crosscorr(y,x)` disagree. This uses the symmetric Pearson correlation. |
 | Rotation robustness is a few degrees, not arbitrary | a property of the algorithm | Measured below. The source is not contradicted; the tolerance is a few degrees plus a half turn. |
-| Default gamma 1.0, pixels raised to `gamma` directly, normalized by the buffer's own maximum before the power step and rescaled by it after | matches pHash's code | Default γ = 1.0 (an exact identity), as `ph_compare_images()` defaults it. Pixels are raised to γ after normalizing by the buffer's own maximum and rescaled by it, as pHash does. [Z10] reports 1 as the authors' suggestion; that is a suggestion the thesis records, not a formula from the paper. |
+| Default gamma 1.0, pixels raised to `gamma` directly, normalized by the buffer's own maximum before the power step and rescaled by it after | matches pHash's code | Default γ = 1.0 (an exact identity), as `ph_compare_images()` defaults it. Pixels are raised to γ after normalizing by the buffer's own maximum and rescaled by it, as pHash does, then rounded to the nearest level. [Z10] reports 1 as the authors' suggestion; that is a suggestion the thesis records, not a formula from the paper. |
 | Area averaging to a short side of at most 256 | deliberate | Makes the blur scale comparable across large images. |
 | Default σ = 1 | follows [Z10] | Applied on the reduced grid. pHash defaults to 3.5 on the source. |
 | Whole line through the frame | conforms | Uses the region of pHash’s `ph_radon_projections()`. |

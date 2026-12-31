@@ -317,10 +317,6 @@ static void test_dct2_concentrates_a_single_cosine(void) {
     printf("test_dct2_concentrates_a_single_cosine: PASSED\n");
 }
 
-/* ============================================================================
- * Haar -- no primary source, so this checks the transform's defining properties
- * ========================================================================= */
-
 /* ---------------------------------------------------------------------------
  * The 1-D DCT the radial hash applies to its variance vector
  * ------------------------------------------------------------------------ */
@@ -386,56 +382,6 @@ static void test_dct1_rejects_more_coefficients_than_it_has(void) {
     ASSERT_FLOAT_EQ(0.0, out[0], 1e-12); /* nothing written on any of them */
 
     printf("test_dct1_rejects_more_coefficients_than_it_has: PASSED\n");
-}
-
-static void test_haar_is_orthonormal(void) {
-    /* An orthonormal transform preserves energy. For the normalisation used here --
-     * both the sum and the difference divided by sqrt(2) -- this holds exactly:
-     * ((a+b)^2 + (a-b)^2) / 2 == a^2 + b^2. The check catches a wrong scale factor
-     * (1/2 instead of 1/sqrt(2) is the usual one), which the step signal below would
-     * not: a wrong scale still puts zeros in the high band. Every size the cascade
-     * uses. */
-    ph_test_rng_t rng = ph_test_rng(0x12345678u);
-    for (int n = 2; n <= 64; n *= 2) {
-        float data[64], temp[64];
-        double before = 0.0, after = 0.0;
-        for (int i = 0; i < n; i++) {
-            data[i] = (float)(ph_test_rng_byte(&rng) / 255.0);
-            before += (double)data[i] * data[i];
-        }
-        ph_haar_1d_float(data, n, temp);
-        for (int i = 0; i < n; i++) {
-            after += (double)data[i] * data[i];
-        }
-        assert_close(after, before, 1e-4, "Haar energy preservation");
-    }
-    printf("test_haar_is_orthonormal: PASSED\n");
-}
-
-static void test_haar_on_a_step_signal(void) {
-    /* [0,0,0,0,1,1,1,1]: the low half must be the scaled averages and the high half the
-     * differences, which are zero everywhere because each pair is constant. */
-    float data[8] = {0, 0, 0, 0, 1, 1, 1, 1};
-    float temp[8];
-    const double s = 1.0 / sqrt(2.0);
-
-    ph_haar_1d_float(data, 8, temp);
-
-    assert_close(data[0], 0.0, 1e-6, "Haar step: average of (0,0)");
-    assert_close(data[1], 0.0, 1e-6, "Haar step: average of (0,0)");
-    assert_close(data[2], 2.0 * s, 1e-6, "Haar step: average of (1,1)");
-    assert_close(data[3], 2.0 * s, 1e-6, "Haar step: average of (1,1)");
-    for (int i = 4; i < 8; i++) {
-        assert_close(data[i], 0.0, 1e-6, "Haar step: detail within a constant pair");
-    }
-
-    /* A pair that differs: the detail is the difference, first minus second, scaled. */
-    float pair[2] = {100.0f, 50.0f};
-    ph_haar_1d_float(pair, 2, temp);
-    assert_close(pair[0], 150.0 * s, 1e-4, "Haar pair: sum");
-    assert_close(pair[1], 50.0 * s, 1e-4, "Haar pair: difference, first minus second");
-
-    printf("test_haar_on_a_step_signal: PASSED\n");
 }
 
 /* ============================================================================
@@ -786,8 +732,6 @@ int main(void) {
     test_dct1_partial_matches_direct_definition();
     test_dct1_of_a_constant_vector();
     test_dct1_rejects_more_coefficients_than_it_has();
-    test_haar_is_orthonormal();
-    test_haar_on_a_step_signal();
     test_block_means_on_an_exact_multiple();
     test_block_means_on_a_non_multiple();
     test_bmh_thresholds_on_the_median();

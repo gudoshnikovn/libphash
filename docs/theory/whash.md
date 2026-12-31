@@ -9,7 +9,7 @@ image: assets/generated/social/whash.png
 Shrink the image to 16×16, split it with one level of the Haar wavelet into a half-size
 average and three bands of differences, and keep the average: 64 values, one per 2×2
 block. The median separates the bright cells from the dark ones. The differences
-are computed and set aside, so what the hash describes is where the image is light and
+take no part, so what the hash describes is where the image is light and
 where dark, at the scale of an 8×8 grid, the same layout aHash reads, cut at the median
 instead of the mean.
 
@@ -25,9 +25,9 @@ instead of the mean.
 The steps below are those of the default mode,
 [`PH_WHASH_FAST`](../api/params.md#PH_WHASH_FAST), which is the one to use unless a hash
 must follow ImageHash's choice of scale; the other mode, `PH_WHASH_FULL`, differs only in
-steps 2 and 3 and is [below](#the-full-mode). Every picture on this page is computed by
-the library from the same photograph, and the hash at the end is what
-`ph_compute_whash()` returns for it.
+steps 2 and 3 and is [below](#the-full-mode). Every picture on this page is computed
+from the same photograph, and the hash at the end is what `ph_compute_whash()` returns
+for it.
 
 ![The five stages of wHash on the example photograph](../assets/generated/whash/pipeline.light.svg#only-light)
 ![The five stages of wHash on the example photograph](../assets/generated/whash/pipeline.dark.svg#only-dark)
@@ -44,8 +44,7 @@ the same integer approximation of the ITU-R BT.601 weights as for every grayscal
 **2. Reduce to 16×16.** The image is divided into a 16×16 grid of equal areas, regardless
 of its aspect ratio, and each cell becomes the exact mean of the pixels it covers, rounded
 to the nearest integer: the same area average as [aHash's 8×8](ahash.md#the-steps), on a
-grid twice as fine. The values are then divided by 255, so the grid $g$ holds numbers
-from 0 to 1.
+grid twice as fine. The grid $g$ holds whole gray levels, 0 to 255.
 
 **3. One Haar level.** The Haar wavelet replaces each pair of neighbors $x, y$ by their
 sum and their difference, both divided by $\sqrt 2$:
@@ -67,8 +66,9 @@ The LL band is a smaller copy of the grid, and the bands of differences are near
 wherever the image is smooth. The division by $\sqrt 2$ makes the transform orthonormal:
 the grid can be rebuilt from the four bands, and nothing is lost.
 
-**4. Keep the LL band.** The hash reads only LL. Written out, each of its values is the
-sum of a 2×2 block of the grid, halved:
+**4. Keep the LL band.** The hash reads only LL. Written out, the two divisions by
+$\sqrt 2$ make one by 2, and each of its values is the sum of a 2×2 block of the grid,
+halved:
 
 $$
 L_{i,j} = \frac{g_{2i,2j} + g_{2i,2j+1} + g_{2i+1,2j} + g_{2i+1,2j+1}}{2}
@@ -77,8 +77,14 @@ $$
 
 which is twice the block's mean. Since the 16×16 cells nest exactly in the 8×8 ones, a
 block's mean is the mean of the image over one cell of an 8×8 grid, the grid aHash
-thresholds, up to the rounding of step 2. The three bands of differences take no part in
-the hash.
+thresholds, up to the rounding of step 2.
+
+The next step only compares these values with each other, and halving all of them changes
+no comparison. The library therefore adds up the four gray levels of each block and stops
+there: it runs no transform and works in integers, so blocks with equal sums are equal. In
+floating point the divisions by $\sqrt 2$ would round some of them apart. The picture of
+the four bands above comes from the tool that draws this page, which checks that its LL
+band is the block sums.
 
 ![The 8×8 LL band of the example, its values, with the cells above the median highlighted](../assets/generated/whash/ll-band.light.svg#only-light){ width="480" }
 ![The 8×8 LL band of the example, its values, with the cells above the median highlighted](../assets/generated/whash/ll-band.dark.svg#only-dark){ width="480" }
@@ -90,8 +96,8 @@ the whole group. Set it only if that brings the number of ones closer to 32.
 A uniform band therefore gives zero.
 
 For example, if 48 cells are white and 16 are darker, the median is white.
-Revision 1 cleared all 64 bits. Revision 2 sets the 48 white bits, preserving
-the outline of the darker object. On a black background the 16 lighter cells
+The 48 white bits are set, preserving the outline of the darker object: clearing them
+would leave no bit at all. On a black background the 16 lighter cells
 alone set bits.
 
 Without a tie at the median, exactly 32 bits are set. An edit that lifts one value above the median
@@ -110,12 +116,13 @@ $$
 
 ### What the wavelet adds
 
-Steps 3 and 4 take a 16×16 grid to the 8×8 grid of its block means, which the area
-average of step 2 could have produced directly. The hash is therefore, up to rounding and
+The LL band is the 8×8 grid of block means, which the area average of step 2 could have
+produced directly. The hash is therefore, up to rounding and
 bit order, aHash's grid thresholded at its median rather than at its mean. Measured, the
 two agree to the bit on most images; where they do not, a value lies within rounding of
-the median, and a flat image, whose values tie, can differ in many bits. Here is the
-FAST hash against the 8×8 area grid thresholded at its median and packed the same way:
+the median, and an image with flat areas, whose values tie, can differ in several bits.
+Here is the FAST hash against the 8×8 area grid thresholded at its median and packed the
+same way:
 
 --8<-- "docs/assets/generated/whash/modes-grid.md"
 
@@ -384,9 +391,9 @@ How the nine algorithms compare is on
 In the default mode wHash costs what aHash does, on a small image and on a large one (the
 times are in the table at the top of the page). The 16×16 grid comes from the same cached
 area pass over the grayscale image as aHash's, pHash's and BMH's, which is what grows with
-the image; the transform that follows works on 256 values whatever the image's size. The
+the image; the sums that follow read 256 values whatever the image's size. The
 full mode resamples the whole grayscale image to a power of two of its own size, and
-costs about three times as much on a large one.
+costs about two and a half times as much on a large one.
 
 ??? info "How this was measured"
 
@@ -410,32 +417,32 @@ costs about three times as much on a large one.
 ## Parameters
 
 [`ph_context_set_whash_mode()`](../api/params.md#ph_context_set_whash_mode) chooses the
-mode, and
+mode.
 [`ph_context_set_whash_remove_max_haar_ll()`](../api/params.md#ph_context_set_whash_remove_max_haar_ll)
-an extra step taken from ImageHash.
+stores a setting of ImageHash's that has no effect here.
 
 | Setting | Values | Default | Meaning |
 |---|---|---|---|
 | mode | `PH_WHASH_FAST`, `PH_WHASH_FULL` | `PH_WHASH_FAST` | a 16×16 grid and one level, or a grid as large as the image allows and as many levels as it takes to reach 8×8 |
-| `remove_max_haar_ll` | 0, 1 | 0 | subtract the image's mean before the transform |
+| `remove_max_haar_ll` | 0, 1 | 0 | none: [it does not change the hash](#remove_max_haar_ll) |
 
-Hashes are comparable only when computed with the same settings.
+Hashes are comparable only when computed in the same mode.
 
 ### The full mode
 
 `PH_WHASH_FULL` follows ImageHash's choice of scale. The grayscale image is resampled
 with a box filter to the largest power of two that fits its shorter side, at least 8 (256
-for the 400×400 example), and the Haar level of step 3 is applied repeatedly, each
-time to the LL band of the previous one, until LL is 8×8. Every detail band of every level
-is set aside; only the last LL is thresholded, as in step 5.
+for the 400×400 example). The Haar level of step 3, applied repeatedly, each time to the
+LL band of the previous one, takes it to an 8×8 LL band, which is thresholded as in step 5.
 
 ![The example resampled to 256×256 and its five-level Haar decomposition, each level's LL band split in its own top-left corner, with the 8×8 LL band at the very corner](../assets/generated/whash/pyramid.light.svg#only-light)
 ![The example resampled to 256×256 and its five-level Haar decomposition, each level's LL band split in its own top-left corner, with the 8×8 LL band at the very corner](../assets/generated/whash/pyramid.dark.svg#only-dark)
 
-After $k$ levels an LL value is $2^k$ times the mean of its $2^k \times 2^k$ block, so the
-8×8 band is the image averaged over an 8×8 grid: the same 64 numbers as the fast mode's,
-up to resampling and rounding. Here they are side by side, both divided by
-$2^k$ and scaled back to gray levels; cells whose bit differs between the two would be
+After $k$ levels an LL value is the sum of its $2^k \times 2^k$ block divided by $2^k$, or
+$2^k$ times the block's mean. As in the fast mode, the library adds up the blocks and runs
+no transform. The 8×8 band is the image averaged over an 8×8 grid: the same 64 numbers as
+the fast mode's, up to resampling and rounding. Here they are side by side, both divided
+by $2^k$, which gives gray levels; cells whose bit differs between the two would be
 outlined in orange.
 
 ![The 8×8 LL band of the example in both modes, as gray levels, with the bits each sets and the two hashes](../assets/generated/whash/modes.light.svg#only-light)
@@ -447,8 +454,8 @@ the rest; FAST against FULL:
 --8<-- "docs/assets/generated/whash/modes-full.md"
 
 The full mode buys closeness to the reference implementation's scale rule, not a
-different hash, at about three times the cost on a large image. Use it when hashes must
-be computed the way ImageHash computes them; otherwise the fast mode gives the same
+different hash, at about two and a half times the cost on a large image. Use it when
+hashes must be computed the way ImageHash computes them; otherwise the fast mode gives the same
 result for less.
 
 ### remove_max_haar_ll
@@ -461,22 +468,11 @@ LL value then drops by the same amount, $2^k \mu$, and so does the median: every
 comparison $L_i > m$ comes out as before. The median threshold has already removed what
 the option is meant to remove.
 
-Rounding in the extra transform and its inverse can split a group of equal values.
-Here is the synthetic image where the option changes the most bits.
-
-![A synthetic image of a disc on a uniform field, its LL band with and without the mean subtracted, and the bits the subtraction changes outlined](../assets/generated/whash/removal.light.svg#only-light)
-![A synthetic image of a disc on a uniform field, its LL band with and without the mean subtracted, and the bits the subtraction changes outlined](../assets/generated/whash/removal.dark.svg#only-dark)
-
-The uniform background gives many cells the same value. Without mean removal
-these cells share one bit value. After removal, rounding can put them on opposite
-sides of the median. On photographs ties are rarer; in the fast mode, whose grid holds whole numbers,
-they still occur. Each mode's hash against the same mode's with the option on:
-
---8<-- "docs/assets/generated/whash/modes-removal.md"
-
-It is therefore off by default, and offered for callers who need ImageHash's
-configuration. On the tests' synthetic corpus, turning it on lowers separability
-([provenance](../algorithm-provenance.md#4-whash--wavelet-hash) has the numbers).
+What the extra transform and its inverse could change is rounding: in floating point they
+can move values equal to the median across it. wHash compares exact sums, so nothing is
+left for the option to do, and the library ignores it. The setting and its getter exist
+for callers who carry ImageHash's configuration over: the hash is the same with it on or
+off.
 
 ## Settings that affect it
 
@@ -528,8 +524,8 @@ page and in the library's property tests
 Three things differ from ImageHash's `whash`. The default mode fixes the grid at 16×16,
 where ImageHash takes the largest power of two that fits the image; `PH_WHASH_FULL` takes
 that. The image is resampled by an area average, or a box filter in the full mode, where
-ImageHash uses Lanczos. And `remove_max_haar_ll`, on by default in ImageHash, is off here,
-for the reason above. The bit order, which nothing specifies, is this library's choice.
+ImageHash uses Lanczos. And `remove_max_haar_ll`, on by default in ImageHash, has no
+effect here, for the reason above. The bit order, which nothing specifies, is this library's choice.
 The comparison is in [provenance § 4](../algorithm-provenance.md#4-whash--wavelet-hash).
 
 --8<-- "docs/assets/generated/timing/footnote.md"

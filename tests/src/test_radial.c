@@ -638,7 +638,28 @@ static void test_profile(void) {
     PASS("test_profile");
 }
 
+/* The digest depends on gamma, in both directions, and 1 gives the default's back. */
+static void test_radial_gamma_changes_the_digest(void) {
+    ph_context_t *ctx = NULL;
+    ph_digest_t plain, bent;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
+    ASSERT_OK(ph_compute_radial_hash(ctx, &plain));
+    static const float gammas[] = {0.5f, 2.0f};
+    for (int i = 0; i < 2; i++) {
+        ASSERT_OK(ph_context_set_gamma(ctx, gammas[i]));
+        ASSERT_OK(ph_compute_radial_hash(ctx, &bent));
+        ASSERT(memcmp(plain.data, bent.data, plain.size) != 0);
+    }
+    ASSERT_OK(ph_context_set_gamma(ctx, 1.0f));
+    ASSERT_OK(ph_compute_radial_hash(ctx, &bent));
+    ASSERT(memcmp(plain.data, bent.data, plain.size) == 0);
+    ph_free(ctx);
+    PASS("test_radial_gamma_changes_the_digest");
+}
+
 int main() {
+    test_radial_gamma_changes_the_digest();
     test_profile();
     test_radial_working_grid();
     test_bilinear_unit();

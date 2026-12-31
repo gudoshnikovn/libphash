@@ -133,9 +133,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Recompute stored dHash values for all image sizes (#38).
 
 - **BREAKING CHANGES — wHash revision 1 → 2. Recompute stored wHash digests.**
-  FAST and FULL now set bits for values equal to the median when that brings
-  the count closer to 32. This preserves outlines on bright backgrounds that
-  previously hashed to zero. Of 192 synthetic inputs, 23 changed (#60).
+  FAST and FULL compare exact integer sums of the 8×8 blocks, where rounding in the
+  floating-point transform could give equal blocks different bits. Blocks equal to the
+  median share one bit, set when that brings the count closer to 32. This preserves
+  outlines on bright backgrounds that previously hashed to zero. Of 192 synthetic
+  inputs, 24 changed in FAST mode and 15 in FULL. The hash no longer depends on
+  `ph_context_set_whash_remove_max_haar_ll()`, whose only effect was that rounding
+  (#60, #77).
 
 - **dHash and mHash revision 1 → 2. Recompute stored hashes for both algorithms.**
   stb_image_resize2 v2.51 computes Mitchell coefficients more precisely and can
@@ -145,8 +149,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reduced by exact area average to a short side of 256 pixels when larger. The
   default blur has σ = 1 on this grid. Lines reach both edges of the frame, with
   one sample per pixel of the longer side by default (up to 4096). The maximum
-  DCT coefficient always maps to 255. This revision includes the deterministic
-  math fix below. The digest stays at 40 bytes and comparison is unchanged (#39, #62).
+  DCT coefficient always maps to 255. A gamma other than 1 rounds each value to the
+  nearest level instead of down. This revision includes the deterministic
+  math fix below. The digest stays at 40 bytes and comparison is unchanged (#39, #62, #77).
 
 ### Fixed
 

@@ -238,8 +238,8 @@ void test_every_algorithm_is_defined_on_degenerate_geometry(void) {
  *   aHash    every sample equals the mean and the test is `>=` (the source leaves ties
  *            unstated; this matches BMH), so every bit is set;
  *   dHash    every horizontal difference is zero and the test is `<`, so no bit is set;
- *   wHash    every LL coefficient equals the median, and the test is `>` (ImageHash's
- *            reference implementation), so no bit is set;
+ *   wHash    every block sum equals the median, and that group stays clear unless setting
+ *            it brings the count closer to 32, so no bit is set;
  *   mHash    the Laplacian-of-Gaussian response is flat, so every block equals its
  *            window's mean and no bit is set;
  *   Radial   the projection variances are all zero, which is the flat case the algorithm

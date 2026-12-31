@@ -1,40 +1,58 @@
 /* site_stages: wHash. */
 #include "stages.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* ImageHash's remove_max_haar_ll on a size x size image: Haar levels down to one LL
- * coefficient, that coefficient zeroed, and the inverse levels back up, with the
- * library's own transforms in the library's order. */
-static void whash_remove_max_haar_ll(float *d, int size) {
-    float ta[4096], tb[4096];
-    int s = size;
-    while (s > 1) {
-        ph_haar_2d_level(d, s, size, ta, tb);
-        s /= 2;
+/* n samples to n/2 sums of pairs, then n/2 differences, both divided by sqrt(2). */
+static void haar_1d(float *v, int n) {
+    float out[4096];
+    const float scale = 0.70710678f;
+    for (int i = 0; i < n / 2; i++) {
+        out[i] = (v[2 * i] + v[2 * i + 1]) * scale;
+        out[n / 2 + i] = (v[2 * i] - v[2 * i + 1]) * scale;
     }
-    d[0] = 0.0f;
-    while (s < size) {
-        s *= 2;
-        ph_haar_2d_level_inverse(d, s, size, ta, tb);
+    memcpy(v, out, (size_t)n * sizeof(float));
+}
+
+/* One Haar level on the top-left n x n corner of d, rows then columns, in place. */
+static void haar_level(float *d, int n, int stride) {
+    float column[4096];
+    for (int y = 0; y < n; y++) {
+        haar_1d(d + (size_t)y * (size_t)stride, n);
+    }
+    for (int x = 0; x < n; x++) {
+        for (int y = 0; y < n; y++) {
+            column[y] = d[(size_t)y * (size_t)stride + (size_t)x];
+        }
+        haar_1d(column, n);
+        for (int y = 0; y < n; y++) {
+            d[(size_t)y * (size_t)stride + (size_t)x] = column[y];
+        }
     }
 }
 
 /* Keep the entire median group on the side that gives the more balanced hash. */
-static uint64_t whash_bits(const float ll[64], float *median) {
-    float sorted[64];
-    memcpy(sorted, ll, sizeof(sorted));
-    sort_floats(sorted, 64);
-    *median = (sorted[31] + sorted[32]) * 0.5f;
+static uint64_t whash_bits(const double v[64], double *median) {
+    double sorted[64];
+    memcpy(sorted, v, sizeof(sorted));
+    for (int i = 1; i < 64; i++) {
+        for (int j = i; j > 0 && sorted[j - 1] > sorted[j]; j--) {
+            const double t = sorted[j];
+            sorted[j] = sorted[j - 1];
+            sorted[j - 1] = t;
+        }
+    }
+    *median = (sorted[31] + sorted[32]) * 0.5;
     int above = 0, below = 0;
     for (int i = 0; i < 64; i++) {
-        above += ll[i] > *median;
-        below += ll[i] < *median;
+        above += v[i] > *median;
+        below += v[i] < *median;
     }
     uint64_t bits = 0;
     for (int i = 0; i < 64; i++) {
-        if (ll[i] > *median || (below > above && ll[i] == *median)) {
+        if (v[i] > *median || (below > above && v[i] == *median)) {
             bits |= 1ULL << i;
         }
     }
@@ -42,15 +60,17 @@ static uint64_t whash_bits(const float ll[64], float *median) {
 }
 
 /* One wHash computation, recomputed from its stages and checked against
- * ph_compute_whash() in the same mode and with the same removal setting: `size` is the
- * side of the grayscale reduction (16 in PH_WHASH_FAST), `grid` that reduction,
- * `coef` its decomposition in Mallat's layout (each level's LL band in the top-left
- * quarter of the previous one, its three detail bands around it), down to 8x8. */
+ * ph_compute_whash() in the same mode: `size` is the side of the grayscale reduction (16
+ * in PH_WHASH_FAST), `grid` that reduction, `coef` its decomposition in Mallat's layout (each
+ * level's LL band in the top-left quarter of the previous one, its three detail bands around it),
+ * down to 8x8. `ll` is the LL band as the library has it, exactly: each block's integer sum over
+ * 2^levels, the division being by a power of two. `coef` is computed in float, for the pictures,
+ * and its corner is checked against `ll`. */
 typedef struct {
-    int size, levels, remove;
+    int size, levels;
     uint8_t *grid;
     float *coef;
-    float ll[64], median;
+    double ll[64], median;
     uint64_t bits;
 } whash_stages_t;
 
@@ -59,9 +79,8 @@ static void whash_free(whash_stages_t *s) {
     free(s->coef);
 }
 
-static int whash_run(ph_context_t *ctx, ph_whash_mode_t mode, int remove, whash_stages_t *s) {
+static int whash_run(ph_context_t *ctx, ph_whash_mode_t mode, whash_stages_t *s) {
     int w = ctx->image.width, h = ctx->image.height, min_dim = w < h ? w : h;
-    s->remove = remove;
     if (mode == PH_WHASH_FAST) {
         s->size = 2 * PH_CORE_HASH_SIZE;
     } else {
@@ -89,67 +108,59 @@ static int whash_run(ph_context_t *ctx, ph_whash_mode_t mode, int remove, whash_
         return fail("cannot reduce the image for wHash", NULL);
     }
     for (size_t i = 0; i < n; i++) {
-        s->coef[i] = s->grid[i] / 255.0f;
+        s->coef[i] = s->grid[i];
     }
-    if (remove) {
-        whash_remove_max_haar_ll(s->coef, s->size);
-    }
-    float ta[4096], tb[4096];
     s->levels = 0;
     for (int size = s->size; size > PH_CORE_HASH_SIZE; size /= 2) {
-        ph_haar_2d_level(s->coef, size, s->size, ta, tb);
+        haar_level(s->coef, size, s->size);
         s->levels++;
     }
+    const int block = s->size / PH_CORE_HASH_SIZE;
     for (int i = 0; i < 64; i++) {
-        s->ll[i] = s->coef[(i / 8) * s->size + i % 8];
+        uint32_t sum = 0;
+        for (int k = 0; k < block * block; k++) {
+            sum += s->grid[(i / 8 * block + k / block) * s->size + i % 8 * block + k % block];
+        }
+        s->ll[i] = (double)sum / block;
+        if (fabs(s->ll[i] - (double)s->coef[(i / 8) * s->size + i % 8]) > 1e-4 * s->ll[i] + 1e-4) {
+            return fail("wHash: the Haar LL band is not the block sums", NULL);
+        }
     }
     s->bits = whash_bits(s->ll, &s->median);
 
     uint64_t lib = 0;
     if (ph_context_set_whash_mode(ctx, mode) != PH_SUCCESS ||
-        ph_context_set_whash_remove_max_haar_ll(ctx, remove) != PH_SUCCESS ||
         ph_compute_whash(ctx, &lib) != PH_SUCCESS) {
         return fail("ph_compute_whash failed", NULL);
     }
-    char what[48];
-    snprintf(what, sizeof(what), "wHash (%s, removal %s)", mode == PH_WHASH_FAST ? "fast" : "full",
-             remove ? "on" : "off");
-    return check_hash64(what, s->bits, lib);
+    return check_hash64(mode == PH_WHASH_FAST ? "wHash (fast)" : "wHash (full)", s->bits, lib);
 }
 
-static void whash_json(json_t *j, const char *key, const whash_stages_t *s, int with_coef) {
+static void whash_json(json_t *j, const char *key, const whash_stages_t *s) {
     json_t o = json_object(j, key);
     json_int(&o, "size", s->size);
     json_int(&o, "levels", s->levels);
-    json_int(&o, "remove_max_haar_ll", s->remove);
-    if (with_coef) {
-        json_u8s(&o, "grid", s->grid, s->size * s->size);
-        json_floats(&o, "coef", s->coef, s->size * s->size);
-    }
-    json_floats(&o, "ll", s->ll, 64);
-    json_float(&o, "median", s->median);
+    json_u8s(&o, "grid", s->grid, s->size * s->size);
+    json_floats(&o, "coef", s->coef, s->size * s->size);
+    json_doubles(&o, "ll", s->ll, 64);
+    json_double(&o, "median", s->median);
     json_bits_lsb(&o, "bits", s->bits, 64);
     json_hex64(&o, "hash", s->bits);
     json_close_object(&o);
 }
 
-/* The four ways wHash can run: both modes, each with and without remove_max_haar_ll. */
+/* wHash's two modes. */
 static const struct {
     ph_whash_mode_t mode;
-    int remove;
     const char *key;
-} kinds[4] = {{PH_WHASH_FAST, 0, "fast"},
-              {PH_WHASH_FAST, 1, "fast_removed"},
-              {PH_WHASH_FULL, 0, "full"},
-              {PH_WHASH_FULL, 1, "full_removed"}};
+} kinds[] = {{PH_WHASH_FAST, "fast"}, {PH_WHASH_FULL, "full"}};
 
 /* site_stages whash <image> <outdir>
- *     original.ppm, gray.pgm, and whash.json: for each of the four kinds[], the side of
- *     the grayscale reduction, the 8x8 LL band, its median, the bits in coefficient
- *     order and the hash (without the removal, also the reduction and its whole
- *     decomposition), every hash checked against ph_compute_whash() with those
- *     settings; and the hash of the image loaded with ph_context_set_load_grayscale(),
- *     in the default mode, checked the same way. */
+ *     original.ppm, gray.pgm, and whash.json: for each of the two kinds[], the side of
+ *     the grayscale reduction, the reduction and its whole decomposition, the 8x8 LL
+ *     band, its median, the bits in coefficient order and the hash, checked against
+ *     ph_compute_whash() in that mode; and the hash of the image loaded with
+ *     ph_context_set_load_grayscale(), in the default mode, checked the same way. */
 int mode_whash(int argc, char **argv) {
     (void)argc;
     const char *outdir = argv[1];
@@ -162,11 +173,11 @@ int mode_whash(int argc, char **argv) {
     whash_stages_t runs[COUNT(kinds)] = {{0}}, dec = {0};
     int bad = !write_gray_stages(ctx, outdir, &status);
     for (size_t k = 0; k < COUNT(kinds) && !bad; k++) {
-        bad = whash_run(ctx, kinds[k].mode, kinds[k].remove, &runs[k]);
+        bad = whash_run(ctx, kinds[k].mode, &runs[k]);
     }
     ph_free(ctx);
     if (!bad) {
-        bad = load_decoder_gray(&ctx, argv[0]) || whash_run(ctx, PH_WHASH_FAST, 0, &dec);
+        bad = load_decoder_gray(&ctx, argv[0]) || whash_run(ctx, PH_WHASH_FAST, &dec);
         ph_free(ctx);
     }
 
@@ -176,7 +187,7 @@ int mode_whash(int argc, char **argv) {
         json_int(&j, "width", w);
         json_int(&j, "height", h);
         for (size_t k = 0; k < COUNT(kinds); k++) {
-            whash_json(&j, kinds[k].key, &runs[k], !kinds[k].remove);
+            whash_json(&j, kinds[k].key, &runs[k]);
         }
         json_hex64(&j, "hash_load_grayscale", dec.bits);
         json_end(&j);
@@ -194,7 +205,6 @@ static int whash_modes_row(ph_context_t *ctx, json_t *row, const char *path) {
     for (size_t k = 0; k < COUNT(kinds); k++) {
         uint64_t hash = 0;
         if (ph_context_set_whash_mode(ctx, kinds[k].mode) != PH_SUCCESS ||
-            ph_context_set_whash_remove_max_haar_ll(ctx, kinds[k].remove) != PH_SUCCESS ||
             ph_compute_whash(ctx, &hash) != PH_SUCCESS) {
             return fail("ph_compute_whash failed", path);
         }
@@ -203,7 +213,7 @@ static int whash_modes_row(ph_context_t *ctx, json_t *row, const char *path) {
     /* aHash's 8x8 area grid thresholded at its median instead of its mean, packed as
      * wHash packs its LL band: what the LL band amounts to. */
     uint8_t grid[64];
-    float values[64], median;
+    double values[64], median;
     if (!ph_area_downscale(ctx, 8, 8, grid)) {
         return fail("ph_area_downscale failed", path);
     }
@@ -220,7 +230,7 @@ static int whash_modes_row(ph_context_t *ctx, json_t *row, const char *path) {
 }
 
 /* site_stages whash-modes <image>...
- *     One JSON line per image: its wHash as ph_compute_whash() computes it, each of the
- *     four kinds[]; aHash's 8x8 area grid thresholded at its median and packed the same
+ *     One JSON line per image: its wHash as ph_compute_whash() computes it, in each of
+ *     the two modes; aHash's 8x8 area grid thresholded at its median and packed the same
  *     way, which the LL band amounts to; and its aHash, for the count of bits each sets. */
 int mode_whash_modes(int argc, char **argv) { return for_each_image(argc, argv, whash_modes_row); }

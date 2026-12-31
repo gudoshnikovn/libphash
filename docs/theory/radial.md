@@ -47,7 +47,7 @@ size. A Gaussian blur with σ = 1 then runs along rows and columns, reaching
 three pixels on either side. Edge pixels repeat beyond the frame.
 
 **3. Gamma.** Each value $v$ becomes $\left(v / v_{\max}\right)^{\gamma} \cdot v_{\max}$,
-where $v_{\max}$ is the brightest value of the blurred image, truncated to a whole level.
+where $v_{\max}$ is the brightest value of the blurred image, rounded to the nearest level.
 At the default $\gamma = 1$ this is the identity, and the library skips it.
 
 **4. Lines through the center.** For each angle $\theta_i = i \cdot 180° / 180$,

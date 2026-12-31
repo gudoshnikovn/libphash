@@ -48,7 +48,7 @@ static inline int ph_safe_image_alloc_size(uint64_t w, uint64_t h, uint64_t chan
  * independent of any user-configured max_pixels.
  *
  * Pixel *indexing* is still done in `int` across the hot loops (`y * w + x` in
- * image/filters.c, image/orient.c, hashes/radial.c, hashes/whash.c, hashes/phash.c),
+ * image/filters.c, image/orient.c, hashes/radial.c, hashes/phash.c),
  * so an image with more than INT_MAX pixels overflows those index computations --
  * signed overflow, i.e. undefined behaviour. Rather than leaving that reachable in a
  * documented mode, the library refuses such images outright. The default max_pixels

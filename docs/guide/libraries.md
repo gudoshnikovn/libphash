@@ -50,8 +50,8 @@ What the panels show, family by family:
   distance zero. Revision 2 keeps cells equal to the median together and sets
   their bits only when that brings the total closer to 32. This preserves the
   outlines of products on white backgrounds. At a distance of at most three bits,
-  libphash now finds 80.6% of copies. At 95% recall, the false-positive rate
-  rises from 16.1% to 18.1%. Imagehash removes the image mean
+  libphash now finds 80.8% of copies. At 95% recall, the false-positive rate
+  rises from 16.1% to 18.0%. Imagehash removes the image mean
   by default, which can split ties through floating-point rounding.
 - **mHash.** OpenCV's finds more copies, keeping the turned and cropped ones that
   libphash's and pHash's lose. Its kernel is not the Marr–Hildreth operator:

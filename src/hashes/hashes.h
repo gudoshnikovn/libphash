@@ -77,9 +77,9 @@ void ph_compute_moments(const uint8_t *data, size_t num_pixels, int channels,
 PH_NODISCARD ph_error_t ph_dct2_partial(const float *dct_mat, const uint8_t *input, int dct_size,
                                         int reduction_size, float *out);
 
-/* wHash keeps equal coefficients together and sets as close to half the bits as
+/* wHash keeps equal block sums together and sets as close to half the bits as
  * possible. At equal distances it chooses fewer set bits. */
-uint64_t ph_median_bitpack(const float *values, int n);
+uint64_t ph_median_bitpack(const uint64_t *values, int n);
 
 /* pHash sets bits strictly above the median plus margin times the range.
  * Only values[median_from..n-1] determine the threshold, excluding DC for pHash. */
@@ -119,11 +119,6 @@ double ph_projection_variance(const uint8_t *img, int w, int h, double cx, doubl
  * PH_ERR_INVALID_ARGUMENT is returned. */
 PH_NODISCARD ph_error_t ph_dct1d_partial(const double *in, int n, int coeffs, double *out);
 
-void ph_haar_1d_float(float *data, int n, float *temp);
-void ph_haar_2d_level(float *data, int size, int stride, float *temp_row, float *temp_col);
-void ph_haar_1d_inverse_float(float *data, int n, float *temp);
-void ph_haar_2d_level_inverse(float *data, int size, int stride, float *temp_row, float *temp_col);
-
 const float *ph_get_dct_matrix_32(void);
 
 #define PH_HASH_FLAGS_ALL     (PH_HASH_AHASH | PH_HASH_DHASH | PH_HASH_PHASH | PH_HASH_WHASH)
@@ -131,7 +126,6 @@ const float *ph_get_dct_matrix_32(void);
 #define PH_DCT_REDUCTION_SIZE 8
 #define PH_CORE_HASH_SIZE     8 // Standard 8x8 grid for ahash/dhash/phash
 #define PH_BLOCK_SIZE         16
-#define PH_HAAR_SCALE         1.41421356237 // sqrt(2) for Haar wavelet normalization
 /* Radial: 180 angles over [0, pi) -- the Radon transform is symmetric, so 180 covers the
  * whole circle -- reduced by a 1D DCT to 40 coefficients, which are the hash. Both
  * numbers come from the source (De Roover et al. via Zauner 3.1.3). */

@@ -1,5 +1,5 @@
 /* Code more than one algorithm in src/hashes/ calls: the median threshold that pHash
- * applies to its DCT block and wHash to its LL band. */
+ * applies to its DCT block and wHash to its block sums. */
 
 #include "hashes/hashes.h"
 
@@ -23,31 +23,32 @@ static void sorted_copy(float *sorted, const float *values, int m) {
     }
 }
 
-uint64_t ph_median_bitpack(const float *values, int n) {
-    if (n <= 0 || n > 64) {
+uint64_t ph_median_bitpack(const uint64_t *values, int n) {
+    if (n > 64) {
         return 0;
     }
-    float sorted[64];
-    sorted_copy(sorted, values, n);
-    const float upper = sorted[n / 2];
-    /* Taking the upper half includes any ties at its lower edge. Exclude the
-     * whole group if that gives at least as good a balance (including a flat band). */
-    int first = n / 2;
-    int end = first + 1;
-    while (first > 0 && sorted[first - 1] >= upper) {
-        first--;
-    }
-    while (end < n && sorted[end] <= upper) {
-        end++;
-    }
-    const bool include = first + end > n;
-    uint64_t hash = 0;
-    for (int i = 0; i < n; i++) {
-        if (include ? values[i] >= upper : values[i] > upper) {
-            hash |= 1ULL << i;
+    for (int k = 0; k < n; k++) {
+        int below = 0;
+        int up_to = 0;
+        for (int i = 0; i < n; i++) {
+            below += values[i] < values[k];
+            up_to += values[i] <= values[k];
         }
+        if (below > n / 2 || up_to <= n / 2) {
+            continue; /* not the upper median: sorted[n / 2] */
+        }
+        /* n - below bits with the median group, n - up_to without it. Exclude the group
+         * when that is at least as good a balance (a flat input included). */
+        const bool include = below + up_to > n;
+        uint64_t hash = 0;
+        for (int i = 0; i < n; i++) {
+            if (include ? values[i] >= values[k] : values[i] > values[k]) {
+                hash |= 1ULL << i;
+            }
+        }
+        return hash;
     }
-    return hash;
+    return 0; /* n <= 0 */
 }
 
 uint64_t ph_median_bitpack_margin(const float *values, int n, int median_from, float margin) {

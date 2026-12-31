@@ -88,9 +88,10 @@ Implemented as `tests/src/test_formula_conformance.c`:
   transform is known in closed form (a constant image, where every AC coefficient is
   zero and DCT(0,0) = N·mean; and a single cosine at a known frequency, which must put
   all its energy in one coefficient).
-- **Haar (wHash).** `ph_haar_1d_float()` is checked for orthonormality and against a
-  step signal whose coefficients are known by hand, and the 2-D level is checked against
-  a separable reference.
+- **Haar LL band (wHash).** The band is, up to a constant factor, the sums of the blocks of
+  the reduced image. Both modes are checked bit for bit against an integer reference with
+  its own sums and median (`tests/src/test_whash.c`), on random and low-contrast images
+  whose sides need no resampler.
 - **Block means (BMH).** Each output value must equal the arithmetic mean of its block,
   computed independently: checked on exact multiples of the grid and, against an exact
   area-weighted mean, on non-multiples (`test_block_means_on_a_non_multiple`).

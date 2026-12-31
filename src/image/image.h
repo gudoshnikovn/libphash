@@ -69,8 +69,9 @@ int ph_resize_box(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int 
 /* Same contract as ph_resize_box(): returns 1 on success, 0 (dst untouched) otherwise. */
 int ph_resize_mitchell(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int dh);
 
-/* Applies gamma correction, normalised by the buffer's own maximum, default gamma=1.0
- * (identity). See the implementation in src/image/color.c for the exact formula. */
+/* Applies gamma correction, normalised by the buffer's own maximum and rounded to the
+ * nearest level, default gamma=1.0 (identity). See the implementation in src/image/color.c
+ * for the exact formula. */
 void ph_apply_gamma(const ph_context_t *ctx, uint8_t *data, int w, int h);
 
 /* Separable Gaussian blur at an arbitrary sigma, truncated at three standard deviations.

@@ -165,10 +165,40 @@ static void test_gamma_2_2_midpoint(void) {
     uint8_t data[] = {128, 255}; /* 255 present so max=255, matching the formula below */
     ph_apply_gamma(ctx, data, 2, 1);
     double computed = pow(128.0 / 255.0, 2.2) * 255.0;
-    ASSERT_FLOAT_EQ(computed, (double)data[0], 1.0);
+    ASSERT_FLOAT_EQ(computed, (double)data[0], 0.5);
     ASSERT_UINT8_EQ(255, data[1]); /* the max itself is always fixed under the formula */
     ph_free(ctx);
     PASS("test_gamma_2_2_midpoint");
+}
+
+static void test_gamma_rounds_to_nearest(void) {
+    /* Values whose exact answer is a whole level give that level, whatever the last bit of
+     * the logarithm and the exponential: v^2 / 100 for multiples of ten, 10 sqrt(v) for
+     * squares. The others go to the nearest level. */
+    static const struct {
+        float gamma;
+        uint8_t in[8], out[8]; /* in[0] is the maximum */
+    } cases[] = {
+        {2.0f, {100, 10, 20, 30, 40, 50, 70, 90}, {100, 1, 4, 9, 16, 25, 49, 81}},
+        {0.5f, {100, 1, 4, 9, 16, 25, 49, 81}, {100, 10, 20, 30, 40, 50, 70, 90}},
+        {2.0f, {255, 51, 85, 128, 200, 11, 12, 0}, {255, 10, 28, 64, 157, 0, 1, 0}},
+    };
+
+    for (unsigned c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
+        ph_context_t *ctx = NULL;
+        uint8_t data[8];
+        ASSERT_OK(ph_create(&ctx));
+        ASSERT_OK(ph_context_set_gamma(ctx, cases[c].gamma));
+        memcpy(data, cases[c].in, sizeof(data));
+        ph_apply_gamma(ctx, data, 8, 1);
+        for (int i = 0; i < 8; i++) {
+            ASSERT_MSG(data[i] == cases[c].out[i], "gamma %g, max %d: %d gave %d, expected %d",
+                       (double)cases[c].gamma, cases[c].in[0], cases[c].in[i], data[i],
+                       cases[c].out[i]);
+        }
+        ph_free(ctx);
+    }
+    PASS("test_gamma_rounds_to_nearest");
 }
 
 static void test_gamma_uniform_image(void) {
@@ -456,6 +486,7 @@ int main(void) {
     /* Gamma */
     test_gamma_identity_lut();
     test_gamma_2_2_midpoint();
+    test_gamma_rounds_to_nearest();
     test_gamma_uniform_image();
     test_gamma_zero_stays_zero();
     test_gamma_255_stays_255();

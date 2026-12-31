@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "run": {
-    "date_utc": "2026-12-12",
+    "date_utc": "2026-12-31",
     "machine": {
-      "cpu": "arm",
+      "cpu": "Apple M3 Pro",
       "cores": 11,
       "os": "macOS arm64",
       "os_version": "27.2.1"
     },
-    "library_source_commit": "fa28328f8977313c62508e0bb8136c5b2f235624",
-    "source_inputs_sha256": "f1de13f755c835f118da51d220a66d96120dc00b914fa3559d9ad180902b6848",
+    "library_source_commit": "f97ed61a8d996f79df9ed4fff4d01b6a5bfe6793",
+    "source_inputs_sha256": "5f4c8e679bf0d495cca0a1be51ce01a51d3f762f71706f958c0f4007fb91186d",
     "vendor_commits": {
       "vendor/libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
       "vendor/libpng": "cd952f49f95bb27154ae77dbb103032d95f6e580",
@@ -499,12 +499,12 @@
           "eligible": 227035
         },
         "secondary": {
-          "d_prime": 3.2231935656517643,
+          "d_prime": 3.2235984173222034,
           "threshold_at_95_recall": 20.0,
           "far_at_recall": {
-            "90": 0.049177439601823504,
-            "95": 0.18071222498733674,
-            "99": 0.6653643711322043
+            "90": 0.04897482766974255,
+            "95": 0.17991058647345123,
+            "99": 0.6644702358667166
           },
           "collisions": {
             "zero_distance": 41,
@@ -516,14 +516,14 @@
           "negatives": {
             "attempted": 227035,
             "eligible": 227035,
-            "accepted": 117,
-            "rate": 0.0005153390446406942
+            "accepted": 121,
+            "rate": 0.0005329574735172991
           },
           "copies_accepted": {
             "attempted": 3000,
             "eligible": 3000,
-            "accepted": 2419,
-            "rate": 0.8063333333333333
+            "accepted": 2423,
+            "rate": 0.8076666666666666
           },
           "recall_by_edit": {
             "JPEG quality": {
@@ -541,8 +541,8 @@
             "Rotation": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 137,
-              "rate": 0.685
+              "accepted": 140,
+              "rate": 0.7
             },
             "Brightness": {
               "attempted": 200,
@@ -583,8 +583,8 @@
             "Overlay text": {
               "attempted": 200,
               "eligible": 200,
-              "accepted": 187,
-              "rate": 0.935
+              "accepted": 188,
+              "rate": 0.94
             },
             "Border": {
               "attempted": 200,
@@ -1428,12 +1428,12 @@
           "eligible": 276
         },
         "secondary": {
-          "d_prime": 3.0450817017052554,
+          "d_prime": 3.1142177300407075,
           "threshold_at_95_recall": 32.0,
           "far_at_recall": {
             "90": 0.036231884057971016,
             "95": 0.7644927536231884,
-            "99": 0.9746376811594203
+            "99": 0.9710144927536232
           },
           "collisions": {
             "zero_distance": 5,

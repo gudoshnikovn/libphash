@@ -89,15 +89,13 @@ void test_dct2_matches_sequential_reference() {
 
 void test_median_stability() {
     // Case 1: Mostly equal values.
-    // We check that the median successfully picks the dominant value, and strictly-greater works
-    // accurately. Insertion sort's stability doesn't logically affect the outcome since
-    // indistinguishable floats act the same.
-    float values1[64];
+    // The median is the dominant value, and its group stays clear.
+    uint64_t values1[64];
     for (int i = 0; i < 64; i++) {
-        values1[i] = 100.0f;
+        values1[i] = 100;
     }
-    values1[0] = 500.0f;
-    values1[63] = 0.0f;
+    values1[0] = 500;
+    values1[63] = 0;
 
     uint64_t hash1 = ph_median_bitpack(values1, 64);
     // Since 62 elements are 100, the median is 100.
@@ -105,13 +103,12 @@ void test_median_stability() {
     ASSERT_UINT64_EQ(1ULL, hash1);
 
     // Case 2: Alternating binary pattern
-    float values2[64];
+    uint64_t values2[64];
     for (int i = 0; i < 64; i++) {
-        values2[i] = (i % 2 == 0) ? 1.0f : 0.0f;
+        values2[i] = (i % 2 == 0) ? 1 : 0;
     }
-    // We have 32 '1.0's and 32 '0.0's. Sorted: 32 '0.0's then 32 '1.0's.
-    // For even n: median = (sorted[31] + sorted[32]) / 2 = (0.0f + 1.0f) / 2 = 0.5f.
-    // "values2[i] > 0.5f" is true for even indices (1.0f) -> bits 0,2,4,...,62 are set.
+    // 32 ones and 32 zeros: the upper median is 1, and setting its group gives exactly 32
+    // bits, those of the even indices.
     uint64_t hash2 = ph_median_bitpack(values2, 64);
     ASSERT_UINT64_EQ(0x5555555555555555ULL, hash2);
 

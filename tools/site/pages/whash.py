@@ -23,7 +23,7 @@ COST_VARIANTS = [("whash_full", "in the full mode")]
 VS_AHASH = ("Gamma", "Contrast", "Rotation", "Crop", "Noise")
 SHORT = {"photos": "photographs", "synthetic": "synthetic"}
 
-# The four bands of one Haar level, in the layout the library leaves them in: the
+# The four bands of one Haar level, in Mallat's layout: the
 # horizontal pass puts the sums of pairs in the left half and their differences in the
 # right, the vertical pass does the same top and bottom.
 BANDS = (("LL: sums both ways", 0, 0), ("differences across", 0, 1),
@@ -34,19 +34,7 @@ def _whash_modes(tool, paths):
     return run_lines(tool, "whash-modes", *paths) if paths else []
 
 
-def _ties_synthetic(tool):
-    """The image of the synthetic corpus whose FAST hash the removal moves the most, with
-    its stages: (index, stages, pixels)."""
-    best = None
-    for path in corpus.images(tool, "synthetic"):
-        st, px = run_stages(tool, ALGO, path, ("original.ppm",))
-        moved = bits_apart(st["fast"]["hash"], st["fast_removed"]["hash"])
-        if best is None or moved > best[0]:
-            best = (moved, int(os.path.basename(path)[:2]), st, px["original.ppm"])
-    return best[1:]
-
-
-def _ll_cells(ax, values, bits, c, fmt="{:.3f}", fontsize=7.5, changed=None):
+def _ll_cells(ax, values, bits, c, fmt="{:.1f}", fontsize=7.5, changed=None):
     """The 8×8 LL band: each value in its cell, the cell in the accent where its bit is
     set; cells listed in `changed` outlined in the second accent."""
     value_cells(ax, values, bits, c, 8, fmt=fmt, fontsize=fontsize, changed=changed)
@@ -160,7 +148,7 @@ def figures(tool, image, out_dir):
     def ll_band(c):
         fig, ax = plt.subplots(figsize=(5.4, 5.0))
         _ll_cells(ax, ll, bits, c)
-        ax.set_title(f"median = {fast['median']:.3f}  ·  blue: above it, bit set",
+        ax.set_title(f"median = {fast['median']:.2f}  ·  blue: above it, bit set",
                      color=c["ink"], fontsize=10)
         return fig
 
@@ -186,46 +174,20 @@ def figures(tool, image, out_dir):
         return fig
 
     def modes(c):
-        # Both modes' LL bands as block means: each divided by 2 to the number of levels
-        # and multiplied by 255, so the two read on the scale of the grayscale image.
+        # Both modes' LL bands as block means: each divided by 2 to the number of
+        # levels, so the two read on the scale of the grayscale image.
         fig, axes = plt.subplots(1, 2, figsize=(9.6, 5.0))
         apart = bits_apart(fast["hash"], full["hash"])
         for ax, s, name in ((axes[0], fast, "PH_WHASH_FAST"), (axes[1], full, "PH_WHASH_FULL")):
-            means = np.array(s["ll"]) * 255 / 2 ** s["levels"]
+            means = np.array(s["ll"]) / 2 ** s["levels"]
             changed = np.array(fast["bits"]) != np.array(full["bits"])
-            _ll_cells(ax, means, s["bits"], c, fmt="{:.1f}", changed=changed)
+            _ll_cells(ax, means, s["bits"], c, changed=changed)
             ax.set_title(f"{name}: {s['size']}×{s['size']}, {s['levels']} "
                          f"level{'s' if s['levels'] > 1 else ''}", color=c["ink"], fontsize=10)
             ax.text(3.5, 7.8, s["hash"], ha="center", va="top", color=c["ink"],
                     family="monospace", fontsize=10)
         fig.suptitle(f"{apart} bit{'' if apart == 1 else 's'} apart", color=c["ink"],
                      fontsize=10, y=0.02)
-        return fig
-
-    syn_index, syn, syn_image = _ties_synthetic(tool)
-
-    def removal(c):
-        # The synthetic image with the most ties: its LL band without the removal, the
-        # bits with it, and the bits that differ outlined.
-        fig, axes = plt.subplots(1, 3, figsize=(12, 4.4),
-                                 gridspec_kw={"width_ratios": [0.8, 1, 1]})
-        axes[0].imshow(syn_image)
-        hide_axes(axes[0])
-        axes[0].set_title(f"Synthetic image {syn_index}", color=c["ink"], fontsize=10)
-        off, on = syn["fast"], syn["fast_removed"]
-        changed = np.array(off["bits"]) != np.array(on["bits"])
-        ties = np.array(off["ll"], np.float32) == np.float32(off["median"])
-        _ll_cells(axes[1], off["ll"], off["bits"], c, changed=changed)
-        axes[1].set_title(f"as computed: {int(ties.sum())} values equal the median",
-                          color=c["ink"], fontsize=10)
-        _ll_cells(axes[2], on["ll"], on["bits"], c, changed=changed)
-        axes[2].set_title("with remove_max_haar_ll: the mean subtracted",
-                          color=c["ink"], fontsize=10)
-        for ax, s in ((axes[1], off), (axes[2], on)):
-            ax.text(3.5, 7.8, f"median {s['median']:.3f}   {s['hash']}", ha="center",
-                    va="top", color=c["ink"], family="monospace", fontsize=9)
-        fig.suptitle(f"orange: the {int(changed.sum())} bits the removal changes",
-                     color=c["accent2"], fontsize=10, y=0.02)
         return fig
 
     save(pipeline, out, "pipeline")
@@ -236,37 +198,27 @@ def figures(tool, image, out_dir):
     save(bit_grid, out, "bits")
     save(bit_order, out, "bit-order")
     save(modes, out, "modes")
-    save(removal, out, "removal")
     _write_modes_tables(tool, out)
     _vs_ahash(tool, out)
     _write_load_grayscale(st, out)
 
 
 def _write_modes_tables(tool, out):
-    """How the FAST hash relates to the median-thresholded grid and to the FULL hash, and
-    each mode's hash to itself with remove_max_haar_ll, over both corpora: tables the page
-    includes, so the text holds no number that moves with the code."""
+    """How the FAST hash relates to the median-thresholded grid and to the FULL hash,
+    over both corpora: tables the page includes, so the text holds no number that moves
+    with the code."""
     measured = [(name, _whash_modes(tool, corpus.images(tool, name)))
                 for name in corpus.CORPORA]
-    # table: (what a row is called, (mode, one hash, the other)) per row group
-    tables = {"modes-grid": (None, (("", "fast", "grid_median"),)),
-              "modes-full": (None, (("", "fast", "full"),)),
-              "modes-removal": ("Mode", (("FAST", "fast", "fast_removed"),
-                                         ("FULL", "full", "full_removed")))}
-    for table, (head, groups) in tables.items():
-        cols = ([head] if head else []) + ["Images", "Same hash", "One bit apart",
-                                           "Most bits apart"]
-        lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
-        for mode, a, b in groups:
-            lead = f"| {mode} " if head else ""
-            for name, rs in measured:
-                label = corpus.label(name, len(rs))
-                if not rs:
-                    lines.append(f"{lead}| {label}: not available to this build | | | |")
-                    continue
-                d = [bits_apart(r[a], r[b]) for r in rs]
-                lines.append(f"{lead}| {label} | {sum(x == 0 for x in d)} | "
-                             f"{sum(x == 1 for x in d)} | {max(d)} |")
+    for table, a, b in (("modes-grid", "fast", "grid_median"), ("modes-full", "fast", "full")):
+        lines = ["| Images | Same hash | One bit apart | Most bits apart |", "|---|---|---|---|"]
+        for name, rs in measured:
+            label = corpus.label(name, len(rs))
+            if not rs:
+                lines.append(f"| {label}: not available to this build | | | |")
+                continue
+            d = [bits_apart(r[a], r[b]) for r in rs]
+            lines.append(f"| {label} | {sum(x == 0 for x in d)} | "
+                         f"{sum(x == 1 for x in d)} | {max(d)} |")
         write_text(out, f"{table}.md", "\n".join(lines))
 
 
