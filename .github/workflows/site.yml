@@ -51,6 +51,13 @@ jobs:
         # header of the latest one (scripts/docs/check_symbol_versions.py).
         fetch-depth: 0
 
+    # The check release.yml makes before it builds the archives: a tag it refuses must not
+    # publish a site either, whether pushed or chosen in "Run workflow". A branch passes.
+    - name: Check the tag against CMakeLists.txt and CHANGELOG.md
+      env:
+        TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      run: scripts/release/check_release_tag.sh "$TAG"
+
     - uses: ./.github/actions/setup-build
       with:
         ccache: 'true'

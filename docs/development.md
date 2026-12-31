@@ -690,7 +690,7 @@ Five more workflows, and Dependabot, run on their own trigger rather than per pu
   deploys from `main` and from tags `v*`); a pre-release tag, one containing `-`, does
   not. No push to a branch runs it: a change to the library's sources measures every
   figure again. By hand (*Run workflow*) it builds the site on the chosen branch, and on
-  `main` publishes it again. Python 3.12, the oldest the site supports,
+  `main` publishes it again. A run on a tag first makes the tag check of `release.yml`. Python 3.12, the oldest the site supports,
   installs the hashed lock with pip. The photo corpus is fetched first with
   `tools/site/fetch_corpus.py fetch --strict`, which fails unless every photograph
   arrives and matches the manifest; the measurements in `build/site-cache/` are kept in
