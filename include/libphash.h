@@ -2193,9 +2193,16 @@ typedef struct {
 PH_API ph_error_t ph_image_info_init(ph_image_info_t *out, size_t size);
 
 /** @brief Read header metadata without decoding pixels. This does not validate the full file.
+ *
+ * The first bytes of a file are enough when they hold its header: 30 bytes of a WebP, a JPEG
+ * up to and including its frame header, a GIF up to its first frame. A PNG prefix must not end
+ * inside a chunk that precedes the image data. A shorter prefix that still holds the signature
+ * gives @c PH_ERR_CORRUPT_DATA, as a malformed header does. Metadata beyond the prefix reads as
+ * absent: @c orientation is 1 when the EXIF block is not wholly inside it, as for a WebP, which
+ * stores EXIF after the pixels.
  * @return @c PH_SUCCESS or @c PH_ERR_INVALID_ARGUMENT for invalid buffers, @c
- * PH_ERR_UNSUPPORTED_FORMAT for unknown data, @c PH_ERR_CORRUPT_DATA for a malformed header or @c
- * PH_ERR_IMAGE_TOO_LARGE for oversized data.
+ * PH_ERR_UNSUPPORTED_FORMAT for unknown data, @c PH_ERR_CORRUPT_DATA for a malformed or
+ * incomplete header or @c PH_ERR_IMAGE_TOO_LARGE for oversized data.
  * @ingroup loading
  * @since 2.1.0
  */

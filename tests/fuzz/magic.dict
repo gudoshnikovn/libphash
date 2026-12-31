@@ -53,6 +53,17 @@
 "\x12\x01"
 "\x01\x12"
 
+# Digest text: algorithm names, revision part and kinds.
+"ahash.1:"
+"radial.2:"
+"color_hash.1:"
+"unspecified:"
+"bits:"
+"coefficients:"
+"vector:"
+"histogram:"
+"vector16:"
+
 # WebP: RIFF container and its chunks.
 "RIFF"
 "WEBP"

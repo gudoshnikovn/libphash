@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Writes the generated fuzzing seeds into tests/fuzz/seeds/ (standard library only).
 
-Each one is a minimal 4x4 image in a format stb_image decodes and no native backend
+Most are a minimal 4x4 image in a format stb_image decodes and no native backend
 claims -- BMP, GIF, TGA, PSD, HDR, PNM -- so the fuzzer starts inside those decoders
-instead of having to guess their magic bytes. The output is deterministic: rerunning
+instead of having to guess their magic bytes. The rest are no image: digest text, and
+pixel views in the layout load_pixels() in fuzz_load.c reads. The output is deterministic: rerunning
 the script rewrites the same bytes. tests/fuzz/seeds/README.md lists every seed and
 where it comes from.
 
@@ -115,6 +116,13 @@ def pnm(gray):
     return b"P6\n%d %d\n255\n" % (W, H) + body
 
 
+def view(fmt, wide, premultiplied, orientation, w, h, step, row):
+    """A pixel view: the ten bytes load_pixels() decodes, then samples and a zero tail."""
+    head = struct.pack("<6BbHB", fmt, wide, premultiplied, orientation, w + 1, h + 1, step,
+                       row + 1024, (step == 0) | (row == 0) << 1)
+    return head + bytes(range(40, 72)) + bytes(8)
+
+
 SEEDS = {
     "bmp_rgb24.bmp": bmp,
     "gif_static.gif": lambda: gif(1),
@@ -125,6 +133,13 @@ SEEDS = {
     "hdr_flat.hdr": hdr,
     "pnm_gray.pgm": lambda: pnm(True),
     "pnm_rgb.ppm": lambda: pnm(False),
+    "digest_bits.txt": lambda: b"phash.1:bits:0123456789abcdef",
+    "digest_untagged.txt": lambda: b"coefficients:1F80ff00",
+    "digest_vector16.txt": lambda: b"color_moments.2:vector16:" + b"00ff" * 9,
+    "view_rgb_packed": lambda: view(2, 0, 0, 1, 4, 3, 0, 0),
+    "view_bgra16_premultiplied": lambda: view(5, 1, 1, 6, 4, 3, 8, 40),
+    "view_gray_flipped": lambda: view(0, 0, 0, 1, 5, 4, -2, -16),
+    "view_transposed": lambda: view(3, 0, 0, 1, 4, 5, 20, 3),
 }
 
 

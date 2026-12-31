@@ -12,4 +12,12 @@ src/core.c        96      90
 src/batch.c       97      91
 src/loader.c      93      77
 src/fileio.c      94      85
+src/metadata.c    98      90
+src/pixels.c      93      92
+src/compare.c     96      93
+src/config.c      94      84
+src/detmath.c     98      95
+src/arena.c       98      98
+src/version.c     98      98
+src/cpu.c         98      86
 total             95      87

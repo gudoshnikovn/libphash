@@ -48,17 +48,18 @@ PH_API ph_error_t ph_image_info_init(ph_image_info_t *out, size_t size) {
     return ph_struct_write(out, size, &defaults, sizeof(defaults));
 }
 
-/* Read the canvas even on builds without a WebP decoder. */
+/* Read the canvas even on builds without a WebP decoder. The first chunk is measured against
+ * the RIFF size and only its header bytes against n, so a prefix of the file is enough. */
 static int webp_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
-    if (n < 20) {
+    if (n < 25) {
         return 0;
     }
-    size_t chunk = ph_load_le32(p + 16);
-    if (chunk > n - 20) {
+    uint32_t riff = ph_load_le32(p + 4), chunk = ph_load_le32(p + 16);
+    if (riff < 12 || chunk > riff - 12) {
         return 0;
     }
     const uint8_t *d = p + 20;
-    if (!memcmp(p + 12, "VP8X", 4) && chunk >= 10) {
+    if (!memcmp(p + 12, "VP8X", 4) && chunk >= 10 && n >= 30) {
         info->width = 1 + ph_load_le16(d + 4) + (d[6] << 16);
         info->height = 1 + ph_load_le16(d + 7) + (d[9] << 16);
         info->has_alpha = (d[0] & 16) != 0;
@@ -67,7 +68,8 @@ static int webp_header(const uint8_t *p, size_t n, ph_image_info_t *info) {
         info->width = 1 + (int)(bits & 16383u);
         info->height = 1 + (int)((bits >> 14) & 16383u);
         info->has_alpha = (int)((bits >> 28) & 1u);
-    } else if (!memcmp(p + 12, "VP8 ", 4) && chunk >= 10 && !memcmp(d + 3, "\x9d\x01\x2a", 3)) {
+    } else if (!memcmp(p + 12, "VP8 ", 4) && chunk >= 10 && n >= 30 &&
+               !memcmp(d + 3, "\x9d\x01\x2a", 3)) {
         info->width = ph_load_le16(d + 6) & 16383;
         info->height = ph_load_le16(d + 8) & 16383;
     } else {

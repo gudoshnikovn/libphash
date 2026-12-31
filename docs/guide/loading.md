@@ -100,7 +100,9 @@ the load returns [`PH_ERR_INVALID_ARGUMENT`](../api/errors.md#PH_ERR_INVALID_ARG
 [`ph_load_from_callback()`](../api/loading.md#ph_load_from_callback) buffers encoded
 bytes up to the caller's limit. See [Writing a binding](bindings.md) for lifetime rules.
 [`ph_probe_memory()`](../api/loading.md#ph_probe_memory) reads the header without
-decoding. A successful probe cannot guarantee that a full decode will succeed.
+decoding. The first bytes of a file are enough when they hold its header; metadata beyond
+them, such as the EXIF orientation of a WebP, reads as absent. A successful probe cannot
+guarantee that a full decode will succeed.
 [`ph_context_get_image_info()`](../api/loading.md#ph_context_get_image_info) reports
 the source dimensions and the orientation applied on the last successful load.
 

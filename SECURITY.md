@@ -131,9 +131,10 @@ for their exact pinned versions and hashes, `vendor/patches/` for the local patc
 ## Fuzzing
 
 `tests/fuzz/fuzz_load.c` is a libFuzzer harness over the whole untrusted-input path:
-it loads the input with `ph_load_from_memory()` — every decoder the build contains,
-instrumented along with the library — and hashes the result with one algorithm, under
-a configuration the input's last bytes choose. Build it with
+it probes the input, loads it with `ph_load_from_memory()` — every decoder the build
+contains, instrumented along with the library — and hashes the result with one algorithm,
+under a configuration the input's last bytes choose. It also covers
+`ph_load_from_callback()`, `ph_load_from_pixels_ex()` and the digest text parser. Build it with
 `-DPHASH_BUILD_FUZZERS=ON` (requires Clang — libFuzzer needs compiler-rt, so this
 option is a configure-time error under GCC). CI runs it twice a week for 30 minutes
 (`.github/workflows/fuzz-scheduled.yml`), plus a 90-second run on every CI run (`ci.yml`).

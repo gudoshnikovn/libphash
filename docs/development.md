@@ -245,6 +245,14 @@ area drops below its minimum:
 | `src/batch.c` | 97% | 91% |
 | `src/loader.c` | 93% | 77% |
 | `src/fileio.c` | 94% | 85% |
+| `src/metadata.c` | 98% | 90% |
+| `src/pixels.c` | 93% | 92% |
+| `src/compare.c` | 96% | 93% |
+| `src/config.c` | 94% | 84% |
+| `src/detmath.c` | 98% | 95% |
+| `src/arena.c` | 98% | 98% |
+| `src/version.c` | 98% | 98% |
+| `src/cpu.c` | 98% | 86% |
 | all of `src/` | 95% | 87% |
 
 The thresholds file is the one source of these numbers; the table repeats it. Each
@@ -810,9 +818,13 @@ bound is 3 bits.
 
 ### 3. Fuzzing (`tests/fuzz/fuzz_load.c`)
 
-A libFuzzer harness over the whole untrusted-input path: `ph_load_from_memory()`, which
-reaches every decoder through the same dispatcher as a file load
-([Source map](#source-map)), then one hash algorithm on the result. Build it with
+A libFuzzer harness over the whole untrusted-input path: `ph_detect_format()` and
+`ph_probe_memory()`, then `ph_load_from_memory()`, which reaches every decoder through the
+same dispatcher as a file load ([Source map](#source-map)), then one hash algorithm on the
+result. Some inputs are first loaded through `ph_load_from_callback()`, with short reads, a
+reader that fails or a limit below the size. An input that no format claims is also parsed
+as digest text (`ph_digest_from_hex_ex()`) and loaded as a pixel view with
+`ph_load_from_pixels_ex()`, layout and strides taken from its first bytes. Build it with
 `-DPHASH_BUILD_FUZZERS=ON`; this is a configure-time error under GCC, since libFuzzer
 needs compiler-rt, which only Clang ships. The option instruments every C file in the
 build — libphash and the vendored libjpeg-turbo, libpng, zlib-ng and libwebp alike — with
@@ -835,7 +847,9 @@ its own configuration from its last 8 bytes (decode scale, grayscale, EXIF orien
 alpha mode, every algorithm's parameters, which algorithm or `ph_compute_multi()` mask to
 run), so the fuzzer reaches the configured paths as well as the defaults. Beyond crashes
 and sanitizer reports, the harness aborts when a successful load reports non-positive
-dimensions, or when the same hash computed twice differs. **A crash it finds is
+dimensions, when a probe or a callback load disagrees with the memory load, when a parsed
+digest does not survive being written and parsed again, or when the same hash computed
+twice differs. **A crash it finds is
 minimized and added to `tests/fuzz/seeds/` in the commit that fixes it.**
 
 CI runs this two ways: a 90-second smoke run on every push and pull request (the `fuzz`

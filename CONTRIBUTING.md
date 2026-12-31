@@ -78,8 +78,9 @@ by design, so a different one points at a portability bug to fix, and the proced
 
 ### Fuzzing
 
-The `fuzz_load` harness (`tests/fuzz/fuzz_load.c`) feeds arbitrary bytes to
-`ph_load_from_memory()` and hashes whatever decodes, under libFuzzer. It requires Clang
+The `fuzz_load` harness (`tests/fuzz/fuzz_load.c`) feeds arbitrary bytes to the
+loading functions, the header probe and the digest text parser, and hashes whatever
+decodes, under libFuzzer. It requires Clang
 (libFuzzer is a compiler-rt feature GCC does not ship):
 
 ```bash

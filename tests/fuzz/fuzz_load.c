@@ -5,8 +5,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* libFuzzer harness for the whole untrusted-input path: decode arbitrary bytes, then
- * hash what was decoded, under a configuration that the input itself chooses.
+/* libFuzzer harness for the whole untrusted-input path: probe arbitrary bytes, decode them
+ * from memory and, for a share of the inputs, through a read callback, then hash what was
+ * decoded, under a configuration that the input itself chooses.
+ *
+ * An input no format claims fails its load at once, so it is also read as the two other
+ * things a caller may not control: digest text, and a pixel view whose layout and strides
+ * come from the first bytes. One harness and one corpus cover all of it, and those inputs
+ * stay cheap.
  *
  * The configuration comes from the input's last bytes, which are *also* passed to the
  * decoder: every format the library reads ignores bytes after its end marker (or
@@ -20,8 +26,11 @@
  * hashing the same reduced buffer. Over a corpus every algorithm is reached.
  *
  * The oracle, beyond crashes and sanitizer reports: a successful load has positive
- * dimensions and 1 or 3 channels, and hashing is deterministic -- the same call on the
- * same context returns the same result twice. A violation aborts. */
+ * dimensions and 1 or 3 channels; a probe that succeeds agrees with the load on the
+ * dimensions; a callback load ends as the memory load does, or with the error its reader
+ * or limit causes; digest text that parses survives being written and parsed again; and
+ * hashing is deterministic -- the same call on the same context returns the same result
+ * twice. A violation aborts. */
 
 /* Bytes taken from the end of the input to choose the configuration. */
 enum {
@@ -149,7 +158,155 @@ static void hash_once(ph_context_t *ctx, unsigned which) {
     }
 }
 
+struct reader {
+    const uint8_t *data;
+    size_t left;
+    size_t chunk;  /* the most bytes one call returns */
+    ptrdiff_t end; /* returned once the data is spent: 0 for EOF, or a failure */
+};
+
+static ptrdiff_t read_some(void *user, uint8_t *dst, size_t capacity) {
+    struct reader *r = user;
+    if (!r->left) {
+        /* Above capacity, a count is a failure as a negative one is. */
+        return r->end > 0 ? (ptrdiff_t)capacity + 1 : r->end;
+    }
+    size_t n = r->left < r->chunk ? r->left : r->chunk;
+    n = n < capacity ? n : capacity;
+    memcpy(dst, r->data, n);
+    r->data += n;
+    r->left -= n;
+    return (ptrdiff_t)n;
+}
+
+/* Loads through a callback. Returns whether the whole input was offered within the limit, in
+ * which case *err must be what a memory load gives. */
+static int load_from_callback(ph_context_t *ctx, const uint8_t *data, size_t size,
+                              const struct config *c, ph_error_t *err) {
+    struct reader r = {data, size, 1 + 37 * (size_t)bits(c, 5, 0, 255u), 0};
+    size_t part = size * bits(c, 6, 0, 255u) / 256; /* below size */
+    switch (bits(c, 4, 6, 3u)) {
+        case 1: /* the reader fails partway */
+            r.left = part;
+            r.end = bits(c, 2, 7, 1u) ? 1 : -1;
+            *err = ph_load_from_callback(ctx, read_some, &r, size);
+            check(*err == PH_ERR_IO && !ph_is_loaded(ctx));
+            return 0;
+        case 2: /* the limit is below the size */
+            *err = ph_load_from_callback(ctx, read_some, &r, part ? part : 1);
+            check(*err == PH_ERR_IMAGE_TOO_LARGE && !ph_is_loaded(ctx));
+            return 0;
+        default:
+            *err = ph_load_from_callback(ctx, read_some, &r, size + bits(c, 2, 7, 1u));
+            check(ph_is_loaded(ctx) == (*err == PH_SUCCESS));
+            return 1;
+    }
+}
+
+static void parse_digest(const uint8_t *data, size_t size) {
+    char *text = malloc(size + 1);
+    if (!text) {
+        return;
+    }
+    if (size) {
+        memcpy(text, data, size);
+    }
+    text[size] = '\0';
+    char message[32], again[PH_DIGEST_HEX_BUFFER_SIZE];
+    ph_digest_t a, b;
+    memset(&a, 0, sizeof(a));
+    memset(&b, 0, sizeof(b));
+    ph_error_t err = ph_digest_from_hex_ex(text, &a, message, size % (sizeof(message) + 1));
+    check(ph_digest_from_hex(text, &b) == err && memcmp(&a, &b, sizeof(a)) == 0);
+    if (err == PH_SUCCESS) {
+        memset(&b, 0, sizeof(b));
+        check(ph_digest_to_hex(&a, again, sizeof(again)) == PH_SUCCESS);
+        check(ph_digest_from_hex(again, &b) == PH_SUCCESS && memcmp(&a, &b, sizeof(a)) == 0);
+    }
+    free(text);
+}
+
+static ptrdiff_t magnitude(ptrdiff_t v) { return v < 0 ? -v : v; }
+
+/* Bytes that describe a pixel view, at the start of the input. The samples are the bytes
+ * after them, repeated. */
+enum {
+    VIEW_BYTES = 10,
+};
+
+static ph_error_t load_pixels(ph_context_t *ctx, const uint8_t *data, size_t size) {
+    if (size <= VIEW_BYTES) {
+        return PH_ERR_INVALID_ARGUMENT;
+    }
+    static const int k_bits[] = {8, 16, 8, 12};
+    static const int k_channels[] = {1, 2, 3, 3, 4, 4, 4, 4};
+    static const ptrdiff_t k_extreme[] = {PTRDIFF_MIN, PTRDIFF_MIN + 1, PTRDIFF_MAX};
+    /* One value past each valid range as well: format 8, orientations 0 and 9, sizes 0 and -1. */
+    ph_pixel_layout_t layout;
+    check(ph_pixel_layout_init(&layout, sizeof(layout)) == PH_SUCCESS);
+    layout.format = (ph_pixel_format_t)(data[0] % 9);
+    layout.bits_per_channel = k_bits[data[1] & 3];
+    layout.premultiplied = data[2] & 1;
+    layout.orientation = data[3] % 10;
+    layout.reserved = data[2] == 0xFE;
+    const int w = data[4] % 34 - 1, h = data[5] % 34 - 1;
+    layout.pixel_stride = data[6] < 128 ? data[6] : data[6] - 256;
+    layout.row_stride = (data[7] | data[8] << 8) % 2048 - 1024;
+    if (data[9] & 1) {
+        layout.pixel_stride = 0;
+    }
+    if (data[9] & 2) {
+        layout.row_stride = 0;
+    }
+    /* A stride whose reach overflows must be refused before the view is read. */
+    const int extreme_x = (data[9] >> 2) == 1, extreme_y = (data[9] >> 2) == 2;
+    if (extreme_x) {
+        layout.pixel_stride = k_extreme[data[6] % 3];
+    } else if (extreme_y) {
+        layout.row_stride = k_extreme[data[6] % 3];
+    }
+    const int refused = (extreme_x && w > 1) || (extreme_y && h > 1);
+
+    /* The allocation is exactly the bytes the view addresses, so that ASan sees one byte more. */
+    size_t span = 1, origin = 0;
+    if (!refused && w > 0 && h > 0) {
+        const ptrdiff_t pixel =
+            k_channels[data[0] % 9 % 8] * (layout.bits_per_channel == 16 ? 2 : 1);
+        const ptrdiff_t step = w > 1 && layout.pixel_stride ? layout.pixel_stride : pixel;
+        const ptrdiff_t row = h > 1 && layout.row_stride ? layout.row_stride : w * magnitude(step);
+        const ptrdiff_t reach_x = (w - 1) * magnitude(step), reach_y = (h - 1) * magnitude(row);
+        span = (size_t)(reach_x + reach_y + pixel);
+        origin = (size_t)((step < 0 ? reach_x : 0) + (row < 0 ? reach_y : 0));
+    }
+    uint8_t *pixels = malloc(span);
+    if (!pixels) {
+        return PH_ERR_ALLOCATION_FAILED;
+    }
+    for (size_t i = 0; i < span; i++) {
+        pixels[i] = data[VIEW_BYTES + i % (size - VIEW_BYTES)];
+    }
+    ph_error_t err = ph_load_from_pixels_ex(ctx, pixels + origin, w, h, &layout);
+    free(pixels);
+    check(!refused || err == PH_ERR_INVALID_ARGUMENT);
+    if (err == PH_SUCCESS) {
+        int lw = 0, lh = 0, channels = 0;
+        ph_context_get_dimensions(ctx, &lw, &lh, &channels);
+        check((lw == w && lh == h) || (lw == h && lh == w));
+    }
+    return err;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    ph_image_info_t probed;
+    check(ph_image_info_init(&probed, sizeof(probed)) == PH_SUCCESS);
+    const ph_format_t format = ph_detect_format(data, size);
+    const int probe_ok = ph_probe_memory(data, size, &probed) == PH_SUCCESS;
+    if (probe_ok) {
+        check(format != PH_FORMAT_UNKNOWN && probed.format == format);
+        check(probed.width > 0 && probed.height > 0 && probed.channels > 0);
+        check(probed.orientation >= 1 && probed.orientation <= 8);
+    }
+
     ph_context_t *ctx = NULL;
     if (ph_create(&ctx) != PH_SUCCESS) {
         return 0;
@@ -157,8 +314,25 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     struct config c = {size >= 2 * CONFIG_BYTES ? data + size - CONFIG_BYTES : NULL};
     configure(ctx, &c);
 
-    if (ph_load_from_memory(ctx, data, size) == PH_SUCCESS) {
-        int w = 0, h = 0, channels = 0;
+    /* A quarter of the inputs per way of reading; a quarter load from memory only. */
+    ph_error_t streamed = PH_SUCCESS;
+    const int comparable = bits(&c, 4, 6, 3u) && load_from_callback(ctx, data, size, &c, &streamed);
+    ph_error_t err = ph_load_from_memory(ctx, data, size);
+    check(!comparable || streamed == err);
+
+    int w = 0, h = 0, channels = 0;
+    if (err == PH_SUCCESS) {
+        ph_context_get_dimensions(ctx, &w, &h, &channels);
+        /* Only at full scale; an EXIF orientation may have swapped the axes. */
+        if (probe_ok && !bits(&c, 0, 0, 3u)) {
+            check((w == probed.width && h == probed.height) ||
+                  (w == probed.height && h == probed.width));
+        }
+    } else if (format == PH_FORMAT_UNKNOWN) {
+        parse_digest(data, size);
+        err = load_pixels(ctx, data, size);
+    }
+    if (err == PH_SUCCESS) {
         ph_context_get_dimensions(ctx, &w, &h, &channels);
         check(w > 0 && h > 0 && (channels == 1 || channels == 3));
         /* 9 algorithms + 16 ph_compute_multi() masks: algorithms get 9 of 25 shares. */
