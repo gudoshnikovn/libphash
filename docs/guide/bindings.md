@@ -122,6 +122,11 @@ wHash, `ph_batch_get_hashes()` fills an array of native `uint64_t` and one of st
 the binding owns, such as NumPy arrays. For other digests, copy the bytes together with the
 statuses, or call `ph_batch_get_digest()` for each index.
 
+Take the statuses of the items from a column. There the code of the call and the code of an
+item are separate. `ph_batch_load_status()` and `ph_batch_get_digest()` return both through
+one value, so the `PH_ERR_INVALID_ARGUMENT` of an item with an invalid pixel layout looks
+like a wrong index.
+
 ## Compare without copying the inputs
 
 Expose [the comparison functions](batch.md#compare-a-collection) as synchronous calls.

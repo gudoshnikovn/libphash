@@ -38,7 +38,11 @@ whole column without copying it, see [bindings](bindings.md#batch-results).
 Pass an initialized `ph_config_t` to `ph_batch_set_config()` before sizing the run.
 Initialize `ph_batch_run_options_t` with `ph_batch_run_options_init(&options, sizeof(options))`
 and pass it to `ph_batch_set_options()`. Both setters copy their input and accept NULL to
-restore defaults. The default thread count observes CPU affinity and quotas on Linux.
+restore defaults. `ph_batch_set_config()` refuses an invalid configuration without a reason.
+To get one, first pass the same configuration to
+[`ph_context_set_config()`](../api/params.md#ph_context_set_config) on a context and read
+[`ph_get_last_error_message()`](../api/errors.md#ph_get_last_error_message).
+The default thread count observes CPU affinity and quotas on Linux.
 Set `threads = 1` to run on the calling thread.
 
 The results are a single allocation. Each input costs the sum of the selected digest sizes
@@ -48,10 +52,12 @@ The results are a single allocation. Each input costs the sum of the selected di
 another 8 MB on LP64. Budget separately for strings, input storage, the batch object
 and each worker's decoder and scratch space. Bound those with `threads` and `max_pixels`.
 
-Divide the budget by the cost of one input to choose a chunk size. Consume each chunk
-before submitting the next. Indices start at zero for each chunk. A run that fits the
-batch's allocation reuses it. A larger one releases it before allocating again, and
-`ph_batch_free()` releases the last.
+Divide the budget by the cost of one input to choose a chunk size, and make it at least
+several hundred items: each run starts its workers and their contexts anew. A run never has
+more workers than items, so a chunk of one item runs on one thread, the calling one.
+Consume each chunk before submitting the next. Indices start at zero for each chunk. A run
+that fits the batch's allocation reuses it. A larger one releases it before allocating
+again, and `ph_batch_free()` releases the last.
 
 ### Cancellation and partial results
 
@@ -360,8 +366,10 @@ workers add up, and each should be given its share explicitly.
 
 A worker holds one image at a time. While an item is loaded and hashed, that is its decoded
 pixels, 3 bytes each, their grayscale copy, 1 byte each, and the encoded file, mapped or
-read while it is decoded. The previous item's image is freed before the next load. A
-worker's share of the peak is about four bytes per pixel plus the file, as measured:
+read while it is decoded. The previous item's image is freed before the next load. A worker
+of a pixel batch holds the same without the file: it copies the item's pixels, and the
+originals stay the caller's. For files, a worker's share of the peak is about four bytes
+per pixel plus the file, as measured:
 
 --8<-- "docs/assets/generated/batch/memory.md"
 
@@ -369,7 +377,8 @@ The peak of a batch is therefore about the number of workers times four bytes pe
 its largest images, and grows by the same amount for every worker added, past one per CPU
 as well. An image with an EXIF orientation other than upright holds a second copy of its
 pixels while it is turned, 6 bytes per pixel for that moment. A buffer batch holds no file
-per worker, since the buffers are the caller's.
+per worker, since the buffers are the caller's. Those buffers, or the pixels of a pixel
+batch, are in memory for the whole run, on top of what the workers hold.
 
 The bound that matters is the largest image the batch may meet. At the default size limit of
 256 Mi pixels, one worker may hold about 1 GiB, and `threads = 0` on a machine with 64 CPUs

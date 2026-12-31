@@ -155,21 +155,21 @@ static void sources(void) {
     ASSERT(ph_batch_load_status(b, 1, NULL) == PH_ERR_INVALID_ARGUMENT);
     /* Distinct inputs on either side of a bad view keep their original indices. */
     ph_batch_pixels_t mixed[] = {pixels[0], {0}, {rgb + 3, 47, 48, &layout}};
-    ASSERT_OK(ph_batch_hash_pixels(b, mixed, 3));
-    ph_digest_t copies[3];
-    ph_error_t statuses[3];
-    for (size_t i = 0; i < 3; i++) {
-        statuses[i] = ph_batch_get_digest(b, i, PH_ALGO_PHASH, &copies[i]);
-    }
-    ASSERT_OK(statuses[0]);
-    ASSERT(statuses[1] == PH_ERR_INVALID_ARGUMENT);
-    ASSERT_OK(statuses[2]);
-    ASSERT(!memcmp(&copies[1], &zero, sizeof(zero)));
-    ASSERT_OK(ph_compute_digest(ctx, PH_ALGO_PHASH, &d));
-    ASSERT(!memcmp(&copies[0], &d, sizeof(d)));
+    ph_digest_t copies[3], neighbors[2];
+    ASSERT_OK(ph_compute_digest(ctx, PH_ALGO_PHASH, &neighbors[0]));
     ASSERT_OK(ph_load_from_pixels_ex(ctx, rgb + 3, 47, 48, &layout));
-    ASSERT_OK(ph_compute_digest(ctx, PH_ALGO_PHASH, &d));
-    ASSERT(!memcmp(&copies[2], &d, sizeof(d)));
+    ASSERT_OK(ph_compute_digest(ctx, PH_ALGO_PHASH, &neighbors[1]));
+    /* One thread takes all three through one context. */
+    for (o.threads = 1; o.threads <= 3; o.threads += 2) {
+        ASSERT_OK(ph_batch_set_options(b, &o));
+        ASSERT_OK(ph_batch_hash_pixels(b, mixed, 3));
+        ASSERT_OK(ph_batch_get_digest(b, 0, PH_ALGO_PHASH, &copies[0]));
+        ASSERT(ph_batch_get_digest(b, 1, PH_ALGO_PHASH, &copies[1]) == PH_ERR_INVALID_ARGUMENT);
+        ASSERT_OK(ph_batch_get_digest(b, 2, PH_ALGO_PHASH, &copies[2]));
+        ASSERT(!memcmp(&copies[0], &neighbors[0], sizeof(d)));
+        ASSERT(!memcmp(&copies[1], &zero, sizeof(zero)));
+        ASSERT(!memcmp(&copies[2], &neighbors[1], sizeof(d)));
+    }
     buffers[0].length = 0;
     ASSERT_OK(ph_batch_hash_buffers(b, buffers, 2));
     ASSERT(ph_batch_load_status(b, 0, NULL) == PH_ERR_INVALID_ARGUMENT);

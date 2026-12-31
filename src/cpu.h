@@ -1,9 +1,9 @@
-#ifndef PH_BATCH_H
-#define PH_BATCH_H
+#ifndef PH_CPU_H
+#define PH_CPU_H
 
 /* CPU detection behind the batch API's `threads = 0`. */
 
-/* How many CPUs this process may use (src/batch.c): the online count, narrowed by the
+/* How many CPUs this process may use (src/cpu.c): the online count, narrowed by the
  * affinity mask (Linux, Windows) and by a cgroup CPU quota (Linux). Always >= 1. This is
  * what `threads = 0` means in the batch API. */
 int ph_available_cpus(void);
@@ -23,4 +23,4 @@ int ph_cgroup_cpu_limit(const char *root);
 int ph_available_cpus_at(const char *cgroup_root);
 #endif
 
-#endif /* PH_BATCH_H */
+#endif /* PH_CPU_H */

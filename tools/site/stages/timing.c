@@ -7,8 +7,7 @@
 #    define _POSIX_C_SOURCE 200809L
 #endif
 
-#include "batch.h"
-
+#include "cpu.h"
 #include "stages.h"
 
 #include <stdlib.h>

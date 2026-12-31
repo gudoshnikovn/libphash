@@ -2,11 +2,12 @@
 # Edit only through `scripts/lint/check_casts.py --update`, after reviewing each new
 # cast against docs/development.md, "Conversions and casts".
 1 src/arena.h
-10 src/batch.c
+7 src/batch.c
 11 src/bytes.h
 28 src/compare.c
 19 src/config.c
 4 src/core.c
+3 src/cpu.c
 19 src/detmath.c
 1 src/digest.h
 13 src/fileio.c

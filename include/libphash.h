@@ -2472,6 +2472,9 @@ PH_NODISCARD PH_API ph_error_t ph_batch_set_options(ph_batch_t *batch,
                                                     const ph_batch_run_options_t *options);
 
 /** @brief Copies validated configuration or restores defaults for NULL. May allocate a context.
+ *
+ * A rejection comes without a reason. To get one, pass the same configuration to
+ * ph_context_set_config() on a context first and read ph_get_last_error_message().
  * @return @c PH_SUCCESS, @c PH_ERR_INVALID_ARGUMENT for invalid settings or a NULL batch,
  * or @c PH_ERR_ALLOCATION_FAILED if validation cannot allocate a context.
  * @ingroup batch

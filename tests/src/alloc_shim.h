@@ -142,6 +142,8 @@ typedef struct {
     long fail_at;  /* 1-based ordinal to fail; 0 = never fail */
     long live;     /* tracked allocations not yet freed */
     long injected; /* how many failures were actually injected */
+    size_t bytes;  /* their total size */
+    size_t peak;   /* the largest `bytes` since the last reset */
     int overflow;  /* the live-pointer set ran out of slots */
     ph_shim_slot_t slots[PH_SHIM_SLOTS];
 } ph_shim_state_t;
@@ -166,6 +168,10 @@ static void ph_shim_track(void *p, size_t size) {
             ph_shim.slots[k].ptr = p;
             ph_shim.slots[k].size = size;
             ph_shim.live++;
+            ph_shim.bytes += size;
+            if (ph_shim.bytes > ph_shim.peak) {
+                ph_shim.peak = ph_shim.bytes;
+            }
             return;
         }
     }
@@ -178,6 +184,7 @@ static int ph_shim_untrack(void *p) {
     for (size_t probe = 0; probe < PH_SHIM_SLOTS; probe++) {
         size_t k = (i + probe) & (PH_SHIM_SLOTS - 1u);
         if (ph_shim.slots[k].ptr == p) {
+            ph_shim.bytes -= ph_shim.slots[k].size;
             ph_shim.slots[k].ptr = NULL;
             ph_shim.slots[k].size = 0;
             ph_shim.live--;
@@ -192,6 +199,7 @@ static int ph_shim_untrack(void *p) {
                 ph_shim.slots[m].ptr = NULL;
                 ph_shim.slots[m].size = 0;
                 ph_shim.live--;
+                ph_shim.bytes -= moved.size;
                 ph_shim_track(moved.ptr, moved.size);
             }
             return 1;
@@ -242,14 +250,11 @@ void *realloc(void *old, size_t n) {
     if (ph_shim_should_fail()) {
         return NULL; /* on failure the original block must stay valid */
     }
-    int tracked = old ? ph_shim_untrack(old) : 0;
     void *p = ph_real_realloc(old, n);
     if (!p) {
-        if (tracked) {
-            ph_shim_track(old, n); /* nothing moved; keep owning the old block */
-        }
-        return NULL;
+        return NULL; /* nothing moved; the old block stays tracked with its size */
     }
+    int tracked = old ? ph_shim_untrack(old) : 0;
     if (tracked || ph_shim.armed) {
         ph_shim_track(p, n);
     }
@@ -294,6 +299,8 @@ PH_TEST_UNUSED static void ph_shim_reset(void) {
     ph_shim.counter = 0;
     ph_shim.fail_at = 0;
     ph_shim.live = 0;
+    ph_shim.bytes = 0;
+    ph_shim.peak = 0;
     ph_shim.injected = 0;
     ph_shim.overflow = 0;
     ph_shim.armed = 0;
@@ -311,6 +318,8 @@ PH_TEST_UNUSED static void ph_shim_disarm(void) { ph_shim.armed = 0; }
 PH_TEST_UNUSED static long ph_shim_count(void) { return ph_shim.counter; }
 
 PH_TEST_UNUSED static long ph_shim_live(void) { return ph_shim.live; }
+
+PH_TEST_UNUSED static size_t ph_shim_peak(void) { return ph_shim.peak; }
 
 PH_TEST_UNUSED static long ph_shim_injected(void) { return ph_shim.injected; }
 

@@ -255,7 +255,7 @@ different branch figure under clang: the two compilers split compound conditions
 (`&&`, `||`, `?:`) into branches differently, so an area's percentage can differ by a
 few points either way between them (`src/loader.c`: 78% under GCC, 82% under clang),
 and a local macOS run is only an approximation of the gate. Linux-only code (the
-cgroup and affinity reading in `src/batch.c`) is counted only on Linux. Functions are
+cgroup and affinity reading in `src/cpu.c`) is counted only on Linux. Functions are
 not given a threshold -- one uncovered function out of two hundred is not a quantity
 worth steering by.
 
@@ -563,7 +563,8 @@ What the library does, step by step and without the source, is on
 | `fileio.c` | a file's bytes from exactly one `open()`, memory-mapped where the platform allows it and read into the heap otherwise; every reason a path cannot be loaded is `PH_ERR_IO` here, before a decoder sees a byte |
 | `loader.c` | `ph_decode_buffer()`, the dispatcher every encoded load goes through: the size limits, the table of decoder backends, the stb_image fallback and the classification of its failures |
 | `compare.c` | the comparison functions and the hex text form of hashes and digests |
-| `batch.c` | `ph_compute_digests()`, compact batch columns, `ph_hash_files()`/`ph_hash_buffers()` and their `_ex` forms, the worker pool and the CPU count behind `threads = 0` |
+| `batch.c` | compact batch columns, `ph_hash_files()`/`ph_hash_buffers()` and their `_ex` forms, and the worker pool |
+| `cpu.c` | the CPU count behind `threads = 0`: the CPUs this process may use |
 | `version.c` | Library version, build features, format support and decoder revisions |
 | `metadata.c` | Signature detection, header probes and source metadata |
 | `pixels.c` | Signed strides, sample conversion and channel ordering |
@@ -589,9 +590,9 @@ mock decoder when `PHASH_ENABLE_MOCK_BACKEND` is on, then stb_image.
 `mhash.c`, `bmh.c`, `radial.c`, `color_histogram.c` (ColorHash), `color_moments.c` — and
 three shared by them: `algorithm.c` (`ph_algorithm_t` as a value, its name, and
 `ph_digest_shape()`, the one place a digest's size and kind are decided), `multi.c`
-(`ph_compute_multi()`) and `common.c` (the median threshold pHash and wHash share). What
-each algorithm computes is on its page under `docs/theory/`; where it comes from, in
-`docs/algorithm-provenance.md`.
+(`ph_compute_multi()` and `ph_compute_digests()`) and `common.c` (the median threshold
+pHash and wHash share). What each algorithm computes is on its page under `docs/theory/`;
+where it comes from, in `docs/algorithm-provenance.md`.
 
 **Internal headers.** There is no catch-all header; each subsystem has its own.
 
@@ -604,7 +605,7 @@ each algorithm computes is on its page under `docs/theory/`; where it comes from
 | `bytes.h` | fixed-width integers read from bytes in a stated byte order (container headers, EXIF) |
 | `digest.h` | the checks on a caller's `ph_digest_t` that every comparison shares |
 | `fileio.h` | the file's bytes, from `fileio.c` |
-| `batch.h` | the available CPU count |
+| `cpu.h` | the available CPU count, from `cpu.c` |
 | `loader.h` | the build's `PH_USE_*` flags, `ph_decode_buffer()`, each native decoder's decode function and the backend type `{can_read, decode}` |
 | `image/image.h` | the pixel-level steps of `src/image/` |
 | `hashes/hashes.h` | what the algorithms share, and every algorithm's constants and parameter bounds with their static assertions |

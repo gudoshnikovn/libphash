@@ -7,6 +7,8 @@
  *   3. the context survives the failure -- after a failed call the same context
  *      still produces the same hashes as an untouched one.
  *
+ * The same accounting shows how much memory a batch of pixels holds at once.
+ *
  * The allocation-failure injection itself lives in alloc_shim.h. A build the shim
  * cannot intercept skips the run; with PH_EXPECT_ALLOC_SHIM=1 that skip is a failure
  * instead, for a CI job that exists to run the injection (under Valgrind, whose own
@@ -785,6 +787,56 @@ static void test_threaded_batch_thread_array_oom(void) {
 #endif
 }
 
+#define PEAK_SIDE  256
+#define PEAK_ITEMS 4
+
+/* The most memory a sequential batch of `n` equal pixel items holds at once. The batch is
+ * created before the count starts, so what is counted is the results and the worker. */
+static size_t pixel_batch_peak(size_t n) {
+    static uint8_t rgb[PEAK_SIDE * PEAK_SIDE * 3];
+    ph_pixel_layout_t layout;
+    ASSERT_OK(ph_pixel_layout_init(&layout, sizeof(layout)));
+    ph_batch_pixels_t items[PEAK_ITEMS];
+    for (size_t i = 0; i < n; i++) {
+        items[i] = (ph_batch_pixels_t){rgb, PEAK_SIDE, PEAK_SIDE, &layout};
+    }
+    ph_batch_run_options_t options;
+    ASSERT_OK(ph_batch_run_options_init(&options, sizeof(options)));
+    options.threads = 1;
+    ph_algorithm_t algo = PH_ALGO_PHASH;
+    ph_batch_t *batch = NULL;
+    ASSERT_OK(ph_batch_create(&batch, &algo, 1));
+    ASSERT_OK(ph_batch_set_options(batch, &options));
+
+    ph_shim_arm(0);
+    ph_error_t err = ph_batch_hash_pixels(batch, items, n);
+    ph_shim_disarm();
+    size_t peak = ph_shim_peak();
+    ASSERT_OK(err);
+    for (size_t i = 0; i < n; i++) {
+        ASSERT_OK(ph_batch_load_status(batch, i, NULL));
+    }
+    ph_batch_free(batch);
+    ph_shim_reset();
+    return peak;
+}
+
+/* A worker holds one image at a time: its RGB pixels and their grayscale copy. */
+static void test_pixel_batch_peak(void) {
+    g_scenario = "pixel batch, peak memory";
+    g_fail_at = 0;
+    const size_t image = PEAK_SIDE * PEAK_SIDE * 4, results = 1024;
+    size_t one = pixel_batch_peak(1), many = pixel_batch_peak(PEAK_ITEMS);
+    if (one < image) {
+        defect("one item peaked at %zu bytes, less than its image takes", one);
+    }
+    if (many > one + results) {
+        defect("%d items peaked at %zu bytes, one at %zu", PEAK_ITEMS, many, one);
+    }
+    printf("  %-24s %zu bytes for 1 item, %zu for %d\n", "pixel batch, peak", one, many,
+           PEAK_ITEMS);
+}
+
 typedef void (*scenario_fn)(int recording);
 
 typedef struct {
@@ -1002,6 +1054,7 @@ int main(void) {
     }
 
     test_threaded_batch_thread_array_oom();
+    test_pixel_batch_peak();
 
     long total_points = 0;
     for (size_t i = 0; i < sizeof(SCENARIOS) / sizeof(SCENARIOS[0]); i++) {

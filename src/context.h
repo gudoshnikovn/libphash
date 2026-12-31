@@ -61,6 +61,11 @@ static inline void ph_clear_last_error(const ph_context_t *ctx) {
 ph_error_t ph_fail(const ph_context_t *ctx, ph_error_t code, const char *function,
                    const char *reason);
 
+/* Drops the image the context is holding, its caches and the last error. Every load from
+ * encoded bytes calls this first, so a failed one never leaves the previous image visible.
+ * The pixel loads keep the previous image when they fail and do not call it. */
+void ph_reset_loaded_image(ph_context_t *ctx);
+
 /* Fills a configuration with the defaults of a freshly created context (src/core.c). */
 static inline void ph_config_init_defaults(ph_config_t *config) {
     (void)ph_config_init(config, sizeof(*config));

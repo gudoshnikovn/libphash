@@ -11,9 +11,10 @@
 #if defined(__linux__) && !defined(_GNU_SOURCE)
 #    define _GNU_SOURCE
 #endif
-#include "batch.h"
 #include "libphash.h"
 #include "test_macros.h"
+
+#include "cpu.h"
 
 #include <limits.h>
 #include <stdio.h>

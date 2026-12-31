@@ -123,9 +123,7 @@ ph_error_t ph_fail(const ph_context_t *ctx, ph_error_t code, const char *functio
     return code;
 }
 
-/* Drops whatever image the context is holding. Both load entry points call this
- * first, so a failed load never leaves the previously loaded image visible. */
-static void ph_reset_loaded_image(ph_context_t *ctx) {
+void ph_reset_loaded_image(ph_context_t *ctx) {
     ph_clear_last_error(ctx);
     if (ctx->image.raw_rgb) {
         ph_free_image(ctx->image.raw_rgb);
