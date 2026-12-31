@@ -32,11 +32,11 @@ _Static_assert(PH_ALGO_COLOR_MOMENTS + 1 == PH_ALGORITHM_COUNT,
  * beside each golden value and fails on a changed value whose revision is the same. */
 static const uint8_t PH_ALGORITHM_REVISIONS[] = {
     1, /* ahash */
-    3, /* dhash */
+    2, /* dhash */
     1, /* phash */
     2, /* whash */
     2, /* bmh */
-    3, /* mhash */
+    2, /* mhash */
     2, /* radial */
     1, /* color_hash */
     2, /* color_moments */

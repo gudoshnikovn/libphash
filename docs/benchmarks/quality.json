@@ -20,11 +20,11 @@
     "compiler": "Apple LLVM 21.0.0 (clang-2100.4.1.1)",
     "revisions": {
       "ahash": 1,
-      "dhash": 3,
+      "dhash": 2,
       "phash": 1,
       "whash": 2,
       "bmh": 2,
-      "mhash": 3,
+      "mhash": 2,
       "radial": 2,
       "color_hash": 1,
       "color_moments": 2

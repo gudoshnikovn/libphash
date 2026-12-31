@@ -102,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
   supported** in any build because upstream removed its decoder. Convert PIC
   files to a supported lossless format before upgrading.
+- Updated stb_image_resize2 from v2.18 to v2.51 (#69).
 - **Recompute hashes of Radiance HDR files** in both native and portable builds.
   Decoder `hdr/stb/2` reconstructs RGBE values at interval midpoints. The HDR
   fixture changed mHash, Radial and ColorMoments. JPEG and PNG fixture pixels
@@ -123,14 +124,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING CHANGES** BMH revision 2 uses half-stride overlapping blocks at every
   grid size. Recompute all BMH digests (#61).
 
-- **BREAKING CHANGES** mHash revision 3 combines the Gaussian and Mitchell filters.
-  Recompute stored mHash digests at all sizes and parameter settings (#65).
+- **BREAKING CHANGES** mHash revision 2 combines the Gaussian and Mitchell filters
+  and rounds once, after both. Of 192 synthetic inputs, 142 changed. Recompute stored
+  mHash digests at all sizes and parameter settings (#65).
 
 - **BREAKING CHANGES** ColorMoments revision 2 stores opponent color moments and
   gives intensity one quarter weight. Recompute all ColorMoments digests (#41).
 
-- **BREAKING CHANGES** dHash revision 3 uses a 36×32 area grid followed by Lanczos3.
-  Recompute stored dHash values for all image sizes (#38).
+- **BREAKING CHANGES** dHash revision 2 uses a 36×32 area grid followed by Lanczos3,
+  where 2.0 resized the image with a Mitchell filter. Of 192 synthetic inputs, 164
+  changed. Recompute stored dHash values for all image sizes (#38).
 
 - **BREAKING CHANGES — wHash revision 1 → 2. Recompute stored wHash digests.**
   FAST and FULL compare exact integer sums of the 8×8 blocks, where rounding in the
@@ -141,10 +144,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ph_context_set_whash_remove_max_haar_ll()`, whose only effect was that rounding
   (#60, #77).
 
-- **dHash and mHash revision 1 → 2. Recompute stored hashes for both algorithms.**
-  stb_image_resize2 v2.51 computes Mitchell coefficients more precisely and can
-  change the order of the two resize passes. This can change bits on nonuniform
-  images. On the 192 synthetic inputs, 19 dHash and 3 mHash values changed (#69).
 - **Radial revision 1 → 2. Recompute stored Radial digests.** The grayscale image is
   reduced by exact area average to a short side of 256 pixels when larger. The
   default blur has σ = 1 on this grid. Lines reach both edges of the frame, with

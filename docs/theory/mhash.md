@@ -42,7 +42,7 @@ $$
 the same integer approximation of the ITU-R BT.601 weights as for every grayscale hash.
 [`ph_context_set_gray_weights()`](../api/params.md#ph_context_set_gray_weights) changes them; [image preparation](preparation.md#grayscale) has why these weights.
 
-**2–3. Blur and normalize to 512×512.** Revision 3 combines the two operations.
+**2–3. Blur and normalize to 512×512.** Revision 2 combines the two operations.
 For a source axis of length $L$ and target size $n$, let $s=\min(1,n/L)$.
 In units of the coarser grid the weight at offset $x$ is
 
