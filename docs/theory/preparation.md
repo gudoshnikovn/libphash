@@ -127,9 +127,10 @@ No background is best for every algorithm, and the reason is in each algorithm's
 A flat background is a block of equal cells, and when it covers more than half of the
 frame its value is the median of the grid:
 
-- **On white, wHash** sets no bit at all, because it sets a bit only above the median and
-  no cell is brighter than white: every image with more than half of its cells
-  transparent gets the hash `0000000000000000`.
+- **On gray, wHash** can flip the whole background at once. Cells equal to the median share
+  one bit, set when more of the other cells are darker than brighter. Where the visible part
+  has about as many of each, a small edit tips the balance. On white every visible cell is
+  darker and on black every one is brighter, so the shared bit stays put.
 - **On black, BMH** sets every bit, because it sets a bit at or above the median and every
   block is at least black.
 - **On gray, aHash** loses the images whose visible part averages near mid-gray. The
@@ -141,8 +142,8 @@ frame its value is the median of the grid:
   the three. Radial does the same on the photographs, and on the synthetic images it too
   does worst on gray.
 
-Gray is the default because it is the one background on which neither median hash
-collapses, though wHash does better on black. Its price is aHash and ColorMoments, and
+Gray is the default because it hides neither a dark nor a light drawing: black artwork on
+black, or white on white, is a flat image. Its price is wHash, aHash and ColorMoments, and
 Radial on the synthetic images, when the visible part is close to mid-gray. A collection
 of such images hashed with those is better composited on white or black. The cut-outs
 here are photographs and synthetic images inside an ellipse: artwork drawn on a
