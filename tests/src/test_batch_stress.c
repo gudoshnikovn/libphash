@@ -228,25 +228,10 @@ static void test_stress_items_freeable_on_return(void) {
 
 /* Same coverage for the buffer entry point: one shared read-only buffer per item so the
  * pool is exercised without 251 file opens. */
-static uint8_t *read_file(const char *path, size_t *len_out) {
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    ASSERT(fseek(f, 0, SEEK_END) == 0);
-    long len = ftell(f);
-    ASSERT(len > 0);
-    ASSERT(fseek(f, 0, SEEK_SET) == 0);
-    uint8_t *buf = (uint8_t *)malloc((size_t)len);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT(fread(buf, 1, (size_t)len, f) == (size_t)len);
-    fclose(f);
-    *len_out = (size_t)len;
-    return buf;
-}
-
 static void test_stress_buffers_match_sequential(void) {
     size_t jpeg_len = 0, png_len = 0;
-    uint8_t *jpeg = read_file(TEST_DATA_DIR "/photo.jpeg", &jpeg_len);
-    uint8_t *png = read_file(TEST_DATA_DIR "/photo.png", &png_len);
+    uint8_t *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &jpeg_len);
+    uint8_t *png = ph_test_read_file(TEST_DATA_DIR "/photo.png", &png_len);
 
     uint64_t want_jpeg[PH_HASH_FLAGS_COUNT] = {0};
     uint64_t want_png[PH_HASH_FLAGS_COUNT] = {0};

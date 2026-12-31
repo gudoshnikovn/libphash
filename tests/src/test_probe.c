@@ -2,30 +2,14 @@
 #include "test_macros.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-static void config_errors(ph_context_t *ctx) {
-    ph_config_t cfg;
-    ASSERT_OK(ph_config_init(&cfg, sizeof(cfg)));
-    cfg.phash_reduction_size = 9;
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, &cfg));
-    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "phash_reduction_size=9"));
-    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "4..8"));
-    ASSERT_OK(ph_context_get_config(ctx, &cfg));
-    ASSERT_INT_EQ(8, cfg.phash_reduction_size);
-    ASSERT_OK(ph_context_set_config(ctx, &cfg));
-    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 180, 1, 1));
-    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "radial_samples=1"));
-    ASSERT_OK(ph_context_set_auto_orient(ctx, 1));
-    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
-}
-
-static void formats(ph_context_t *ctx) {
+static void test_formats_and_info(ph_context_t *ctx) {
     ph_image_info_t info;
     const uint8_t jpeg[] = {0xFF, 0xD8};
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_image_info_init(NULL, sizeof(info)));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_image_info_init(&info, 1));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_image_info_init(&info, sizeof(info) - 1));
     info.struct_size = sizeof(info) - 1;
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_image_info(ctx, &info));
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_probe_memory(jpeg, sizeof(jpeg), &info));
@@ -67,17 +51,8 @@ static void formats(ph_context_t *ctx) {
                            TEST_DATA_DIR "/photo.webp"};
     const ph_format_t types[] = {PH_FORMAT_JPEG, PH_FORMAT_PNG, PH_FORMAT_WEBP};
     for (size_t i = 0; i < 3; i++) {
-        FILE *f = fopen(files[i], "rb");
-        ASSERT_PTR_NOT_NULL(f);
-        ASSERT_INT_EQ(0, fseek(f, 0, SEEK_END));
-        long length = ftell(f);
-        ASSERT_MSG(length > 0, "empty fixture");
-        rewind(f);
-        size_t n = (size_t)length;
-        uint8_t *data = malloc(n);
-        ASSERT_PTR_NOT_NULL(data);
-        ASSERT_UINT64_EQ(n, fread(data, 1, n, f));
-        fclose(f);
+        size_t n;
+        uint8_t *data = ph_test_read_file(files[i], &n);
         ASSERT_INT_EQ(types[i], ph_detect_format(data, n));
         ASSERT_OK(ph_probe_memory(data, n, &info));
         ASSERT_INT_EQ(types[i], info.format);
@@ -114,7 +89,7 @@ static ph_error_t probe_prefix(const uint8_t *data, size_t n, ph_image_info_t *i
 }
 
 /* A WebP reads the same from any prefix that holds its header bytes, and fails below that. */
-static void webp_prefixes(ph_context_t *ctx) {
+static void test_webp_prefixes(ph_context_t *ctx) {
     /* 550x368. The RIFF size is 2000: every header states far more data than follows. */
     static const uint8_t lossy[] = "RIFF\xd0\x07\0\0WEBPVP8 \x64\0\0\0\xd0\x01\0\x9d\x01\x2a"
                                    "\x26\x02\x70\x01";
@@ -122,6 +97,11 @@ static void webp_prefixes(ph_context_t *ctx) {
     /* An alpha flag, an EXIF flag, and an EXIF chunk with orientation 6. */
     static const uint8_t extended[] =
         "RIFF\x38\0\0\0WEBPVP8X\x0a\0\0\0\x18\0\0\0\x25\x02\0\x6f\x01\0"
+        "EXIF\x1a\0\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+
+    /* The same without the alpha flag. */
+    static const uint8_t opaque[] =
+        "RIFF\x38\0\0\0WEBPVP8X\x0a\0\0\0\x08\0\0\0\x25\x02\0\x6f\x01\0"
         "EXIF\x1a\0\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
 
     static const struct {
@@ -132,6 +112,7 @@ static void webp_prefixes(ph_context_t *ctx) {
         {lossy, sizeof(lossy) - 1, 30, 0, 1},
         {lossless, sizeof(lossless) - 1, 25, 1, 1},
         {extended, sizeof(extended) - 1, 30, 1, 6},
+        {opaque, sizeof(opaque) - 1, 30, 0, 6},
     };
 
     ph_image_info_t info;
@@ -171,21 +152,21 @@ static void webp_prefixes(ph_context_t *ctx) {
     }
 
     /* A real file: 4 KiB are enough to probe it and not to load it. */
-    uint8_t head[4096];
-    FILE *f = fopen(TEST_DATA_DIR "/photo.webp", "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    ASSERT_UINT64_EQ(sizeof(head), fread(head, 1, sizeof(head), f));
-    fclose(f);
-    ASSERT_OK(probe_prefix(head, sizeof(head), &info));
+    const size_t head = 4096;
+    size_t size;
+    uint8_t *photo = ph_test_read_file(TEST_DATA_DIR "/photo.webp", &size);
+    ASSERT(size > head);
+    ASSERT_OK(probe_prefix(photo, head, &info));
     ASSERT_INT_EQ(550, info.width);
     ASSERT_INT_EQ(368, info.height);
     ASSERT_INT_EQ(ph_format_supported(PH_FORMAT_WEBP) ? PH_ERR_CORRUPT_DATA
                                                       : PH_ERR_DECODER_UNAVAILABLE,
-                  ph_load_from_memory(ctx, head, sizeof(head)));
+                  ph_load_from_memory(ctx, photo, head));
+    free(photo);
 }
 
 /* The headers of the other formats: what each one reports, and every way it is refused. */
-static void probe_headers(void) {
+static void test_headers(void) {
 #define PNG_HEAD(size, wh, type) "\x89PNG\r\n\x1a\n\0\0\0" size "IHDR" wh "\x08" type "\0\0\0crc4"
 #define PNG_3X2                  "\0\0\0\x03\0\0\0\x02"
 #define PSD(v, ch)               "8BPS\0" v "\0\0\0\0\0\0\0" ch "\0\0\0\x02\0\0\0\x03\0\x08\0\x03"
@@ -255,9 +236,14 @@ static void probe_headers(void) {
         CASE("BM", PH_FORMAT_BMP, PH_ERR_CORRUPT_DATA, 0),
         CASE("P6\n3 2\n255\n", PH_FORMAT_PNM, PH_SUCCESS, 3),
         CASE("P6\n60000 60000\n255\n", PH_FORMAT_PNM, PH_ERR_IMAGE_TOO_LARGE, 0),
+        /* One side over the limit, the pixel count far below its own. */
+        CASE("P6\n1000001 2\n255\n", PH_FORMAT_PNM, PH_ERR_IMAGE_TOO_LARGE, 0),
         CASE("#?RGBE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 3\n", PH_FORMAT_HDR, PH_SUCCESS, 3),
         CASE(TGA("\0", "\x02", "\x20"), PH_FORMAT_TGA, PH_SUCCESS, 4),
         CASE(TGA("\0", "\x0b", "\x08"), PH_FORMAT_TGA, PH_SUCCESS, 1),
+        /* A palette of two 24-bit colours, plain and run-length encoded. */
+        CASE("\0\x01\x01\0\0\x02\0\x18\0\0\0\0\x03\0\x02\0\x08\0", PH_FORMAT_TGA, PH_SUCCESS, 3),
+        CASE("\0\x01\x09\0\0\x02\0\x18\0\0\0\0\x03\0\x02\0\x08\0", PH_FORMAT_TGA, PH_SUCCESS, 3),
         /* A palette type without a palette, an unknown type, an unknown depth. */
         CASE(TGA("\0", "\x01", "\x18"), PH_FORMAT_UNKNOWN, PH_ERR_UNSUPPORTED_FORMAT, 0),
         CASE(TGA("\x01", "\x02", "\x18"), PH_FORMAT_UNKNOWN, PH_ERR_UNSUPPORTED_FORMAT, 0),
@@ -289,102 +275,12 @@ static void probe_headers(void) {
     }
 }
 
-typedef struct {
-    const uint8_t *data;
-    size_t left;
-    int fail;
-} reader_t;
-
-static ptrdiff_t read_chunk(void *user, uint8_t *dst, size_t capacity) {
-    reader_t *r = user;
-    if (!r->left) {
-        return r->fail ? -1 : 0;
-    }
-    size_t n = r->left < capacity ? r->left : capacity;
-    if (n > 2) {
-        n = 2;
-    }
-    memcpy(dst, r->data, n);
-    r->data += n;
-    r->left -= n;
-    return (ptrdiff_t)n;
-}
-
-static ptrdiff_t overreport(void *user, uint8_t *dst, size_t capacity) {
-    (void)user;
-    (void)dst;
-    return (ptrdiff_t)capacity + 1;
-}
-
-static void stream(ph_context_t *ctx) {
-    static const uint8_t data[] = "P6\n2 1\n255\nabcdef";
-    size_t n = sizeof(data) - 1;
-    reader_t r = {0};
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_callback(NULL, read_chunk, &r, n));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_callback(ctx, read_chunk, &r, 0));
-    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_callback(ctx, read_chunk, &r, SIZE_MAX));
-    ASSERT_STR_EQ("empty image stream", ph_get_last_error_message(ctx));
-    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_callback(ctx, overreport, NULL, n));
-    /* Cross the initial 16 KiB allocation and reach EOF below the limit. */
-    static const uint8_t large[17000] = "P6\n100 56\n255\n";
-    r = (reader_t){large, sizeof(large), 0};
-    ASSERT_OK(ph_load_from_callback(ctx, read_chunk, &r, sizeof(large) + 1));
-    r = (reader_t){data, n, 0};
-    ASSERT_OK(ph_load_from_callback(ctx, read_chunk, &r, n));
-    ASSERT_INT_EQ(1, ph_is_loaded(ctx));
-    r = (reader_t){data, n, 0};
-    ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, ph_load_from_callback(ctx, read_chunk, &r, n - 1));
-    ASSERT_INT_EQ(0, ph_is_loaded(ctx));
-    r = (reader_t){data, n, 1};
-    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_callback(ctx, read_chunk, &r, n));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_load_from_callback(ctx, NULL, NULL, n));
-}
-
-static void compare(void) {
-    ph_digest_t a = {.size = 2, .kind = PH_DIGEST_KIND_VECTOR16, .data = {0xFF, 0x80}};
-    ph_digest_t b = {.size = 2, .kind = PH_DIGEST_KIND_VECTOR16};
-    double value = 0;
-    ASSERT_OK(ph_digest_vector16_value(&a, 0, &value));
-    ASSERT_FLOAT_EQ(-1.0, value, 1e-8);
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&a, SIZE_MAX, &value));
-    ASSERT_OK(ph_digest_compare(&a, &b, &value));
-    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
-    a.kind = b.kind = PH_DIGEST_KIND_BITS;
-    ASSERT_OK(ph_digest_compare(&a, &b, &value));
-    ASSERT_FLOAT_EQ(9.0, value, 1e-8);
-    a.kind = b.kind = PH_DIGEST_KIND_HISTOGRAM;
-    ASSERT_OK(ph_digest_compare(&a, &a, &value));
-    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
-    a.kind = b.kind = PH_DIGEST_KIND_COEFFICIENTS;
-    ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_digest_compare(&b, &b, &value));
-    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
-    a.kind = b.kind = PH_DIGEST_KIND_UNSPECIFIED;
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_compare(&a, &b, &value));
-    a.revision = 1;
-    b.revision = 2;
-    ASSERT_INT_EQ(PH_ERR_REVISION_MISMATCH, ph_digest_compare(&a, &b, &value));
-}
-
 int main(void) {
     ph_context_t *ctx;
     ASSERT_OK(ph_create(&ctx));
-    config_errors(ctx);
-    formats(ctx);
-    webp_prefixes(ctx);
-    probe_headers();
-    stream(ctx);
-    compare();
-    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
-    uint64_t before, after;
-    ASSERT_OK(ph_compute_phash(ctx, &before));
-    uint64_t used = ph_context_memory_usage(ctx);
-    ASSERT_OK(ph_context_trim(ctx));
-    ASSERT_MSG(ph_context_memory_usage(ctx) < used, "trim failed");
-    ASSERT_OK(ph_compute_phash(ctx, &after));
-    ASSERT_UINT64_EQ(before, after);
-    ASSERT_UINT64_EQ(0, ph_context_memory_usage(NULL));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_trim(NULL));
+    test_formats_and_info(ctx);
+    test_webp_prefixes(ctx);
+    test_headers();
     ph_free(ctx);
-    ph_free(NULL);
     return 0;
 }

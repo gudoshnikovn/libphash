@@ -8,25 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-void test_color_small_fallback(void) {
-    /* RGB image = 4 pixels. Must use fallback loop. */
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-
-    uint8_t rgb[12] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255};
-    uint8_t out[4];
-    ph_to_grayscale(ctx, rgb, 2, 2, 3, out);
-    ASSERT_UINT8_EQ(75, out[0]);
-
-    /* 4-channel image = 4 pixels. Must use fallback loop. */
-    uint8_t rgba[16] = {255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 255, 255, 255, 0};
-    ph_to_grayscale(ctx, rgba, 2, 2, 4, out);
-    ASSERT_UINT8_EQ(75, out[0]);
-
-    ph_free(ctx);
-    PASS("test_color_small_fallback");
-}
-
 void test_color_1ch_passthrough(void) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
@@ -91,22 +72,6 @@ void test_get_gray_alloc(void) {
     PASS("test_get_gray_alloc");
 }
 
-void test_color_simd_full(void) {
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-
-    // 16 pixels (8x2) to ensure SIMD loop is taken (needs at least 8)
-    uint8_t rgb[16 * 3] = {0};
-    uint8_t out[16];
-    ph_to_grayscale(ctx, rgb, 16, 1, 3, out);
-
-    uint8_t rgba[16 * 4] = {0};
-    ph_to_grayscale(ctx, rgba, 16, 1, 4, out);
-
-    ph_free(ctx);
-    PASS("test_color_simd_full");
-}
-
 void test_loader_exhaustion(void) {
     uint8_t junk[16] = {0};
     int w, h, ch;
@@ -156,8 +121,6 @@ void test_loader_corrupted_backend(void) {
 }
 
 int main(void) {
-    test_color_small_fallback();
-    test_color_simd_full();
     test_color_1ch_passthrough();
     test_gamma_nulls();
     test_get_gray_alloc();

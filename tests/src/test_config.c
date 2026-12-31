@@ -253,46 +253,124 @@ static void test_snapshot(void) {
     ASSERT_INT_EQ(0, readback.radial_projections);
     ASSERT_INT_EQ(0, readback.phash_dct_size);
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_gamma(worker, NULL));
-    ASSERT_OK(ph_context_get_gamma(worker, &readback.gamma));
-    ASSERT_MSG(readback.gamma == cfg->gamma, "gamma differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_phash_params(worker, NULL, NULL));
-    ASSERT_OK(ph_context_get_phash_params(worker, &readback.phash_dct_size,
-                                          &readback.phash_reduction_size));
-    ASSERT_MSG(readback.phash_dct_size == cfg->phash_dct_size, "phash_dct_size differs");
-    ASSERT_MSG(readback.phash_reduction_size == cfg->phash_reduction_size,
-               "phash_reduction_size differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_radial_params(worker, NULL, NULL, NULL));
-    ASSERT_OK(ph_context_get_radial_params(worker, &readback.radial_projections,
-                                           &readback.radial_samples, &readback.radial_sigma));
-    ASSERT_MSG(readback.radial_projections == cfg->radial_projections,
-               "radial_projections differs");
-    ASSERT_MSG(readback.radial_samples == cfg->radial_samples, "radial_samples differs");
-    ASSERT_MSG(readback.radial_sigma == cfg->radial_sigma, "radial_sigma differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_mhash_params(worker, NULL, NULL, NULL));
-    ASSERT_OK(ph_context_get_mhash_params(worker, &readback.mhash_alpha, &readback.mhash_level,
-                                          &readback.mhash_size));
-    ASSERT_MSG(readback.mhash_alpha == cfg->mhash_alpha, "mhash_alpha differs");
-    ASSERT_MSG(readback.mhash_level == cfg->mhash_level, "mhash_level differs");
-    ASSERT_MSG(readback.mhash_size == cfg->mhash_size, "mhash_size differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_block_params(worker, NULL));
-    ASSERT_OK(ph_context_get_block_params(worker, &readback.block_size));
-    ASSERT_MSG(readback.block_size == cfg->block_size, "block_size differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_whash_mode(worker, NULL));
-    ASSERT_OK(ph_context_get_whash_mode(worker, &readback.whash_mode));
-    ASSERT_MSG(readback.whash_mode == cfg->whash_mode, "whash_mode differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_max_pixels(worker, NULL));
-    ASSERT_OK(ph_context_get_max_pixels(worker, &readback.max_pixels));
-    ASSERT_MSG(readback.max_pixels == cfg->max_pixels, "max_pixels differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_load_grayscale(worker, NULL));
-    ASSERT_OK(ph_context_get_load_grayscale(worker, &readback.load_grayscale));
-    ASSERT_MSG(readback.load_grayscale == cfg->load_grayscale, "load_grayscale differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_alpha_mode(worker, NULL));
-    ASSERT_OK(ph_context_get_alpha_mode(worker, &readback.alpha_mode));
-    ASSERT_MSG(readback.alpha_mode == cfg->alpha_mode, "alpha_mode differs");
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_auto_orient(worker, NULL));
-    ASSERT_OK(ph_context_get_auto_orient(worker, &readback.auto_orient));
-    ASSERT_MSG(readback.auto_orient == cfg->auto_orient, "auto_orient differs");
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_decode_scale(worker, NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_get_whash_remove_max_haar_ll(worker, NULL));
     ph_free(worker);
+}
+
+/* A rejected value is named in the message together with its range, changes nothing, and the
+ * next accepted call clears the message. */
+static void test_errors_name_the_field(void) {
+    ph_context_t *ctx;
+    ASSERT_OK(ph_create(&ctx));
+    ph_config_t cfg;
+    ASSERT_OK(ph_config_init(&cfg, sizeof(cfg)));
+    cfg.phash_reduction_size = 9;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, &cfg));
+    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "phash_reduction_size=9"));
+    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "4..8"));
+    ASSERT_OK(ph_context_get_config(ctx, &cfg));
+    ASSERT_INT_EQ(8, cfg.phash_reduction_size);
+    ASSERT_OK(ph_context_set_config(ctx, &cfg));
+    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    cfg.decode_scale = (ph_decode_scale_t)4;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_config(ctx, &cfg));
+    ASSERT_STR_EQ("decode_scale=4, expected 0..3", ph_get_last_error_message(ctx));
+    ASSERT_OK(ph_context_set_block_params(ctx, 8));
+    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_set_radial_params(ctx, 180, 1, 1));
+    ASSERT_PTR_NOT_NULL(strstr(ph_get_last_error_message(ctx), "radial_samples=1"));
+    ASSERT_OK(ph_context_set_auto_orient(ctx, 1));
+    ASSERT_STR_EQ("", ph_get_last_error_message(ctx));
+    ph_free(ctx);
+}
+
+/* Every field, set to something other than its default, comes back from the snapshot and
+ * from its own getter. */
+static void test_every_field_round_trips(void) {
+    ph_context_t *ctx;
+    ASSERT_OK(ph_create(&ctx));
+    ph_config_t set, defaults, got, read;
+    ASSERT_OK(ph_config_init(&set, sizeof(set)));
+    ASSERT_OK(ph_config_init(&defaults, sizeof(defaults)));
+    ASSERT_OK(ph_config_init(&got, sizeof(got)));
+    ASSERT_OK(ph_config_init(&read, sizeof(read)));
+    set.gamma = 2.0f;
+    set.gray_r = 100; /* a sum of 128 is stored as it is */
+    set.gray_g = 10;
+    set.gray_b = 18;
+    set.load_grayscale = 1;
+    set.alpha_mode = PH_ALPHA_IGNORE;
+    set.auto_orient = 0;
+    set.mhash_alpha = 1.5f;
+    set.mhash_level = 0.5f;
+    set.mhash_size = 256;
+    set.phash_dct_size = 16;
+    set.phash_reduction_size = 4;
+    set.radial_projections = 60;
+    set.radial_samples = 96;
+    set.radial_sigma = 1.5f;
+    set.block_size = 8;
+    set.whash_mode = PH_WHASH_FULL;
+    set.whash_remove_max_haar_ll = 1;
+    set.max_pixels = UINT64_C(5000000001);
+    set.decode_scale = PH_DECODE_SCALE_QUARTER;
+    ASSERT_OK(ph_context_set_config(ctx, &set));
+    ASSERT_OK(ph_context_get_config(ctx, &got));
+
+    ASSERT_OK(ph_context_get_gamma(ctx, &read.gamma));
+    ASSERT_OK(ph_context_get_gray_weights(ctx, &read.gray_r, &read.gray_g, &read.gray_b));
+    ASSERT_OK(ph_context_get_load_grayscale(ctx, &read.load_grayscale));
+    ASSERT_OK(ph_context_get_alpha_mode(ctx, &read.alpha_mode));
+    ASSERT_OK(ph_context_get_auto_orient(ctx, &read.auto_orient));
+    ASSERT_OK(
+        ph_context_get_mhash_params(ctx, &read.mhash_alpha, &read.mhash_level, &read.mhash_size));
+    ASSERT_OK(ph_context_get_phash_params(ctx, &read.phash_dct_size, &read.phash_reduction_size));
+    ASSERT_OK(ph_context_get_radial_params(ctx, &read.radial_projections, &read.radial_samples,
+                                           &read.radial_sigma));
+    ASSERT_OK(ph_context_get_block_params(ctx, &read.block_size));
+    ASSERT_OK(ph_context_get_whash_mode(ctx, &read.whash_mode));
+    ASSERT_OK(ph_context_get_whash_remove_max_haar_ll(ctx, &read.whash_remove_max_haar_ll));
+    ASSERT_OK(ph_context_get_max_pixels(ctx, &read.max_pixels));
+    ASSERT_OK(ph_context_get_decode_scale(ctx, &read.decode_scale));
+
+#define CHECK_FIELD(field)                                                           \
+    do {                                                                             \
+        ASSERT_MSG(set.field != defaults.field, #field " is tested at its default"); \
+        ASSERT_MSG(got.field == set.field, #field " differs in the snapshot");       \
+        ASSERT_MSG(read.field == set.field, #field " differs in its getter");        \
+    } while (0)
+    CHECK_FIELD(gamma);
+    CHECK_FIELD(gray_r);
+    CHECK_FIELD(gray_g);
+    CHECK_FIELD(gray_b);
+    CHECK_FIELD(load_grayscale);
+    CHECK_FIELD(alpha_mode);
+    CHECK_FIELD(auto_orient);
+    CHECK_FIELD(mhash_alpha);
+    CHECK_FIELD(mhash_level);
+    CHECK_FIELD(mhash_size);
+    CHECK_FIELD(phash_dct_size);
+    CHECK_FIELD(phash_reduction_size);
+    CHECK_FIELD(radial_projections);
+    CHECK_FIELD(radial_samples);
+    CHECK_FIELD(radial_sigma);
+    CHECK_FIELD(block_size);
+    CHECK_FIELD(whash_mode);
+    CHECK_FIELD(whash_remove_max_haar_ll);
+    CHECK_FIELD(max_pixels);
+    CHECK_FIELD(decode_scale);
+#undef CHECK_FIELD
+    ph_free(ctx);
 }
 
 static void test_names(void) {
@@ -323,6 +401,8 @@ static void test_names(void) {
 int main() {
     printf("Running Configuration Tests...\n");
     test_snapshot();
+    test_errors_name_the_field();
+    test_every_field_round_trips();
     test_names();
     test_config_gray_weights();
     test_config_gray_weights_read_back();

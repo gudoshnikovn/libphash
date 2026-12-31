@@ -17,20 +17,10 @@
 
 /* --- fixtures ------------------------------------------------------------- */
 
-static uint8_t *read_file(const char *path, size_t *out_len) {
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    ASSERT_INT_EQ(0, fseek(f, 0, SEEK_END));
-    long sz = ftell(f);
-    ASSERT(sz > 0);
-    rewind(f);
-    uint8_t *buf = (uint8_t *)malloc((size_t)sz);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT(fread(buf, 1, (size_t)sz, f) == (size_t)sz);
-    fclose(f);
-    *out_len = (size_t)sz;
-    return buf;
-}
+/* Removed by an exit handler, so a failed assertion leaves nothing behind either. */
+#define SCRATCH "ph_parity_scratch.bin"
+
+static void remove_scratch(void) { remove(SCRATCH); }
 
 static void write_file(const char *path, const uint8_t *data, size_t len) {
     FILE *f = fopen(path, "wb");
@@ -178,7 +168,7 @@ static void expect_same(const load_result_t *a, const load_result_t *b, const ch
  * load_grayscale and auto_orient. */
 static void check_parity(const char *path, const char *what) {
     size_t len = 0;
-    uint8_t *buf = read_file(path, &len);
+    uint8_t *buf = ph_test_read_file(path, &len);
 
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
@@ -202,23 +192,22 @@ static void check_parity(const char *path, const char *what) {
  * through a buffer alike -- and must come out unrotated when the feature is off. */
 static void test_exif_orientation_parity(void) {
     size_t plain_len = 0;
-    uint8_t *plain = read_file(TEST_DATA_DIR "/photo.jpeg", &plain_len);
+    uint8_t *plain = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &plain_len);
     size_t tagged_len = 0;
     uint8_t *tagged = make_jpeg_with_orientation(plain, plain_len, 6, &tagged_len);
 
-    const char *tmp_path = "ph_parity_orientation.jpeg";
-    write_file(tmp_path, tagged, tagged_len);
+    write_file(SCRATCH, tagged, tagged_len);
 
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
 
     ph_context_set_auto_orient(ctx, 1);
-    load_result_t tagged_file = load_via_file(ctx, tmp_path);
+    load_result_t tagged_file = load_via_file(ctx, SCRATCH);
     load_result_t tagged_mem = load_via_memory(ctx, tagged, tagged_len);
     expect_same(&tagged_file, &tagged_mem, "EXIF-tagged JPEG, auto-orient on");
 
     ph_context_set_auto_orient(ctx, 0);
-    load_result_t raw_file = load_via_file(ctx, tmp_path);
+    load_result_t raw_file = load_via_file(ctx, SCRATCH);
     load_result_t raw_mem = load_via_memory(ctx, tagged, tagged_len);
     expect_same(&raw_file, &raw_mem, "EXIF-tagged JPEG, auto-orient off");
 
@@ -237,7 +226,6 @@ static void test_exif_orientation_parity(void) {
            dist_mem);
 
     ph_free(ctx);
-    remove(tmp_path);
     free(tagged);
     free(plain);
 }
@@ -245,20 +233,18 @@ static void test_exif_orientation_parity(void) {
 /* Failures have to match too. */
 static void test_failure_parity(void) {
     static const uint8_t garbage[] = "not an image at all, really";
-    const char *tmp_path = "ph_parity_garbage.bin";
-    write_file(tmp_path, garbage, sizeof(garbage));
+    write_file(SCRATCH, garbage, sizeof(garbage));
 
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
 
-    load_result_t f = load_via_file(ctx, tmp_path);
+    load_result_t f = load_via_file(ctx, SCRATCH);
     load_result_t m = load_via_memory(ctx, garbage, sizeof(garbage));
     ASSERT_INT_EQ(PH_ERR_UNSUPPORTED_FORMAT, f.err);
     expect_same(&f, &m, "unrecognized bytes");
-    remove(tmp_path);
 
     size_t len = 0;
-    uint8_t *corrupt = read_file(TEST_DATA_DIR "/corrupted.jpg", &len);
+    uint8_t *corrupt = ph_test_read_file(TEST_DATA_DIR "/corrupted.jpg", &len);
     f = load_via_file(ctx, TEST_DATA_DIR "/corrupted.jpg");
     m = load_via_memory(ctx, corrupt, len);
     ASSERT_INT_EQ(PH_ERR_CORRUPT_DATA, f.err);
@@ -267,7 +253,7 @@ static void test_failure_parity(void) {
 
     /* The pixel-count limit gives the same answer on both paths. */
     size_t jlen = 0;
-    uint8_t *jpeg = read_file(TEST_DATA_DIR "/photo.jpeg", &jlen);
+    uint8_t *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &jlen);
     ph_context_set_max_pixels(ctx, 16);
     f = load_via_file(ctx, TEST_DATA_DIR "/photo.jpeg");
     m = load_via_memory(ctx, jpeg, jlen);
@@ -281,6 +267,7 @@ static void test_failure_parity(void) {
 }
 
 int main(void) {
+    ASSERT(atexit(remove_scratch) == 0);
     printf("test_load_path_parity:\n");
     check_parity(TEST_DATA_DIR "/photo.jpeg", "photo.jpeg");
     check_parity(TEST_DATA_DIR "/photo.png", "photo.png");

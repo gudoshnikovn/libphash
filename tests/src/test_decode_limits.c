@@ -12,8 +12,7 @@
  * (1e10 pixel) image with no real pixel data behind it — a classic decompression
  * bomb. Loading it must fail fast with PH_ERR_IMAGE_TOO_LARGE, never attempt the
  * multi-gigabyte allocation implied by the header. */
-#define BOMB_PATH   TEST_DATA_DIR "/decode_bomb.png"
-#define NORMAL_PATH TEST_DATA_DIR "/photo.jpeg" /* 400x400 = 160000 pixels */
+#define BOMB_PATH TEST_DATA_DIR "/decode_bomb.png"
 
 void test_default_limit_rejects_bomb_from_file() {
     ph_context_t *ctx = NULL;
@@ -25,65 +24,6 @@ void test_default_limit_rejects_bomb_from_file() {
 
     ph_free(ctx);
     printf("test_default_limit_rejects_bomb_from_file: PASSED\n");
-}
-
-void test_default_limit_rejects_bomb_from_memory() {
-    FILE *f = fopen(BOMB_PATH, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t *buf = malloc((size_t)size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT_INT_EQ((int)size, (int)fread(buf, 1, (size_t)size, f));
-    fclose(f);
-
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-
-    ph_error_t err = ph_load_from_memory(ctx, buf, (size_t)size);
-    ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, err);
-    ASSERT_INT_EQ(0, ph_is_loaded(ctx));
-
-    free(buf);
-    ph_free(ctx);
-    printf("test_default_limit_rejects_bomb_from_memory: PASSED\n");
-}
-
-void test_default_limit_allows_normal_image() {
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-    ASSERT_OK(ph_load_from_file(ctx, NORMAL_PATH));
-    ASSERT_INT_EQ(1, ph_is_loaded(ctx));
-    ph_free(ctx);
-    printf("test_default_limit_allows_normal_image: PASSED\n");
-}
-
-void test_custom_lower_limit_rejects_normal_image() {
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-
-    /* photo.jpeg is 400x400 = 160000 pixels; cap below that. */
-    ph_context_set_max_pixels(ctx, 100000);
-
-    ph_error_t err = ph_load_from_file(ctx, NORMAL_PATH);
-    ASSERT_INT_EQ(PH_ERR_IMAGE_TOO_LARGE, err);
-    ASSERT_INT_EQ(0, ph_is_loaded(ctx));
-
-    ph_free(ctx);
-    printf("test_custom_lower_limit_rejects_normal_image: PASSED\n");
-}
-
-void test_custom_higher_limit_allows_normal_image() {
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-
-    ph_context_set_max_pixels(ctx, 200000);
-    ASSERT_OK(ph_load_from_file(ctx, NORMAL_PATH));
-    ASSERT_INT_EQ(1, ph_is_loaded(ctx));
-
-    ph_free(ctx);
-    printf("test_custom_higher_limit_allows_normal_image: PASSED\n");
 }
 
 /* max_pixels bounds the AREA, which on its own permits an absurd aspect
@@ -179,12 +119,8 @@ static void check_long_buffer(const unsigned char *png, size_t png_len, size_t t
 }
 
 void test_encoded_length_limit() {
-    FILE *f = fopen(TEST_DATA_DIR "/photo.png", "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    unsigned char png[4096];
-    size_t png_len = fread(png, 1, sizeof(png), f);
-    fclose(f);
-    ASSERT(png_len > 0 && png_len < sizeof(png));
+    size_t png_len;
+    unsigned char *png = ph_test_read_file(TEST_DATA_DIR "/photo.png", &png_len);
 
     const size_t int_max = (size_t)2147483647;
     check_long_buffer(png, png_len, int_max - 16, PH_SUCCESS); /* data after IEND is fine */
@@ -193,6 +129,7 @@ void test_encoded_length_limit() {
     check_long_buffer(png, png_len, ((size_t)1 << 32) + 4096, PH_ERR_IMAGE_TOO_LARGE);
     check_long_buffer(png, png_len, (size_t)5 << 30, PH_ERR_IMAGE_TOO_LARGE);
 #endif
+    free(png);
     printf("test_encoded_length_limit: PASSED\n");
 }
 
@@ -320,10 +257,6 @@ static void test_png_backend_limits(void) {
 int main() {
     test_encoded_length_limit();
     test_default_limit_rejects_bomb_from_file();
-    test_default_limit_rejects_bomb_from_memory();
-    test_default_limit_allows_normal_image();
-    test_custom_lower_limit_rejects_normal_image();
-    test_custom_higher_limit_allows_normal_image();
     test_extreme_aspect_ratio_rejected();
     test_max_pixels_boundary_every_format();
 #ifdef PH_USE_LIBJPEG_TURBO

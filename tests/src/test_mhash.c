@@ -405,6 +405,31 @@ static void test_mhash_fused_resize(void) {
     for (int i = 0; i < 25; i++) {
         ASSERT_INT_EQ(123, grid[i]);
     }
+
+    /* Each axis takes the kernel of its own direction: narrow and tall, enlarged across and
+     * reduced down, is the transpose of wide and low. The two passes run in either order,
+     * so a sample can round the other way. */
+    enum {
+        NARROW = 9,
+        TALL = 70,
+        SIDE = 32,
+    };
+
+    uint8_t tall[TALL * NARROW], wide[TALL * NARROW], a[SIDE * SIDE], b[SIDE * SIDE];
+    ph_test_rng_t rng = ph_test_rng(5);
+    for (int i = 0; i < TALL; i++) {
+        for (int j = 0; j < NARROW; j++) {
+            tall[i * NARROW + j] = wide[j * TALL + i] = ph_test_rng_byte(&rng);
+        }
+    }
+    ASSERT(ph_mhash_resize(tall, NARROW, TALL, a, SIDE));
+    ASSERT(ph_mhash_resize(wide, TALL, NARROW, b, SIDE));
+    for (int y = 0; y < SIDE; y++) {
+        for (int x = 0; x < SIDE; x++) {
+            ASSERT_MSG(abs(a[y * SIDE + x] - b[x * SIDE + y]) <= 1, "(%d, %d): %d and %d", x, y,
+                       a[y * SIDE + x], b[x * SIDE + y]);
+        }
+    }
     PASS("test_mhash_fused_resize");
 }
 

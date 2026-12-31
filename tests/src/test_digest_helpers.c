@@ -368,11 +368,7 @@ static void test_digest_kind_refuses_the_wrong_metric(void) {
 static void test_computed_digests_carry_their_kind(void) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
-    if (ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg") != PH_SUCCESS) {
-        fprintf(stderr, "Skip: fixture missing\n");
-        ph_free(ctx);
-        return;
-    }
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
     ph_digest_t d;
     ASSERT_OK(ph_compute_bmh(ctx, &d));
     ASSERT_INT_EQ((uint8_t)PH_DIGEST_KIND_BITS, d.kind);
@@ -527,11 +523,7 @@ static void test_digest_from_hex_clears_the_whole_struct() {
 static void test_digest_hex_roundtrip_on_computed_digests() {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
-    if (ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg") != PH_SUCCESS) {
-        fprintf(stderr, "Skip: fixture missing\n");
-        ph_free(ctx);
-        return;
-    }
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
 
     ph_digest_t digests[5];
     int n = 0;
@@ -807,6 +799,57 @@ static void test_similarity_agrees_with_hamming() {
     PASS("test_similarity_agrees_with_hamming");
 }
 
+/* ph_digest_compare() scores a pair with the metric of its kind, and refuses a pair no metric
+ * is defined for. */
+static void test_digest_compare_by_kind(void) {
+    ph_digest_t a = {.size = 2, .kind = PH_DIGEST_KIND_VECTOR16, .data = {0xFF, 0x80}};
+    ph_digest_t b = {.size = 2, .kind = PH_DIGEST_KIND_VECTOR16};
+    double value = 0;
+    ASSERT_OK(ph_digest_vector16_value(&a, 0, &value));
+    ASSERT_FLOAT_EQ(-1.0, value, 1e-8);
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&a, 1, &value));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&a, SIZE_MAX, &value));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&a, 0, NULL));
+    /* Half an element, and elements of another kind. */
+    ph_digest_t odd = a, bytes = a;
+    odd.size = 3;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&odd, 0, &value));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_compare(&odd, &odd, &value));
+    bytes.kind = PH_DIGEST_KIND_VECTOR;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_vector16_value(&bytes, 0, &value));
+    ASSERT_FLOAT_EQ(-1.0, value, 1e-8);
+    ASSERT_OK(ph_digest_compare(&a, &b, &value));
+    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
+    a.kind = b.kind = PH_DIGEST_KIND_BITS;
+    ASSERT_OK(ph_digest_compare(&a, &b, &value));
+    ASSERT_FLOAT_EQ(9.0, value, 1e-8);
+    a.kind = b.kind = PH_DIGEST_KIND_HISTOGRAM;
+    ASSERT_OK(ph_digest_compare(&a, &a, &value));
+    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
+    a.kind = b.kind = PH_DIGEST_KIND_COEFFICIENTS;
+    ASSERT_INT_EQ(PH_ERR_NO_STRUCTURE, ph_digest_compare(&b, &b, &value));
+    ASSERT_FLOAT_EQ(1.0, value, 1e-8);
+    a.kind = b.kind = PH_DIGEST_KIND_UNSPECIFIED;
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_compare(&a, &b, &value));
+    a.revision = 1;
+    b.revision = 2;
+    ASSERT_INT_EQ(PH_ERR_REVISION_MISMATCH, ph_digest_compare(&a, &b, &value));
+
+    /* Radial digests score as ph_radial_similarity() does: a reversed digest is another one. */
+    ph_digest_t right = {
+        .size = 6, .kind = PH_DIGEST_KIND_COEFFICIENTS, .data = {1, 9, 4, 7, 30, 2}};
+    ph_digest_t left = right;
+    double similarity;
+    for (int i = 0; i < 6; i++) {
+        left.data[i] = right.data[5 - i];
+    }
+    ASSERT_OK(ph_digest_compare(&right, &left, &value));
+    ASSERT_OK(ph_radial_similarity(&right, &left, &similarity));
+    ASSERT_FLOAT_EQ(similarity, value, 0);
+    ASSERT_MSG(value < 0.99, "%f", value);
+    PASS("test_digest_compare_by_kind");
+}
+
 int main() {
     test_hash_to_hex();
     test_hash_from_hex();
@@ -827,5 +870,6 @@ int main() {
     test_digest_hex_revision_part();
     test_l2_distance_contract();
     test_similarity_agrees_with_hamming();
+    test_digest_compare_by_kind();
     return 0;
 }

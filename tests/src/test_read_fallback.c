@@ -16,6 +16,7 @@
  *   - a file that reads as empty after fstat() reported a size is PH_ERR_IO;
  *   - a file that ends earlier than fstat() said (it shrank) is not an I/O error: the
  *     bytes that arrived go to the decoder, and a truncated image fails as corrupt data;
+ *   - the descriptor is closed, whether the load succeeds or fails;
  *   - the buffer's allocation failing is PH_ERR_ALLOCATION_FAILED, with nothing leaked.
  *
  * POSIX only, and not under AddressSanitizer, whose own read()/mmap() interceptors would
@@ -51,6 +52,7 @@
 
 #    include <dlfcn.h>
 #    include <errno.h>
+#    include <fcntl.h>
 #    include <sys/mman.h>
 #    include <sys/types.h>
 #    include <unistd.h>
@@ -156,10 +158,19 @@ static void disarm(void) { g_shim.fail_file_mmap = 0; }
 
 #    define HASH_FLAGS (PH_HASH_AHASH | PH_HASH_DHASH | PH_HASH_PHASH | PH_HASH_WHASH)
 
+static int lowest_free_descriptor(void) {
+    int fd = open(TEST_DATA_DIR "/photo.jpeg", O_RDONLY);
+    ASSERT(fd >= 0);
+    close(fd);
+    return fd;
+}
+
 static ph_error_t load_hashes(const char *path, uint64_t out[4], char *msg, size_t msg_len) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
+    const int descriptor = lowest_free_descriptor();
     ph_error_t err = ph_load_from_file(ctx, path);
+    ASSERT_MSG(lowest_free_descriptor() == descriptor, "%s was left open", path);
     ASSERT_INT_EQ(g_shim.fail_file_mmap && g_shim.mode == READ_EIO ? EIO : 0,
                   ph_get_last_os_error(ctx));
     if (err == PH_SUCCESS) {
@@ -195,40 +206,37 @@ static void test_read_path_matches_mapping(void) {
     PASS("test_read_path_matches_mapping");
 }
 
+#    define PADDED_PATH "ph_read_fallback.jpeg"
+
+/* An exit handler, so a failed assertion leaves nothing behind either. */
+static void remove_scratch(void) { remove(PADDED_PATH); }
+
 /* A file larger than one chunk: photo.jpeg followed by zeros past its end-of-image
  * marker, which the decoders do not read. */
 static void test_large_file_is_read_in_chunks(void) {
     const size_t chunk = (size_t)16 * 1024 * 1024;
-    FILE *in = fopen(TEST_DATA_DIR "/photo.jpeg", "rb");
-    ASSERT_PTR_NOT_NULL(in);
-    char tmp_path[] = "/tmp/ph_read_fallback.XXXXXX";
-    int fd = mkstemp(tmp_path);
-    ASSERT(fd >= 0);
-    FILE *out = fdopen(fd, "wb");
+    size_t size;
+    uint8_t *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &size);
+    const size_t total = chunk + 4096;
+    ASSERT(size < total);
+    uint8_t *padded = calloc(1, total);
+    ASSERT_PTR_NOT_NULL(padded);
+    memcpy(padded, jpeg, size);
+    free(jpeg);
+    FILE *out = fopen(PADDED_PATH, "wb");
     ASSERT_PTR_NOT_NULL(out);
-    char buf[4096];
-    size_t n, total = 0;
-    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) {
-        ASSERT(fwrite(buf, 1, n, out) == n);
-        total += n;
-    }
-    fclose(in);
-    memset(buf, 0, sizeof(buf));
-    while (total < chunk + 4096) {
-        ASSERT(fwrite(buf, 1, sizeof(buf), out) == sizeof(buf));
-        total += sizeof(buf);
-    }
+    ASSERT(fwrite(padded, 1, total, out) == total);
     fclose(out);
+    free(padded);
 
     uint64_t want[4] = {0}, got[4] = {0};
     disarm();
     ASSERT_OK(load_hashes(TEST_DATA_DIR "/photo.jpeg", want, NULL, 0));
     arm(READ_PASS);
-    ph_error_t err = load_hashes(tmp_path, got, NULL, 0);
+    ph_error_t err = load_hashes(PADDED_PATH, got, NULL, 0);
     size_t largest = g_shim.largest_request;
     long calls = g_shim.calls;
     disarm();
-    remove(tmp_path);
 
     ASSERT_MSG(err == PH_SUCCESS, "padded JPEG of %zu bytes: load returned %d", total, err);
     ASSERT_MSG(memcmp(want, got, sizeof(want)) == 0, "padded JPEG hashes differ");
@@ -289,6 +297,7 @@ static void test_read_buffer_allocation_failure(void) {
 
 int main(void) {
     resolve_real();
+    ASSERT(atexit(remove_scratch) == 0);
     test_read_path_matches_mapping();
     test_large_file_is_read_in_chunks();
     test_read_failures();

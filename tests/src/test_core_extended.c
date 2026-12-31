@@ -48,6 +48,10 @@ void test_scratchpad_management(void) {
         exit(1);
     }
 
+    // Nothing to hand out
+    ASSERT_PTR_NULL(ph_get_scratchpad(NULL, 100));
+    ASSERT_PTR_NULL(ph_get_scratchpad(ctx, 0));
+
     ph_free(ctx);
     PASS("test_scratchpad_management");
 }
@@ -67,11 +71,7 @@ void test_scratchpad_autotrim(void) {
     // If offset == 0 and capacity > size * 4, it trims: capacity ~10240 > 100 * 4.
     ph_get_scratchpad(ctx, 100);
 
-    if (ph_arena_capacity(ctx) >= large_capacity) {
-        fprintf(stderr, "[FAIL] Scratchpad did not auto-trim (cap=%zu)\n", ph_arena_capacity(ctx));
-        // Note: Implementation might use a minimum 1024, so as long as it's smaller than
-        // large_capacity it's fine.
-    }
+    ASSERT_MSG(ph_arena_capacity(ctx) < large_capacity, "capacity stayed at %zu", large_capacity);
 
     ph_free(ctx);
     PASS("test_scratchpad_autotrim");
@@ -383,10 +383,30 @@ static void test_err_msg_truncation_keeps_utf8(void) {
     PASS("test_err_msg_truncation_keeps_utf8");
 }
 
+/* Trimming gives memory back and leaves the image and its hashes. */
+static void test_trim(void) {
+    ph_context_t *ctx = NULL;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
+    uint64_t before, after;
+    ASSERT_OK(ph_compute_phash(ctx, &before));
+    uint64_t used = ph_context_memory_usage(ctx);
+    ASSERT_OK(ph_context_trim(ctx));
+    ASSERT(ph_context_memory_usage(ctx) < used);
+    ASSERT_OK(ph_compute_phash(ctx, &after));
+    ASSERT_UINT64_EQ(before, after);
+    ASSERT_UINT64_EQ(0, ph_context_memory_usage(NULL));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_context_trim(NULL));
+    ph_free(ctx);
+    ph_free(NULL);
+    PASS("test_trim");
+}
+
 int main(void) {
     test_dimensions_follow_the_loaded_image();
     test_scratchpad_management();
     test_scratchpad_autotrim();
+    test_trim();
     test_parameter_validation();
     test_setter_error_contract();
     test_gamma_nan_cannot_corrupt_hash();

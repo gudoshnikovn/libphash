@@ -121,22 +121,6 @@ typedef struct {
 
 static blob_t g_png, g_jpeg;
 
-static blob_t read_file(const char *path) {
-    blob_t b = {NULL, 0};
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    ASSERT(n > 0);
-    b.data = (uint8_t *)malloc((size_t)n);
-    ASSERT_PTR_NOT_NULL(b.data);
-    ASSERT(fread(b.data, 1, (size_t)n, f) == (size_t)n);
-    fclose(f);
-    b.size = (size_t)n;
-    return b;
-}
-
 /* ---- the hash battery -------------------------------------------------- */
 
 typedef struct {
@@ -837,6 +821,47 @@ static void test_pixel_batch_peak(void) {
            PEAK_ITEMS);
 }
 
+/* A batch keeps its result buffer from run to run, and a run that fails as a whole leaves no
+ * results behind, not even those of the run before it. */
+static void test_batch_reuse_and_failed_run(void) {
+    g_scenario = "batch reuse";
+    g_fail_at = 0;
+    ph_batch_buffer_t buffer = {g_png.data, g_png.size};
+    ph_batch_run_options_t options;
+    ASSERT_OK(ph_batch_run_options_init(&options, sizeof(options)));
+    options.threads = 1;
+    ph_algorithm_t algo = PH_ALGO_AHASH;
+    ph_batch_t *batch = NULL;
+    ASSERT_OK(ph_batch_create(&batch, &algo, 1));
+    ASSERT_OK(ph_batch_set_options(batch, &options));
+
+    long counts[2];
+    for (int run = 0; run < 2; run++) {
+        ph_shim_arm(0);
+        ph_error_t err = ph_batch_hash_buffers(batch, &buffer, 1);
+        ph_shim_disarm();
+        counts[run] = ph_shim_count();
+        ASSERT_OK(err);
+    }
+    if (counts[1] != counts[0] - 1) {
+        defect("the first run made %ld allocations, the second %ld", counts[0], counts[1]);
+    }
+
+    ASSERT_OK(ph_batch_load_status(batch, 0, NULL));
+    ph_shim_arm(1); /* the worker's context */
+    ph_error_t err = ph_batch_hash_buffers(batch, &buffer, 1);
+    ph_shim_disarm();
+    if (err != PH_ERR_ALLOCATION_FAILED) {
+        defect("a run without a context returned %d", (int)err);
+    }
+    if (ph_batch_load_status(batch, 0, NULL) != PH_ERR_INVALID_ARGUMENT) {
+        defect("a failed run left results to read");
+    }
+    ph_batch_free(batch);
+    ph_shim_reset();
+    printf("  %-24s checked\n", g_scenario);
+}
+
 typedef void (*scenario_fn)(int recording);
 
 typedef struct {
@@ -1035,8 +1060,8 @@ int main(void) {
         return required ? 1 : 0;
     }
 
-    g_png = read_file(PNG_PATH);
-    g_jpeg = read_file(JPEG_PATH);
+    g_png.data = ph_test_read_file(PNG_PATH, &g_png.size);
+    g_jpeg.data = ph_test_read_file(JPEG_PATH, &g_jpeg.size);
     build_oriented_jpeg();
 
     test_stb_oom_reason_pinned();
@@ -1055,6 +1080,7 @@ int main(void) {
 
     test_threaded_batch_thread_array_oom();
     test_pixel_batch_peak();
+    test_batch_reuse_and_failed_run();
 
     long total_points = 0;
     for (size_t i = 0; i < sizeof(SCENARIOS) / sizeof(SCENARIOS[0]); i++) {

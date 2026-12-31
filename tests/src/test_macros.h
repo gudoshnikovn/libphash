@@ -184,4 +184,21 @@ static inline void ph_test_fail(const char *file, int line, const char *expr, co
 
 #define PASS(name) printf("[PASS] %s\n", (name))
 
+/* A whole file in a buffer of exactly its size, which the caller frees. A file that does
+ * not open is a failure: a missing fixture must not turn its test into a silent skip. */
+static inline uint8_t *ph_test_read_file(const char *path, size_t *size) {
+    FILE *f = fopen(path, "rb");
+    ASSERT_MSG(f != NULL, "cannot open %s", path);
+    ASSERT_MSG(fseek(f, 0, SEEK_END) == 0, "%s", path);
+    long length = ftell(f);
+    ASSERT_MSG(length > 0, "%s is empty", path);
+    rewind(f);
+    *size = (size_t)length;
+    uint8_t *data = malloc(*size);
+    ASSERT_PTR_NOT_NULL(data);
+    ASSERT_MSG(fread(data, 1, *size, f) == *size, "%s", path);
+    fclose(f);
+    return data;
+}
+
 #endif /* PH_TEST_MACROS_H */

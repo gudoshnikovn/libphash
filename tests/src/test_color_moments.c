@@ -2,6 +2,8 @@
 #include "libphash.h"
 #include "test_macros.h"
 
+#include "detmath.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -270,6 +272,36 @@ static void test_moment_layout_parity(void) {
     PASS("test_moment_layout_parity");
 }
 
+/* k of n pixels are (r, 0, 0), the rest black, so the third central moment of red minus green
+ * is k (n - k) (n - 2k) r^3 / n^3 exactly. Each numerator exceeds 64 bits and lies just above
+ * halfway between two doubles: it rounds up, however far below the last kept bit the excess
+ * is. */
+static void test_large_moment_rounds_once(void) {
+    static uint8_t rgb[37000 * 3];
+
+    static const struct {
+        int n, k, r;
+        double numerator;
+    } cases[] = {
+        {31000, 6607, 251, 0x1.3A8726ADAF771p+65},
+        {35000, 2591, 251, 0x1.12BD9D1452F47p+65},
+        {37000, 6773, 251, 0x1.076F8341D98F5p+66},
+    };
+
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
+        memset(rgb, 0, sizeof(rgb));
+        for (int i = 0; i < cases[c].k; i++) {
+            rgb[3 * i] = (uint8_t)cases[c].r;
+        }
+        ph_channel_moments_t m[PH_COLOR_CHANNELS];
+        ph_compute_moments(rgb, (size_t)cases[c].n, 3, m);
+        const double n = cases[c].n;
+        const double skew = ph_cbrt(cases[c].numerator / (n * n * n)) * (1.0 / sqrt(2.0));
+        ASSERT_MSG(m[0].skew == skew, "n = %d: %a, expected %a", cases[c].n, m[0].skew, skew);
+    }
+    PASS("test_large_moment_rounds_once");
+}
+
 int main() {
     test_moment_layout_parity();
     test_moments_unit();
@@ -277,5 +309,6 @@ int main() {
     test_color_moments_e2e();
     test_structure_kept_colour_changed();
     test_color_moments_requires_color();
+    test_large_moment_rounds_once();
     return 0;
 }

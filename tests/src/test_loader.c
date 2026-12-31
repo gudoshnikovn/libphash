@@ -120,16 +120,8 @@ void test_memory_loading() {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
 
-    // Read photo.png into memory manually
-    FILE *f = fopen(TEST_DATA_DIR "/photo.png", "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    unsigned char *buf = malloc(size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT_MSG(fread(buf, 1, (size_t)size, f) == (size_t)size, "short read of photo.png");
-    fclose(f);
+    size_t size;
+    unsigned char *buf = ph_test_read_file(TEST_DATA_DIR "/photo.png", &size);
 
     // Load from memory
     ASSERT_OK(ph_load_from_memory(ctx, buf, size));
@@ -573,15 +565,15 @@ void test_bmp_negative_height_not_too_large() {
 
     // Same fixture via ph_load_from_file(), which reaches the same pre-check
     // through the shared decode path.
-    const char *tmp_path = "/tmp/libphash_test_topdown.bmp";
+    const char *tmp_path = "ph_loader_topdown.bmp";
     FILE *f = fopen(tmp_path, "wb");
-    if (f) {
-        fwrite(bmp_topdown, 1, sizeof(bmp_topdown), f);
-        fclose(f);
-        err = ph_load_from_file(ctx, tmp_path);
-        ASSERT_INT_EQ(PH_SUCCESS, err);
-        remove(tmp_path);
-    }
+    ASSERT_PTR_NOT_NULL(f);
+    size_t written = fwrite(bmp_topdown, 1, sizeof(bmp_topdown), f);
+    fclose(f);
+    err = ph_load_from_file(ctx, tmp_path);
+    remove(tmp_path);
+    ASSERT(written == sizeof(bmp_topdown));
+    ASSERT_INT_EQ(PH_SUCCESS, err);
 
     ph_free(ctx);
     printf("test_bmp_negative_height_not_too_large: PASSED\n");
@@ -679,27 +671,12 @@ void test_stb_failure_classification() {
     printf("test_stb_failure_classification: PASSED\n");
 }
 
-static unsigned char *read_whole_file(const char *path, size_t *out_size) {
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    ASSERT(size > 0);
-    unsigned char *buf = (unsigned char *)malloc((size_t)size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT(fread(buf, 1, (size_t)size, f) == (size_t)size);
-    fclose(f);
-    *out_size = (size_t)size;
-    return buf;
-}
-
 // A PNG asked for as gray decodes, with the requested channel count, and the native
 // backend's gray is the library's own ph_to_grayscale() applied to the RGB decode of the
 // same file, byte for byte -- so a build's PNG decoder does not change what gets hashed.
 static void check_png_backend_parity(const char *path) {
     size_t size = 0;
-    unsigned char *buf = read_whole_file(path, &size);
+    unsigned char *buf = ph_test_read_file(path, &size);
 
     int rw = 0, rh = 0, rc = 0;
     ph_error_t err = PH_SUCCESS;
@@ -791,7 +768,7 @@ void test_png_grayscale_backend_parity() {
 // discarded return code would turn every cause into a bare -8.
 void test_png_decode_error_is_reported() {
     size_t size = 0;
-    unsigned char *buf = read_whole_file(TEST_DATA_DIR "/photo.png", &size);
+    unsigned char *buf = ph_test_read_file(TEST_DATA_DIR "/photo.png", &size);
     ASSERT(size > 64);
 
     ph_context_t *ctx = NULL;
@@ -817,7 +794,7 @@ void test_png_decode_error_is_reported() {
  * check gives it the native decoders' answer. */
 static void check_truncations(const char *path, int format_available) {
     size_t size = 0;
-    unsigned char *full = read_whole_file(path, &size);
+    unsigned char *full = ph_test_read_file(path, &size);
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
 
@@ -881,7 +858,7 @@ void test_truncated_input_rejected_in_every_build() {
     /* An EXIF thumbnail carries its own end-of-image marker. It must not stand in for the
      * main image's: splice one into a JPEG and cut the main image short. */
     size_t size = 0;
-    unsigned char *full = read_whole_file(TEST_DATA_DIR "/photo.jpeg", &size);
+    unsigned char *full = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &size);
     static const unsigned char app1_with_eoi[] = {0xFF, 0xE1, 0x00, 0x0C, 'E',  'x',  'i',
                                                   'f',  0x00, 0x00, 0xFF, 0xD8, 0xFF, 0xD9};
     size_t spliced_len = size + sizeof(app1_with_eoi);

@@ -20,6 +20,7 @@
 
 #include "test_macros.h"
 
+#include <errno.h>
 #include <libphash.h>
 #include <stdio.h>
 #include <string.h>
@@ -42,34 +43,44 @@
 #    define ph_test_unlink(p) unlink(p)
 #endif
 
+#define TMP_DIR     "ph_io_probe_dir"
+#define TMP_EMPTY   "ph_io_probe_empty.png"
+#define TMP_LOCKED  "ph_io_probe_locked.png"
+#define TMP_MISSING "ph_io_probe_missing.png"
+#define TMP_FIFO    "ph_io_probe_fifo.png"
+
 #ifdef _WIN32
 #    include <wchar.h>
 #    include <windows.h>
 
+static const wchar_t wide_name[] = L"ph_\u0444\u4e2d\U0001f600.jpg";
+static wchar_t long_dir[1024], long_file[1024];
+static int locked_holder = -1; /* a descriptor that keeps the locked file from other readers */
+
 static void test_windows_paths(ph_context_t *ctx) {
     /* Create independently with the wide API, including a surrogate pair. */
-    const wchar_t *name = L"ph_\u0444\u4e2d\U0001f600.jpg";
     const char *path = "ph_\xd1\x84\xe4\xb8\xad\xf0\x9f\x98\x80.jpg";
     const char *invalid = "ph_\xc0\xaf.jpg";
-    ASSERT(CopyFileW(L"" TEST_DATA_DIR L"/photo.jpeg", name, TRUE));
+    ASSERT(CopyFileW(L"" TEST_DATA_DIR L"/photo.jpeg", wide_name, TRUE));
     ASSERT_OK(ph_load_from_file(ctx, path));
 
     /* Extended paths must be absolute. Keep each component below 255 units. */
-    wchar_t dir[1024] = L"\\\\?\\";
-    DWORD n = GetCurrentDirectoryW(MAX_PATH, dir + 4);
+    wcscpy(long_dir, L"\\\\?\\");
+    DWORD n = GetCurrentDirectoryW(MAX_PATH, long_dir + 4);
     ASSERT(n > 0 && n < MAX_PATH);
-    wcscat(dir, L"\\ph_long_");
+    wcscat(long_dir, L"\\ph_long_");
     for (int i = 0; i < 220; i++) {
-        wcscat(dir, L"x");
+        wcscat(long_dir, L"x");
     }
-    ASSERT(CreateDirectoryW(dir, NULL));
-    wchar_t file[1024];
-    wcscpy(file, dir);
-    wcscat(file, L"\\ph_image_beyond_the_normal_windows_path_limit.jpg");
-    ASSERT(wcslen(file) > MAX_PATH);
-    ASSERT(CopyFileW(name, file, TRUE));
+    wcscpy(long_file, long_dir);
+    wcscat(long_file, L"\\ph_image_beyond_the_normal_windows_path_limit.jpg");
+    ASSERT(wcslen(long_file) > MAX_PATH);
+    DeleteFileW(long_file); /* what a killed run left */
+    RemoveDirectoryW(long_dir);
+    ASSERT(CreateDirectoryW(long_dir, NULL));
+    ASSERT(CopyFileW(wide_name, long_file, TRUE));
     char extended[4096];
-    ASSERT(WideCharToMultiByte(CP_UTF8, 0, file, -1, extended, sizeof(extended), NULL, NULL));
+    ASSERT(WideCharToMultiByte(CP_UTF8, 0, long_file, -1, extended, sizeof(extended), NULL, NULL));
     ASSERT_OK(ph_load_from_file(ctx, extended));
 
     ph_batch_item_t items[] = {{.path = path}, {.path = invalid}, {.path = extended}};
@@ -77,9 +88,9 @@ static void test_windows_paths(ph_context_t *ctx) {
     ASSERT_INT_EQ(PH_SUCCESS, items[0].status);
     ASSERT_INT_EQ(PH_ERR_IO, items[1].status);
     ASSERT_INT_EQ(PH_SUCCESS, items[2].status);
-    ASSERT(DeleteFileW(file));
-    ASSERT(RemoveDirectoryW(dir));
-    ASSERT(DeleteFileW(name));
+    ASSERT(DeleteFileW(long_file));
+    ASSERT(RemoveDirectoryW(long_dir));
+    ASSERT(DeleteFileW(wide_name));
 
     ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, path));
     ASSERT(strstr(ph_get_last_error_message(ctx), path));
@@ -89,11 +100,23 @@ static void test_windows_paths(ph_context_t *ctx) {
 }
 #endif
 
-#define TMP_DIR     "ph_io_probe_dir"
-#define TMP_EMPTY   "ph_io_probe_empty.png"
-#define TMP_LOCKED  "ph_io_probe_locked.png"
-#define TMP_MISSING "ph_io_probe_missing.png"
-#define TMP_FIFO    "ph_io_probe_fifo.png"
+/* Runs before the tests and as an exit handler, so what a killed run left is not in the way
+ * and a failed assertion leaves nothing behind. */
+static void remove_scratch(void) {
+#ifdef _WIN32
+    if (locked_holder >= 0) {
+        _close(locked_holder);
+        locked_holder = -1;
+    }
+    DeleteFileW(wide_name);
+    DeleteFileW(long_file);
+    RemoveDirectoryW(long_dir);
+#endif
+    ph_test_rmdir(TMP_DIR);
+    ph_test_unlink(TMP_EMPTY);
+    ph_test_unlink(TMP_LOCKED);
+    ph_test_unlink(TMP_FIFO);
+}
 
 /* Every entry in the table must yield PH_ERR_IO *and* a diagnostic message: the
  * code says "I could not read it", the message says why. */
@@ -121,19 +144,14 @@ static void write_bytes(const char *path, const void *data, size_t len) {
     fclose(f);
 }
 
-static void test_missing_file(ph_context_t *ctx) {
-    ph_test_unlink(TMP_MISSING);
-    expect_io(ctx, TMP_MISSING, "missing file");
-}
+static void test_missing_file(ph_context_t *ctx) { expect_io(ctx, TMP_MISSING, "missing file"); }
 
 /* A directory opens fine on POSIX -- open(2) succeeds on it -- so without an
  * explicit regular-file check it would be reported as an unrecognized image
  * format. */
 static void test_directory(ph_context_t *ctx) {
-    ph_test_rmdir(TMP_DIR);
     ASSERT_INT_EQ(0, ph_test_mkdir(TMP_DIR));
     expect_io(ctx, TMP_DIR, "directory");
-    ph_test_rmdir(TMP_DIR);
 }
 
 /* An empty file is an I/O-level fact ("there is nothing to read"), not a claim
@@ -141,7 +159,7 @@ static void test_directory(ph_context_t *ctx) {
 static void test_empty_file(ph_context_t *ctx) {
     write_empty_file(TMP_EMPTY);
     expect_io(ctx, TMP_EMPTY, "empty file");
-    ph_test_unlink(TMP_EMPTY);
+    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
 }
 
 static void test_unreadable_file(ph_context_t *ctx) {
@@ -153,14 +171,11 @@ static void test_unreadable_file(ph_context_t *ctx) {
      * read-only attribute, which does not stop a reader. Denying share access
      * while the file is open is the equivalent situation -- another opener gets
      * EACCES, which is exactly the case PH_ERR_IO has to cover. */
-    int holder = -1;
-    if (_sopen_s(&holder, TMP_LOCKED, _O_RDONLY | _O_BINARY, _SH_DENYRD, _S_IREAD) != 0 ||
-        holder < 0) {
+    if (_sopen_s(&locked_holder, TMP_LOCKED, _O_RDONLY | _O_BINARY, _SH_DENYRD, _S_IREAD) != 0) {
         /* Nothing to assert if the filesystem under the test refuses to lock. */
         printf("  %-22s -> SKIPPED (cannot deny read sharing here)\n", "unreadable file");
     } else {
         expect_io(ctx, TMP_LOCKED, "unreadable file");
-        _close(holder);
     }
 #else
     if (geteuid() == 0) {
@@ -171,10 +186,9 @@ static void test_unreadable_file(ph_context_t *ctx) {
     } else {
         ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0));
         expect_io(ctx, TMP_LOCKED, "unreadable file");
-        ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0600));
+        ASSERT_INT_EQ(EACCES, ph_get_last_os_error(ctx));
     }
 #endif
-    ph_test_unlink(TMP_LOCKED);
 }
 
 #ifndef _WIN32
@@ -199,7 +213,6 @@ static void test_fifo(ph_context_t *ctx) {
     alarm(FIFO_ALARM_SECONDS);
     expect_io(ctx, TMP_FIFO, "FIFO with no writer");
     alarm(0);
-    ph_test_unlink(TMP_FIFO);
 }
 
 /* One FIFO in a batch is one failed item: it must not hold up its worker and, with
@@ -219,7 +232,6 @@ static void test_fifo_in_batch(void) {
     ASSERT_INT_EQ(PH_ERR_IO, items[1].status);
     ASSERT_INT_EQ(PH_SUCCESS, items[2].status);
     printf("  %-22s -> PH_SUCCESS, PH_ERR_IO, PH_SUCCESS\n", "batch with a FIFO");
-    ph_test_unlink(TMP_FIFO);
 }
 #endif
 
@@ -236,6 +248,8 @@ static void test_readable_files_are_not_io_errors(ph_context_t *ctx) {
 int main(void) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
+    remove_scratch();
+    ASSERT(atexit(remove_scratch) == 0);
 
     printf("test_file_io_errors:\n");
     test_missing_file(ctx);

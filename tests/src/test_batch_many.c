@@ -3,6 +3,7 @@
 
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const ph_algorithm_t algorithms[PH_ALGORITHM_COUNT] = {
@@ -108,12 +109,8 @@ static void sources(void) {
     ASSERT(ph_compute_digests(ctx, algorithms, 1, &d, NULL) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_compute_digests(ctx, algorithms, SIZE_MAX, &d, &status) == PH_ERR_INVALID_ARGUMENT);
     const char *paths[] = {photo, photo};
-    static uint8_t encoded[512 * 1024];
-    FILE *f = fopen(photo, "rb");
-    ASSERT(f);
-    size_t len = fread(encoded, 1, sizeof(encoded), f);
-    ASSERT(feof(f));
-    fclose(f);
+    size_t len;
+    uint8_t *encoded = ph_test_read_file(photo, &len);
     ph_batch_buffer_t buffers[] = {{encoded, len}, {encoded, len}};
     uint8_t rgb[48 * 48 * 3];
     for (size_t i = 0; i < sizeof(rgb); i++) {
@@ -189,7 +186,134 @@ static void sources(void) {
     ASSERT(!memcmp(&d, &zero, sizeof(d)));
     ASSERT_OK(ph_batch_get_digest(b, 0, PH_ALGO_PHASH, &d));
     ASSERT(!memcmp(&d, &results[2], sizeof(d)));
+    free(encoded);
     ph_free(ctx);
+    ph_batch_free(b);
+}
+
+enum {
+    MANY = 300,
+};
+
+/* Every item of a long batch is its own image: its digests are those of a fresh context, and
+ * a failed item has the status and the OS error of a single load. */
+static void many_items(void) {
+    static uint8_t rgb[MANY + 40 * 40 * 3];
+    static ph_batch_pixels_t pixels[MANY];
+    static ph_digest_t expected[MANY][PH_ALGORITHM_COUNT];
+    static ph_error_t status[MANY];
+    ph_test_rng_t rng = ph_test_rng(1);
+    for (size_t i = 0; i < sizeof(rgb); i++) {
+        rgb[i] = ph_test_rng_byte(&rng);
+    }
+    ph_pixel_layout_t layout;
+    ASSERT_OK(ph_pixel_layout_init(&layout, sizeof(layout)));
+    ph_config_t config;
+    ASSERT_OK(ph_config_init(&config, sizeof(config)));
+    config.mhash_size = 64; /* the default costs milliseconds an image */
+    for (size_t i = 0; i < MANY; i++) {
+        pixels[i] = (ph_batch_pixels_t){i % 7 == 6 ? NULL : rgb + i, 1 + (int)(i % 40),
+                                        40 - (int)(i % 37), &layout};
+        for (size_t j = 0; j < PH_ALGORITHM_COUNT; j++) {
+            ph_context_t *ctx = NULL;
+            ASSERT_OK(ph_create(&ctx));
+            ASSERT_OK(ph_context_set_config(ctx, &config));
+            status[i] = ph_load_from_pixels_ex(ctx, pixels[i].data, pixels[i].width,
+                                               pixels[i].height, &layout);
+            if (status[i] == PH_SUCCESS) {
+                ASSERT_OK(ph_compute_digest(ctx, algorithms[j], &expected[i][j]));
+            }
+            ph_free(ctx);
+        }
+    }
+    static const char *const kinds[] = {TEST_DATA_DIR "/png/rgb8.png",
+                                        TEST_DATA_DIR "/does-not-exist.png", TEST_DATA_DIR};
+    const char *paths[MANY];
+    ph_error_t file_status[3];
+    int file_error[3];
+    for (size_t k = 0; k < 3; k++) {
+        ph_context_t *ctx = NULL;
+        ASSERT_OK(ph_create(&ctx));
+        file_status[k] = ph_load_from_file(ctx, kinds[k]);
+        file_error[k] = ph_get_last_os_error(ctx);
+        ph_free(ctx);
+    }
+    ASSERT(file_status[0] == PH_SUCCESS && file_error[0] == 0);
+    ASSERT(file_status[1] == PH_ERR_IO && file_error[1] != 0);
+    ASSERT(file_status[2] == PH_ERR_IO);
+    for (size_t i = 0; i < MANY; i++) {
+        paths[i] = kinds[(i * i + i / 5) % 3];
+    }
+
+    ph_batch_t *b = NULL;
+    ASSERT_OK(ph_batch_create(&b, algorithms, PH_ALGORITHM_COUNT));
+    ASSERT_OK(ph_batch_set_config(b, &config));
+    ph_batch_run_options_t o;
+    ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
+    for (o.threads = 1; o.threads <= 4; o.threads += 3) {
+        ASSERT_OK(ph_batch_set_options(b, &o));
+        ASSERT_OK(ph_batch_hash_pixels(b, pixels, MANY));
+        for (size_t i = 0; i < MANY; i++) {
+            ASSERT(ph_batch_load_status(b, i, NULL) == status[i]);
+            for (size_t j = 0; j < PH_ALGORITHM_COUNT; j++) {
+                ph_digest_t d;
+                ASSERT(ph_batch_get_digest(b, i, algorithms[j], &d) == status[i]);
+                ASSERT_MSG(!memcmp(&d, &expected[i][j], sizeof(d)), "%d threads, item %zu, %s",
+                           o.threads, i, ph_algorithm_name(algorithms[j]));
+            }
+        }
+        ASSERT_OK(ph_batch_hash_files(b, paths, MANY));
+        for (size_t i = 0; i < MANY; i++) {
+            size_t k = (i * i + i / 5) % 3;
+            int os = -1;
+            ASSERT_MSG(ph_batch_load_status(b, i, &os) == file_status[k] && os == file_error[k],
+                       "%d threads, item %zu: OS error %d", o.threads, i, os);
+        }
+    }
+    ph_batch_free(b);
+}
+
+static int refuse(void *state) {
+    (void)state;
+    return 0;
+}
+
+/* A refused setting keeps the one before it, and NULL brings the defaults back. */
+static void settings(void) {
+    const ph_algorithm_t bmh = PH_ALGO_BMH;
+    const uint8_t rgb[2 * 2 * 3] = {0};
+    ph_pixel_layout_t layout;
+    ASSERT_OK(ph_pixel_layout_init(&layout, sizeof(layout)));
+    const ph_batch_pixels_t item = {rgb, 2, 2, &layout};
+    ph_batch_t *b = NULL;
+    ASSERT_OK(ph_batch_create(&b, &bmh, 1));
+    ph_digest_t d;
+
+    ph_batch_run_options_t o;
+    ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
+    o.should_continue = refuse;
+    ASSERT_OK(ph_batch_set_options(b, &o));
+    ASSERT(ph_batch_hash_pixels(b, &item, 1) == PH_ERR_CANCELLED);
+    o.should_continue = NULL;
+    o.threads = -1;
+    ASSERT(ph_batch_set_options(b, &o) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_hash_pixels(b, &item, 1) == PH_ERR_CANCELLED);
+    ASSERT_OK(ph_batch_set_options(b, NULL));
+    ASSERT_OK(ph_batch_hash_pixels(b, &item, 1));
+
+    ph_config_t config;
+    ASSERT_OK(ph_config_init(&config, sizeof(config)));
+    config.block_size = 8;
+    ASSERT_OK(ph_batch_set_config(b, &config));
+    config.block_size = 33;
+    ASSERT(ph_batch_set_config(b, &config) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT_OK(ph_batch_hash_pixels(b, &item, 1));
+    ASSERT_OK(ph_batch_get_digest(b, 0, bmh, &d));
+    ASSERT_INT_EQ(8, d.size);
+    ASSERT_OK(ph_batch_set_config(b, NULL));
+    ASSERT_OK(ph_batch_hash_pixels(b, &item, 1));
+    ASSERT_OK(ph_batch_get_digest(b, 0, bmh, &d));
+    ASSERT_INT_EQ(32, d.size);
     ph_batch_free(b);
 }
 
@@ -236,7 +360,7 @@ static void failures(void) {
     ASSERT(ph_batch_set_config(b, &config) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_set_config(b, NULL));
     ph_batch_run_options_t o;
-    ASSERT(ph_batch_run_options_init(&o, 0) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_run_options_init(&o, sizeof(o) - 1) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
 
     /* A caller with a newer header. */
@@ -268,7 +392,7 @@ static void failures(void) {
     ASSERT(ph_batch_hash_buffers(NULL, NULL, 0) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_run_options_init(NULL, sizeof(o)) == PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_set_options(NULL, NULL) == PH_ERR_INVALID_ARGUMENT);
-    o.struct_size = 0;
+    o.struct_size = sizeof(o) - 1;
     ASSERT(ph_batch_set_options(b, &o) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_run_options_init(&o, sizeof(o)));
     ASSERT(ph_batch_set_config(NULL, NULL) == PH_ERR_INVALID_ARGUMENT);
@@ -277,7 +401,8 @@ static void failures(void) {
     ASSERT(ph_batch_get_column(NULL, PH_ALGO_AHASH, &view, sizeof(view)) ==
            PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_get_column(b, PH_ALGO_AHASH, NULL, sizeof(view)) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_batch_get_column(b, PH_ALGO_AHASH, &view, 0) == PH_ERR_INVALID_ARGUMENT);
+    ASSERT(ph_batch_get_column(b, PH_ALGO_AHASH, &view, sizeof(view) - 1) ==
+           PH_ERR_INVALID_ARGUMENT);
     ASSERT(ph_batch_load_status(b, 0, NULL) == PH_ERR_INVALID_ARGUMENT);
     ASSERT_OK(ph_batch_get_column(b, PH_ALGO_AHASH, &view, sizeof(view)));
     ASSERT(!view.count && !view.data && !view.statuses);
@@ -338,11 +463,16 @@ static void failures(void) {
             }
         }
     }
+    /* A digest the batch does not have reads as zero. */
     ph_digest_t d;
-    ASSERT(ph_batch_get_digest(NULL, 0, PH_ALGO_AHASH, &d) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_batch_get_digest(b, 16, PH_ALGO_AHASH, &d) == PH_ERR_INVALID_ARGUMENT);
+    for (int bad = 0; bad < 3; bad++) {
+        memset(&d, 0xFF, sizeof(d));
+        ASSERT(ph_batch_get_digest(bad == 0 ? NULL : b, bad == 1 ? 16 : 0,
+                                   bad == 2 ? PH_ALGO_BMH : PH_ALGO_AHASH,
+                                   &d) == PH_ERR_INVALID_ARGUMENT);
+        ASSERT(!memcmp(&d, &zero, sizeof(d)));
+    }
     ASSERT(ph_batch_get_digest(b, 0, PH_ALGO_AHASH, NULL) == PH_ERR_INVALID_ARGUMENT);
-    ASSERT(ph_batch_get_digest(b, 0, PH_ALGO_BMH, &d) == PH_ERR_INVALID_ARGUMENT);
     hashes[0] = 3;
     hash_status[0] = PH_ERR_REQUIRES_COLOR;
     ASSERT(ph_batch_get_hashes(b, PH_ALGO_AHASH, hashes, hash_status, 15) ==
@@ -372,6 +502,8 @@ static void failures(void) {
 
 int main(void) {
     sources();
+    many_items();
+    settings();
     failures();
     return 0;
 }

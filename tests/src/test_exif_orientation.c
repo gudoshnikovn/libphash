@@ -1,14 +1,3 @@
-/* mkstemp()/fdopen() (used by the load-path parity test below) are POSIX, not ISO
- * C, and the tests build as strict ISO (-std=c17), under which glibc hides every
- * non-ISO declaration. Unlike a missing constant, a missing *function* only warns
- * on GCC <= 13 -- it becomes an implicit declaration and the test still links to
- * the real symbol -- and is a hard error on GCC >= 14 and under
- * scripts/lint/check_strict_iso.sh.
- * Darwin declares both regardless. Must precede every #include. */
-#if !defined(__APPLE__) && !defined(_WIN32)
-#    define _POSIX_C_SOURCE 200809L
-#endif
-
 #include "alloc_shim.h"
 #include "image/image.h"
 #include "libphash.h"
@@ -18,10 +7,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#ifdef _MSC_VER
-#    include <windows.h>
-#endif
 
 /* --- Synthetic TIFF/EXIF buffer builders --------------------------------- */
 
@@ -905,102 +890,20 @@ void test_apply_orientation_alloc_failure(void) {
     PASS("test_apply_orientation_alloc_failure");
 }
 
-/* --- Load-path parity: ph_load_from_memory() vs. ph_load_from_file() ------
- * Both public entry points are documented to apply EXIF auto-orientation
- * identically and share ph_load_encoded_bytes() in core.c. This pins the
- * behaviour rather than relying on the shared code path staying shared. */
-void test_auto_orient_load_path_parity(void) {
-    FILE *f = fopen(TEST_DATA_DIR "/photo.jpeg", "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t *orig = (uint8_t *)malloc((size_t)sz);
-    ASSERT_INT_EQ((int)sz, (int)fread(orig, 1, (size_t)sz, f));
-    fclose(f);
-
-    uint8_t app1[128];
-    size_t app1_len = build_jpeg_with_exif(app1, 1, 3, 1, 6) - 2;
-    size_t tagged_len = (size_t)sz + app1_len;
-    uint8_t *tagged = (uint8_t *)malloc(tagged_len);
-    memcpy(tagged, orig, 2);
-    memcpy(tagged + 2, app1 + 2, app1_len);
-    memcpy(tagged + 2 + app1_len, orig + 2, (size_t)sz - 2);
-
-#ifdef _MSC_VER
-    /* mkstemp() is POSIX-only; GetTempFileName() already creates the file, so a
-     * plain fopen("wb") to truncate it is the MSVC equivalent here. */
-    char tmp_dir[MAX_PATH];
-    char tmp_path[MAX_PATH];
-    ASSERT(GetTempPathA(sizeof(tmp_dir), tmp_dir) > 0);
-    ASSERT(GetTempFileNameA(tmp_dir, "phx", 0, tmp_path) != 0);
-    FILE *out = fopen(tmp_path, "wb");
-    ASSERT_PTR_NOT_NULL(out);
-#else
-    char tmp_path[] = "/tmp/ph_exif_parity_test.XXXXXX";
-    int fd = mkstemp(tmp_path);
-    ASSERT(fd >= 0);
-    FILE *out = fdopen(fd, "wb");
-    ASSERT_PTR_NOT_NULL(out);
-#endif
-    ASSERT_INT_EQ((int)tagged_len, (int)fwrite(tagged, 1, tagged_len, out));
-    fclose(out);
-
-    ph_context_t *ctx_mem = NULL, *ctx_file = NULL, *ctx_plain = NULL;
-    ASSERT_OK(ph_create(&ctx_mem));
-    ASSERT_OK(ph_create(&ctx_file));
-    ASSERT_OK(ph_create(&ctx_plain));
-
-    ASSERT_OK(ph_load_from_memory(ctx_mem, tagged, tagged_len));
-    ASSERT_OK(ph_load_from_file(ctx_file, tmp_path));
-
-    uint64_t hash_mem = 0, hash_file = 0, hash_plain = 0;
-    ASSERT_OK(ph_compute_ahash(ctx_mem, &hash_mem));
-    ASSERT_OK(ph_compute_ahash(ctx_file, &hash_file));
-    ASSERT_UINT64_EQ(hash_mem, hash_file);
-
-    // Both must have actually applied the rotation, not merely agree while
-    // both silently skip it: compare against the untagged plain load.
-    ASSERT_OK(ph_load_from_memory(ctx_plain, orig, (size_t)sz));
-    ASSERT_OK(ph_compute_ahash(ctx_plain, &hash_plain));
-    int dist = ph_hamming_distance(hash_plain, hash_mem);
-    if (dist < 10) {
-        fprintf(stderr,
-                "[FAIL] test_auto_orient_load_path_parity: rotation not applied, distance was "
-                "only %d\n",
-                dist);
-        exit(1);
-    }
-
-    ph_free(ctx_mem);
-    ph_free(ctx_file);
-    ph_free(ctx_plain);
-    free(orig);
-    free(tagged);
-    remove(tmp_path);
-    PASS("test_auto_orient_load_path_parity");
-}
-
 /* --- End-to-end: real JPEG + spliced-in synthetic EXIF -------------------- */
 
 void test_auto_orient_e2e(void) {
-    FILE *f = fopen(TEST_DATA_DIR "/photo.jpeg", "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t *orig = (uint8_t *)malloc((size_t)sz);
-    ASSERT_INT_EQ((int)sz, (int)fread(orig, 1, (size_t)sz, f));
-    fclose(f);
+    size_t sz;
+    uint8_t *orig = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &sz);
 
     // Splice a synthetic APP1/Exif segment (Orientation=6) right after SOI.
     uint8_t app1[128];
     size_t app1_len = build_jpeg_with_exif(app1, 1, 3, 1, 6) - 2; // minus the SOI we already have
-    size_t tagged_len = (size_t)sz + app1_len;
+    size_t tagged_len = sz + app1_len;
     uint8_t *tagged = (uint8_t *)malloc(tagged_len);
     memcpy(tagged, orig, 2);                // SOI
     memcpy(tagged + 2, app1 + 2, app1_len); // APP1 segment only
-    memcpy(tagged + 2 + app1_len, orig + 2, (size_t)sz - 2);
+    memcpy(tagged + 2 + app1_len, orig + 2, sz - 2);
 
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
@@ -1011,7 +914,7 @@ void test_auto_orient_e2e(void) {
     uint64_t hash_default = 0;
     ASSERT_OK(ph_compute_ahash(ctx, &hash_default));
 
-    ASSERT_OK(ph_load_from_memory(ctx, orig, (size_t)sz));
+    ASSERT_OK(ph_load_from_memory(ctx, orig, sz));
     uint64_t hash_plain = 0;
     ASSERT_OK(ph_compute_ahash(ctx, &hash_plain));
 
@@ -1053,7 +956,6 @@ int main(void) {
     test_apply_orientation_roundtrip();
     test_apply_orientation_matches_reference();
     test_apply_orientation_alloc_failure();
-    test_auto_orient_load_path_parity();
     test_auto_orient_e2e();
     return 0;
 }

@@ -46,6 +46,9 @@ void test_projection_variance_unit() {
     var = ph_projection_variance(img, 4, 4, 2.0, 1.0, 2.0, 1.0f, 0.0f, 4);
     ASSERT(var > 0.0);
 
+    // A line with no sample inside the image
+    ASSERT_FLOAT_EQ(0.0, ph_projection_variance(img, 4, 4, 1000, 1000, 10, 1.0f, 0.0f, 10), 0);
+
     PASS("test_projection_variance_unit");
 }
 
@@ -54,13 +57,12 @@ typedef struct {
     int w, h;
 } image_t_rot;
 
-static int radial_of_file(const char *path, ph_digest_t *out) {
+static void radial_of_file(const char *path, ph_digest_t *out) {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
-    int ok = (ph_load_from_file(ctx, path) == PH_SUCCESS) &&
-             (ph_compute_radial_hash(ctx, out) == PH_SUCCESS);
+    ASSERT_MSG(ph_load_from_file(ctx, path) == PH_SUCCESS, "%s", path);
+    ASSERT_OK(ph_compute_radial_hash(ctx, out));
     ph_free(ctx);
-    return ok;
 }
 
 /* The contract of the comparison the algorithm's source specifies. */
@@ -123,12 +125,9 @@ void test_radial_similarity_contract() {
 void test_radial_with_real_rotation() {
     ph_digest_t orig, copy, other;
 
-    if (!radial_of_file(TEST_DATA_DIR "/photo.jpeg", &orig) ||
-        !radial_of_file(TEST_DATA_DIR "/photo_copy.jpeg", &copy) ||
-        !radial_of_file(TEST_DATA_DIR "/photo_complex.png", &other)) {
-        fprintf(stderr, "Skip e2e test: Could not find images.\n");
-        return;
-    }
+    radial_of_file(TEST_DATA_DIR "/photo.jpeg", &orig);
+    radial_of_file(TEST_DATA_DIR "/photo_copy.jpeg", &copy);
+    radial_of_file(TEST_DATA_DIR "/photo_complex.png", &other);
 
     ASSERT_INT_EQ(PH_RADIAL_COEFFS, orig.size);
 
@@ -210,11 +209,7 @@ static double pcc_at(const uint8_t *px, int w, int h, const ph_digest_t *ref, do
 void test_radial_rotation_on_a_photograph() {
     ph_context_t *ctx = NULL;
     ASSERT_OK(ph_create(&ctx));
-    if (ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg") != PH_SUCCESS) {
-        fprintf(stderr, "Skip e2e test: Could not find images.\n");
-        ph_free(ctx);
-        return;
-    }
+    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
     int w = ctx->image.width, h = ctx->image.height;
     uint8_t *px = (uint8_t *)malloc((size_t)w * h * 3);
     ASSERT_PTR_NOT_NULL(px);
@@ -229,11 +224,9 @@ void test_radial_rotation_on_a_photograph() {
     free(ref_img.px);
 
     ph_digest_t other;
-    int have_other = radial_of_file(TEST_DATA_DIR "/photo_complex.png", &other);
+    radial_of_file(TEST_DATA_DIR "/photo_complex.png", &other);
     double unrelated = 0.0;
-    if (have_other) {
-        ASSERT_OK(ph_radial_similarity(&ref, &other, &unrelated));
-    }
+    ASSERT_OK(ph_radial_similarity(&ref, &other, &unrelated));
 
     double p1 = pcc_at(px, w, h, &ref, 1.0);
     double p2 = pcc_at(px, w, h, &ref, 2.0);
@@ -638,6 +631,61 @@ static void test_profile(void) {
     PASS("test_profile");
 }
 
+/* The profile is the variance along each diameter of the largest centred circle, from edge to
+ * edge, mapped affinely onto 0..255. */
+static void test_profile_follows_the_definition(void) {
+    enum {
+        W = 40,
+        H = 31,
+        ANGLES = 180,
+    };
+
+    uint8_t px[W * H];
+    ph_test_rng_t rng = ph_test_rng(11);
+    for (int i = 0; i < W * H; i++) {
+        px[i] = ph_test_rng_byte(&rng);
+    }
+    ph_context_t *ctx = NULL;
+    ph_radial_profile_t profile;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_context_set_radial_params(ctx, 180, 0, 0.5f));
+    ASSERT_OK(ph_load_from_pixels(ctx, px, W, H, 1, 0));
+    ASSERT_OK(ph_compute_radial_profile(ctx, &profile));
+    uint8_t *work = ph_radial_prepare(ctx, W, H);
+    ASSERT_PTR_NOT_NULL(work);
+    double v[ANGLES], low = DBL_MAX, high = 0;
+    for (int i = 0; i < ANGLES; i++) {
+        v[i] =
+            ph_projection_variance(work, W, H, (W - 1) / 2.0, (H - 1) / 2.0, (H - 1) / 2.0,
+                                   (float)cos(i * M_PI / ANGLES), (float)sin(i * M_PI / ANGLES), H);
+        low = fmin(low, v[i]);
+        high = fmax(high, v[i]);
+    }
+    for (int i = 0; i < ANGLES; i++) {
+        double expected = 255 * (v[i] - low) / (high - low);
+        ASSERT_MSG(fabs(expected - profile.data[i]) < 1.01, "angle %d: %d, expected %f", i,
+                   profile.data[i], expected);
+    }
+    free(work);
+
+    /* A cone looks the same along every diameter. What spread is left comes from the pixel
+     * grid; it is not structure, and the profile is all zero. */
+    uint8_t cone[H * H];
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < H; x++) {
+            double r = hypot(x - H / 2, y - H / 2);
+            cone[y * H + x] = (uint8_t)(r < H / 2 ? 250 - 10 * r : 100);
+        }
+    }
+    ASSERT_OK(ph_load_from_pixels(ctx, cone, H, H, 1, 0));
+    ASSERT_OK(ph_compute_radial_profile(ctx, &profile));
+    for (int i = 0; i < ANGLES; i++) {
+        ASSERT_MSG(profile.data[i] == 0, "angle %d: %d", i, profile.data[i]);
+    }
+    ph_free(ctx);
+    PASS("test_profile_follows_the_definition");
+}
+
 /* The digest depends on gamma, in both directions, and 1 gives the default's back. */
 static void test_radial_gamma_changes_the_digest(void) {
     ph_context_t *ctx = NULL;
@@ -661,6 +709,7 @@ static void test_radial_gamma_changes_the_digest(void) {
 int main() {
     test_radial_gamma_changes_the_digest();
     test_profile();
+    test_profile_follows_the_definition();
     test_radial_working_grid();
     test_bilinear_unit();
     test_radial_sees_banner_ends();

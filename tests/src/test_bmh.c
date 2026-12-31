@@ -39,13 +39,8 @@ void test_bmh_logic() {
     ASSERT_OK(ph_compute_bmh(ctx1, &digest1));
     ASSERT_OK(ph_compute_bmh(ctx2, &digest2));
 
-    int dist = ph_hamming_distance_digest(&digest1, &digest2);
-    printf("[BMH] Distance: %d bits\n", dist);
-
-    if (dist > 20) {
-        fprintf(stderr, "BMH distance too high: %d\n", dist);
-        exit(1);
-    }
+    /* The two files are byte-for-byte copies. */
+    ASSERT_INT_EQ(0, ph_hamming_distance_digest(&digest1, &digest2));
 
     // No ph_digest_free calls needed
     ph_free(ctx1);

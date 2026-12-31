@@ -82,6 +82,13 @@ void test_median_bitpack_unit() {
     }
     ASSERT_UINT64_EQ(expected, hash);
 
+    // No values, and more than a hash holds
+    ASSERT_UINT64_EQ(0, ph_median_bitpack(NULL, 0));
+    ASSERT_UINT64_EQ(0, ph_median_bitpack(NULL, 65));
+    // The margin variant takes its values in any order
+    const float descending[2] = {1.0f, 0.5f};
+    ASSERT_UINT64_EQ(1, ph_median_bitpack_margin(descending, 2, 0, 0.0f));
+
     PASS("test_median_bitpack_unit");
 }
 

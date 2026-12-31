@@ -33,29 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#    include <direct.h>
-#    include <fcntl.h>
-#    include <io.h>
-#    include <share.h>
-#    include <sys/stat.h>
-#    define ph_test_mkdir(p)  _mkdir(p)
-#    define ph_test_rmdir(p)  _rmdir(p)
-#    define ph_test_unlink(p) _unlink(p)
-#else
-#    include <sys/stat.h>
-#    include <unistd.h>
-#    define ph_test_mkdir(p)  mkdir((p), 0755)
-#    define ph_test_rmdir(p)  rmdir(p)
-#    define ph_test_unlink(p) unlink(p)
-#endif
-
-/* Own prefix on every fixture this test creates, so it cannot collide with the
- * temporaries of another test running from the same working directory. */
-#define TMP_DIR     "ph_errdiag_dir"
-#define TMP_EMPTY   "ph_errdiag_empty.png"
-#define TMP_LOCKED  "ph_errdiag_locked.png"
-#define TMP_MISSING "ph_errdiag_missing.png"
+#define MISSING_PATH "ph_errdiag_missing.png" /* nothing creates it */
 
 /* ------------------------------------------------------------------ part 1 */
 
@@ -146,6 +124,13 @@ static void assert_message_is_clean(const char *what, const char *msg) {
 }
 
 static void test_error_string_covers_every_code(void) {
+    /* Bindings show these texts to users. */
+    ASSERT_STR_EQ("Success", ph_get_error_string(PH_SUCCESS));
+    ASSERT_STR_EQ("Memory allocation failed", ph_get_error_string(PH_ERR_ALLOCATION_FAILED));
+    ASSERT_STR_EQ("Invalid argument", ph_get_error_string(PH_ERR_INVALID_ARGUMENT));
+    ASSERT_STR_EQ("Empty image (no image loaded)", ph_get_error_string(PH_ERR_EMPTY_IMAGE));
+    ASSERT_STR_EQ("Image exceeds the configured maximum pixel count",
+                  ph_get_error_string(PH_ERR_IMAGE_TOO_LARGE));
     for (size_t i = 0; i < NUM_ERROR_CODES; i++) {
         const char *s = ph_get_error_string(all_error_codes[i].code);
         assert_message_is_clean(all_error_codes[i].name, s);
@@ -250,72 +235,11 @@ static void expect(ph_context_t *ctx, const char *what, ph_error_t observed, ph_
     printf("  %-28s -> %-26s '%s'\n", what, ph_get_error_string(observed), msg);
 }
 
-static unsigned char *read_file(const char *path, size_t *out_len) {
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    ASSERT_INT_EQ(0, fseek(f, 0, SEEK_END));
-    long size = ftell(f);
-    ASSERT(size > 0);
-    rewind(f);
-    unsigned char *buf = (unsigned char *)malloc((size_t)size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT(fread(buf, 1, (size_t)size, f) == (size_t)size);
-    fclose(f);
-    *out_len = (size_t)size;
-    return buf;
-}
-
-static void write_bytes(const char *path, const void *data, size_t len) {
-    FILE *f = fopen(path, "wb");
-    ASSERT_PTR_NOT_NULL(f);
-    if (len > 0) {
-        ASSERT(fwrite(data, 1, len, f) == len);
-    }
-    fclose(f);
-}
-
-/* --- PH_ERR_IO: the path itself cannot serve as an image source --- */
+/* --- PH_ERR_IO: the path itself cannot serve as an image source. Every such path is in
+ * tests/src/test_file_io_errors.c. --- */
 
 static void row_io_errors(ph_context_t *ctx) {
-    static const unsigned char png_sig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-
-    ph_test_unlink(TMP_MISSING);
-    expect(ctx, "missing file", ph_load_from_file(ctx, TMP_MISSING), PH_ERR_IO, MSG_REQUIRED);
-
-    ph_test_rmdir(TMP_DIR);
-    ASSERT_INT_EQ(0, ph_test_mkdir(TMP_DIR));
-    expect(ctx, "directory", ph_load_from_file(ctx, TMP_DIR), PH_ERR_IO, MSG_REQUIRED);
-    ph_test_rmdir(TMP_DIR);
-
-    write_bytes(TMP_EMPTY, NULL, 0);
-    expect(ctx, "empty file", ph_load_from_file(ctx, TMP_EMPTY), PH_ERR_IO, MSG_REQUIRED);
-    ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
-    ph_test_unlink(TMP_EMPTY);
-
-    write_bytes(TMP_LOCKED, png_sig, sizeof(png_sig));
-#ifdef _WIN32
-    /* Windows has no chmod that removes read access; denying share access while the
-     * file is held open is what makes another opener fail with EACCES there. */
-    int holder = -1;
-    if (_sopen_s(&holder, TMP_LOCKED, _O_RDONLY | _O_BINARY, _SH_DENYRD, _S_IREAD) == 0 &&
-        holder >= 0) {
-        expect(ctx, "unreadable file", ph_load_from_file(ctx, TMP_LOCKED), PH_ERR_IO, MSG_REQUIRED);
-        _close(holder);
-    } else {
-        printf("  %-28s -> SKIPPED (cannot deny read sharing here)\n", "unreadable file");
-    }
-#else
-    if (geteuid() == 0) {
-        /* root ignores the permission bits, so the case cannot be produced here. */
-        printf("  %-28s -> SKIPPED (running as root)\n", "unreadable file");
-    } else {
-        ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0));
-        expect(ctx, "unreadable file", ph_load_from_file(ctx, TMP_LOCKED), PH_ERR_IO, MSG_REQUIRED);
-        ASSERT_INT_EQ(EACCES, ph_get_last_os_error(ctx));
-        ASSERT_INT_EQ(0, chmod(TMP_LOCKED, 0600));
-    }
-#endif
-    ph_test_unlink(TMP_LOCKED);
+    expect(ctx, "missing file", ph_load_from_file(ctx, MISSING_PATH), PH_ERR_IO, MSG_REQUIRED);
 }
 
 /* --- PH_ERR_INVALID_ARGUMENT: the call itself is malformed --- */
@@ -401,13 +325,13 @@ static void row_bad_bytes(ph_context_t *ctx) {
            PH_ERR_UNSUPPORTED_FORMAT, MSG_REQUIRED);
 
     size_t len = 0;
-    unsigned char *jpeg = read_file(TEST_DATA_DIR "/photo.jpeg", &len);
+    unsigned char *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &len);
     ASSERT(len > 128);
     expect(ctx, "truncated JPEG", ph_load_from_memory(ctx, jpeg, 128), PH_ERR_CORRUPT_DATA,
            MSG_REQUIRED);
     free(jpeg);
 
-    unsigned char *png = read_file(TEST_DATA_DIR "/photo.png", &len);
+    unsigned char *png = ph_test_read_file(TEST_DATA_DIR "/photo.png", &len);
     ASSERT(len > 128);
     expect(ctx, "truncated PNG", ph_load_from_memory(ctx, png, 128), PH_ERR_CORRUPT_DATA,
            MSG_REQUIRED);
@@ -487,7 +411,7 @@ static void row_requires_color(ph_context_t *ctx) {
 static void row_message_is_about_this_call(ph_context_t *ctx) {
     uint64_t hash = 42;
     ASSERT_INT_EQ(0, ph_get_last_os_error(NULL));
-    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, TMP_MISSING));
+    ASSERT_INT_EQ(PH_ERR_IO, ph_load_from_file(ctx, MISSING_PATH));
     ASSERT_INT_EQ(ENOENT, ph_get_last_os_error(ctx));
     ASSERT_INT_EQ(PH_ERR_EMPTY_IMAGE, ph_compute_ahash(ctx, &hash));
     ASSERT_INT_EQ(0, ph_get_last_os_error(ctx));
@@ -508,6 +432,9 @@ static void row_message_is_about_this_call(ph_context_t *ctx) {
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
                   ph_digest_from_hex_ex("ahash.256:bits:00", &digest, msg, sizeof(msg)));
     ASSERT(strstr(msg, "revision"));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT,
+                  ph_digest_from_hex_ex("nohash.1:bits:00", &digest, msg, sizeof(msg)));
+    ASSERT_STR_EQ("unknown algorithm name", msg);
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_digest_from_hex_ex("x", &digest, msg, 1));
     ASSERT_STR_EQ("", msg);
     msg[0] = 'x';
@@ -601,7 +528,7 @@ static void row_allocation_failed(ph_context_t *ctx) {
     }
 
     size_t len = 0;
-    unsigned char *jpeg = read_file(TEST_DATA_DIR "/photo.jpeg", &len);
+    unsigned char *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &len);
 
     ph_shim_arm(0);
     ph_error_t baseline = ph_load_from_memory(ctx, jpeg, len);

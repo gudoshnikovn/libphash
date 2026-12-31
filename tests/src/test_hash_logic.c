@@ -3,9 +3,9 @@
  *
  * Unit tests for the bit-packing / decision logic inside each hash algorithm.
  *
- * Strategy: inject tiny synthetic in-memory images (PPM P5 8-bit grayscale or
- * P6 RGB) via ph_load_from_memory, then assert specific hash values or
- * structural properties. Uses the public API only.
+ * Strategy: inject tiny synthetic in-memory images (PGM, 8-bit grayscale)
+ * via ph_load_from_memory, then assert specific hash values or structural properties.
+ * Uses the public API only.
  *
  * Hashes tested:
  *   - ph_compute_ahash  (aHash)
@@ -26,7 +26,7 @@
 #include <string.h>
 
 /* =========================================================
- * PPM builder helpers
+ * PGM builder helper
  * ========================================================= */
 
 /*
@@ -50,56 +50,10 @@ static uint8_t *make_pgm(int w, int h, const uint8_t *pixels, size_t *out_size) 
     return buf;
 }
 
-/*
- * Build a P6 (binary RGB) PPM image in memory.
- * pixels must be w*h*3 bytes (R G B interleaved).
- * Caller must free() the returned buffer.
- */
-static uint8_t *make_ppm(int w, int h, const uint8_t *pixels, size_t *out_size) {
-    char header[64];
-    int hlen = snprintf(header, sizeof(header), "P6\n%d %d\n255\n", w, h);
-    size_t data_size = (size_t)w * h * 3;
-    size_t total = (size_t)hlen + data_size;
-    uint8_t *buf = malloc(total);
-    if (!buf) {
-        return NULL;
-    }
-    memcpy(buf, header, hlen);
-    memcpy(buf + hlen, pixels, data_size);
-    *out_size = total;
-    return buf;
-}
-
 /* Convenience: create a context with image loaded from a PGM pixel array */
 static ph_context_t *load_pgm(int w, int h, const uint8_t *pixels) {
     size_t sz;
     uint8_t *buf = make_pgm(w, h, pixels, &sz);
-    if (!buf) {
-        return NULL;
-    }
-
-    ph_context_t *ctx = NULL;
-    if (ph_create(&ctx) != PH_SUCCESS) {
-        free(buf);
-        return NULL;
-    }
-
-    ph_error_t err = ph_load_from_memory(ctx, buf, sz);
-    free(buf);
-    if (err != PH_SUCCESS) {
-        ph_free(ctx);
-        return NULL;
-    }
-    return ctx;
-}
-
-/* Convenience: create a context with image loaded from a PPM pixel array.
- * Kept for future RGB-based tests; suppress unused-function warning. */
-static ph_context_t *load_ppm(int w, int h, const uint8_t *pixels) PH_TEST_UNUSED;
-
-static ph_context_t *load_ppm(int w, int h, const uint8_t *pixels) {
-    size_t sz;
-    uint8_t *buf = make_ppm(w, h, pixels, &sz);
     if (!buf) {
         return NULL;
     }
@@ -140,23 +94,6 @@ static void test_ahash_uniform_gray(void) {
     PASS("test_ahash_uniform_gray");
 }
 
-static void test_ahash_all_black(void) {
-    /* All-black image: avg=0, every pixel == 0 == avg, and the tie-break is `>=`,
-     * so every bit is set even here. */
-    uint8_t pixels[64];
-    memset(pixels, 0, 64);
-
-    ph_context_t *ctx = load_pgm(8, 8, pixels);
-    ASSERT_PTR_NOT_NULL(ctx);
-
-    uint64_t hash = 0;
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_ahash(ctx, &hash));
-    ASSERT_UINT64_EQ(0xFFFFFFFFFFFFFFFFULL, hash);
-
-    ph_free(ctx);
-    PASS("test_ahash_all_black");
-}
-
 static void test_ahash_pixel_below_fractional_mean_is_clear(void) {
     /* 63 pixels of 10 and one of 11: the mean is 641/64 = 10.016. Every 10 lies below
      * it and gets a clear bit, even though it equals the mean rounded down; only the
@@ -194,28 +131,6 @@ static void test_ahash_pixel_equal_to_exact_mean_is_set(void) {
 
     ph_free(ctx);
     PASS("test_ahash_pixel_equal_to_exact_mean_is_set");
-}
-
-static void test_ahash_deterministic(void) {
-    /* Same image must produce the same hash on two different calls */
-    uint8_t pixels[64];
-    for (int i = 0; i < 64; i++) {
-        pixels[i] = (uint8_t)(i * 4);
-    }
-
-    ph_context_t *ctx1 = load_pgm(8, 8, pixels);
-    ph_context_t *ctx2 = load_pgm(8, 8, pixels);
-    ASSERT_PTR_NOT_NULL(ctx1);
-    ASSERT_PTR_NOT_NULL(ctx2);
-
-    uint64_t h1 = 0, h2 = 0;
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_ahash(ctx1, &h1));
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_ahash(ctx2, &h2));
-    ASSERT_UINT64_EQ(h1, h2);
-
-    ph_free(ctx1);
-    ph_free(ctx2);
-    PASS("test_ahash_deterministic");
 }
 
 /* =========================================================
@@ -269,27 +184,6 @@ static void test_dhash_ascending_gradient(void) {
     PASS("test_dhash_ascending_gradient");
 }
 
-static void test_dhash_deterministic(void) {
-    uint8_t pixels[16 * 16];
-    for (int i = 0; i < 256; i++) {
-        pixels[i] = (uint8_t)i;
-    }
-
-    ph_context_t *ctx1 = load_pgm(16, 16, pixels);
-    ph_context_t *ctx2 = load_pgm(16, 16, pixels);
-    ASSERT_PTR_NOT_NULL(ctx1);
-    ASSERT_PTR_NOT_NULL(ctx2);
-
-    uint64_t h1 = 0, h2 = 0;
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_dhash(ctx1, &h1));
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_dhash(ctx2, &h2));
-    ASSERT_UINT64_EQ(h1, h2);
-
-    ph_free(ctx1);
-    ph_free(ctx2);
-    PASS("test_dhash_deterministic");
-}
-
 /* =========================================================
  * BMH tests
  * ========================================================= */
@@ -315,44 +209,6 @@ static void test_bmh_uniform_all_bits_set(void) {
     }
     ph_free(ctx);
     PASS("test_bmh_uniform_all_bits_set");
-}
-
-static void test_bmh_size_correct(void) {
-    /* BMH with default block_size=16 → 16×16=256 bits → 32 bytes */
-    uint8_t pixels[32 * 32];
-    memset(pixels, 128, sizeof(pixels));
-
-    ph_context_t *ctx = load_pgm(32, 32, pixels);
-    ASSERT_PTR_NOT_NULL(ctx);
-
-    ph_digest_t d;
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_bmh(ctx, &d));
-    ASSERT_INT_EQ(32, (int)d.size);
-
-    ph_free(ctx);
-    PASS("test_bmh_size_correct");
-}
-
-static void test_bmh_deterministic(void) {
-    uint8_t pixels[32 * 32];
-    for (int i = 0; i < 1024; i++) {
-        pixels[i] = (uint8_t)i;
-    }
-
-    ph_context_t *ctx1 = load_pgm(32, 32, pixels);
-    ph_context_t *ctx2 = load_pgm(32, 32, pixels);
-    ASSERT_PTR_NOT_NULL(ctx1);
-    ASSERT_PTR_NOT_NULL(ctx2);
-
-    ph_digest_t d1, d2;
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_bmh(ctx1, &d1));
-    ASSERT_INT_EQ(PH_SUCCESS, ph_compute_bmh(ctx2, &d2));
-
-    ASSERT_INT_EQ(0, ph_hamming_distance_digest(&d1, &d2));
-
-    ph_free(ctx1);
-    ph_free(ctx2);
-    PASS("test_bmh_deterministic");
 }
 
 /* =========================================================
@@ -385,13 +241,6 @@ static void test_hamming_eight_bits(void) {
     /* 0xAA = 10101010, 0x55 = 01010101 → 8 bits differ */
     ASSERT_INT_EQ(8, ph_hamming_distance(0xAA, 0x55));
     PASS("test_hamming_eight_bits");
-}
-
-static void test_hamming_commutative(void) {
-    uint64_t a = 0xABCDEF1234567890ULL;
-    uint64_t b = 0x0FEDCBA987654321ULL;
-    ASSERT_INT_EQ(ph_hamming_distance(a, b), ph_hamming_distance(b, a));
-    PASS("test_hamming_commutative");
 }
 
 /* =========================================================
@@ -435,16 +284,6 @@ static void test_hamming_digest_all_bytes(void) {
  * L2 distance tests
  * ========================================================= */
 
-static void test_l2_same_digest(void) {
-    ph_digest_t d;
-    memset(&d, 0, sizeof(d));
-    d.size = 4;
-    d.data[0] = 100;
-    d.data[1] = 200;
-    ASSERT_FLOAT_EQ(0.0, ph_l2_distance(&d, &d), 1e-6);
-    PASS("test_l2_same_digest");
-}
-
 static void test_l2_known_value(void) {
     /* [0] vs [255] with size=1 → sqrt((255-0)²) = 255.0 */
     ph_digest_t d1, d2;
@@ -455,37 +294,6 @@ static void test_l2_known_value(void) {
     d2.data[0] = 255;
     ASSERT_FLOAT_EQ(255.0, ph_l2_distance(&d1, &d2), 0.01);
     PASS("test_l2_known_value");
-}
-
-static void test_l2_pythagorean(void) {
-    /* [0,0] vs [3,4] with size=2 → sqrt(9+16) = 5.0 */
-    ph_digest_t d1, d2;
-    memset(&d1, 0, sizeof(d1));
-    memset(&d2, 0, sizeof(d2));
-    d1.size = d2.size = 2;
-    d1.data[0] = 0;
-    d1.data[1] = 0;
-    d2.data[0] = 3;
-    d2.data[1] = 4;
-    ASSERT_FLOAT_EQ(5.0, ph_l2_distance(&d1, &d2), 0.01);
-    PASS("test_l2_pythagorean");
-}
-
-static void test_l2_commutative(void) {
-    ph_digest_t d1, d2;
-    memset(&d1, 0, sizeof(d1));
-    memset(&d2, 0, sizeof(d2));
-    d1.size = d2.size = 4;
-    d1.data[0] = 10;
-    d1.data[1] = 20;
-    d1.data[2] = 30;
-    d1.data[3] = 40;
-    d2.data[0] = 90;
-    d2.data[1] = 80;
-    d2.data[2] = 70;
-    d2.data[3] = 60;
-    ASSERT_FLOAT_EQ(ph_l2_distance(&d1, &d2), ph_l2_distance(&d2, &d1), 1e-6);
-    PASS("test_l2_commutative");
 }
 
 /* =========================================================
@@ -518,27 +326,21 @@ static void test_invalid_null_out(void) {
 int main(void) {
     /* aHash */
     test_ahash_uniform_gray();
-    test_ahash_all_black();
     test_ahash_pixel_below_fractional_mean_is_clear();
     test_ahash_pixel_equal_to_exact_mean_is_set();
-    test_ahash_deterministic();
 
     /* dHash */
     test_dhash_constant_is_zero();
     test_dhash_ascending_gradient();
-    test_dhash_deterministic();
 
     /* BMH */
     test_bmh_uniform_all_bits_set();
-    test_bmh_size_correct();
-    test_bmh_deterministic();
 
     /* Hamming (uint64) */
     test_hamming_identical();
     test_hamming_all_bits_differ();
     test_hamming_single_bit();
     test_hamming_eight_bits();
-    test_hamming_commutative();
 
     /* Hamming (digest) */
     test_hamming_digest_identical();
@@ -546,10 +348,7 @@ int main(void) {
     test_hamming_digest_all_bytes();
 
     /* L2 distance */
-    test_l2_same_digest();
     test_l2_known_value();
-    test_l2_pythagorean();
-    test_l2_commutative();
 
     /* Error codes */
     test_invalid_null_ctx();

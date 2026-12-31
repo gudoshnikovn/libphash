@@ -96,8 +96,13 @@ static void test_multi_invalid_args() {
     /* Empty flag set. */
     ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, 0, out));
 
-    /* Unknown bit set alongside a valid one. */
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, PH_HASH_AHASH | (1u << 31), out));
+    /* An unknown bit, alone or beside valid ones. */
+    const uint32_t unknown[] = {1u << 4, ALL_FLAGS_MASK | 1u << 4, PH_HASH_AHASH | 1u << 31,
+                                UINT32_MAX};
+    for (size_t i = 0; i < sizeof(unknown) / sizeof(unknown[0]); i++) {
+        ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, unknown[i], out));
+    }
+    ASSERT_UINT64_EQ(0, out[0]); /* nothing was computed on the way to a refusal */
 
     ph_free(ctx);
     PASS("test_multi_invalid_args");
@@ -232,28 +237,6 @@ static void test_multi_on_grayscale_loaded_image(void) {
     PASS("test_multi_on_grayscale_loaded_image");
 }
 
-/* Bits that are not ph_hash_flags_t values (1 << 4 and up) must be refused rather than
- * quietly ignored: the caller is asking for a hash this function cannot produce, and
- * silently returning the valid subset would hand it a differently-packed out[] under a
- * PH_SUCCESS. */
-static void test_multi_rejects_unknown_flag_bits(void) {
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-    ASSERT_OK(ph_load_from_file(ctx, TEST_DATA_DIR "/photo.jpeg"));
-
-    uint64_t out[PH_HASH_FLAGS_COUNT] = {0};
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, 1u << 4, out));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, 1u << 5, out));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, ALL_FLAGS_MASK | (1u << 4), out));
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_compute_multi(ctx, 0xFFFFFFFFu, out));
-
-    /* Nothing was computed on the way to the refusal. */
-    ASSERT_UINT64_EQ(0, out[0]);
-
-    ph_free(ctx);
-    PASS("test_multi_rejects_unknown_flag_bits");
-}
-
 int main() {
     test_multi_matches_individual_calls(TEST_DATA_DIR "/photo.jpeg");
     test_multi_matches_individual_calls(TEST_DATA_DIR "/photo_complex.png");
@@ -261,6 +244,5 @@ int main() {
     test_multi_writes_exactly_one_slot_per_flag();
     test_multi_propagates_algorithm_failure();
     test_multi_on_grayscale_loaded_image();
-    test_multi_rejects_unknown_flag_bits();
     return 0;
 }

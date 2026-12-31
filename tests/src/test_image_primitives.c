@@ -471,6 +471,25 @@ void test_area_sums_match_brute_force(void) {
     PASS("test_area_sums_match_brute_force");
 }
 
+/* The dHash reduction rings beside a hard edge: above white just before it and below black just
+ * after it. Both ends clamp, and the row is its own negative read backwards. */
+static void test_dhash_grid_clamps_ringing(void) {
+    static const uint8_t row[9] = {255, 255, 251, 255, 128, 0, 4, 0, 0};
+    uint8_t px[36 * 32], grid[9 * 8];
+    for (int i = 0; i < 36 * 32; i++) {
+        px[i] = i % 36 < 18 ? 255 : 0;
+    }
+    ph_context_t *ctx = NULL;
+    ASSERT_OK(ph_create(&ctx));
+    ASSERT_OK(ph_load_from_pixels(ctx, px, 36, 32, 1, 0));
+    ASSERT(ph_dhash_grid(ctx, grid));
+    for (int y = 0; y < 8; y++) {
+        ASSERT_INT_EQ(0, memcmp(grid + 9 * y, row, sizeof(row)));
+    }
+    ph_free(ctx);
+    PASS("test_dhash_grid_clamps_ringing");
+}
+
 int main(void) {
     /* Grayscale */
     test_gray_pure_red();
@@ -503,6 +522,7 @@ int main(void) {
 
     /* General Resize Edges */
     test_resize_zero_negative_dims();
+    test_dhash_grid_clamps_ringing();
 
     printf("\nAll image primitive tests passed.\n");
     return 0;

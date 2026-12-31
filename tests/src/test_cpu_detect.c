@@ -1,7 +1,7 @@
 /* What `threads = 0` resolves to: the CPUs this process may use, not the machine's.
  *
  * The parser is checked against every form cgroup's cpu.max takes. On Linux the cgroup
- * reader and the narrowing run against fake cgroup trees in a temporary directory (v2,
+ * reader and the narrowing run against fake cgroup trees in the working directory (v2,
  * v1, none) and against an affinity mask the test narrows itself. The detection at the
  * real mount point depends on where the test runs, so it is checked against the
  * platform's own answer: never more than the online count, and on Linux never more than
@@ -59,16 +59,24 @@ static void write_file(const char *dir, const char *name, const char *text) {
     ASSERT(fclose(f) == 0);
 }
 
-static void remove_file(const char *dir, const char *name) {
-    char path[512];
-    snprintf(path, sizeof(path), "%s/%s", dir, name);
-    remove(path);
+/* A fake cgroup mount in the working directory. */
+static char cgroup_root[] = "ph_cgroupXXXXXX";
+
+/* An exit handler, so a failed assertion leaves nothing behind either. */
+static void remove_cgroup(void) {
+    static const char *const names[] = {"cpu/cpu.cfs_quota_us", "cpu/cpu.cfs_period_us", "cpu",
+                                        "cpu.max"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        char path[64];
+        snprintf(path, sizeof(path), "%s/%s", cgroup_root, names[i]);
+        remove(path);
+    }
+    remove(cgroup_root);
 }
 
 static void test_cgroup_reader(void) {
-    char root[] = "/tmp/ph_cgroupXXXXXX";
-    ASSERT_PTR_NOT_NULL(mkdtemp(root));
-    char v1[sizeof(root) + 4];
+    const char *root = cgroup_root;
+    char v1[sizeof(cgroup_root) + 4];
     snprintf(v1, sizeof(v1), "%s/cpu", root);
     ASSERT(mkdir(v1, 0700) == 0);
 
@@ -96,18 +104,13 @@ static void test_cgroup_reader(void) {
     longroot[sizeof(longroot) - 1] = '\0';
     ASSERT_INT_EQ(0, ph_cgroup_cpu_limit(longroot));
 
-    remove_file(v1, "cpu.cfs_quota_us");
-    remove_file(v1, "cpu.cfs_period_us");
-    remove_file(root, "cpu.max");
-    remove(v1);
-    remove(root);
     PASS("test_cgroup_reader");
 }
 
-/* The quota and the affinity mask each narrow the count; neither widens it. */
+/* The quota and the affinity mask each narrow the count; neither widens it. Runs in the tree
+ * test_cgroup_reader() leaves, which states no quota. */
 static void test_narrowing(void) {
-    char root[] = "/tmp/ph_cgroupXXXXXX";
-    ASSERT_PTR_NOT_NULL(mkdtemp(root));
+    const char *root = cgroup_root;
     cpu_set_t saved;
     ASSERT(sched_getaffinity(0, sizeof(saved), &saved) == 0);
     const int allowed = CPU_COUNT(&saved);
@@ -117,7 +120,7 @@ static void test_narrowing(void) {
     ASSERT_INT_EQ(allowed, ph_available_cpus_at(root));
     write_file(root, "cpu.max", "100000 100000\n"); /* 1 CPU */
     ASSERT_INT_EQ(1, ph_available_cpus_at(root));
-    remove_file(root, "cpu.max");
+    write_file(root, "cpu.max", "max 100000\n");
 
     if (allowed > 1) {
         cpu_set_t one;
@@ -134,7 +137,6 @@ static void test_narrowing(void) {
     } else {
         printf("[SKIP] affinity narrowing: this process may use one CPU only\n");
     }
-    remove(root);
     PASS("test_narrowing");
 }
 #endif
@@ -164,6 +166,8 @@ static void test_detection_is_bounded(void) {
 int main(void) {
     test_quota_parser();
 #if defined(__linux__)
+    ASSERT_PTR_NOT_NULL(mkdtemp(cgroup_root));
+    ASSERT(atexit(remove_cgroup) == 0);
     test_cgroup_reader();
     test_narrowing();
 #endif

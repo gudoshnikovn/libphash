@@ -45,42 +45,6 @@ void test_load_from_pixels_matches_file() {
     printf("test_load_from_pixels_matches_file: PASSED\n");
 }
 
-/* Verifies that a non-zero (padded) stride is handled correctly. */
-void test_load_from_pixels_padded_stride() {
-    int w = 4, h = 3, ch = 3;
-    int stride = w * ch + 16; /* extra padding bytes per row */
-
-    uint8_t *padded = calloc((size_t)stride * h, 1);
-    ASSERT_PTR_NOT_NULL(padded);
-    uint8_t *tight = malloc((size_t)w * h * ch);
-    ASSERT_PTR_NOT_NULL(tight);
-
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w * ch; x++) {
-            uint8_t val = (uint8_t)((y * 37 + x * 13) & 0xFF);
-            padded[y * stride + x] = val;
-            tight[y * w * ch + x] = val;
-        }
-    }
-
-    ph_context_t *padded_ctx = NULL;
-    ASSERT_OK(ph_create(&padded_ctx));
-    ASSERT_OK(ph_load_from_pixels(padded_ctx, padded, w, h, ch, stride));
-
-    ph_context_t *tight_ctx = NULL;
-    ASSERT_OK(ph_create(&tight_ctx));
-    ASSERT_OK(ph_load_from_pixels(tight_ctx, tight, w, h, ch, 0));
-
-    ASSERT_INT_EQ(0,
-                  memcmp(padded_ctx->image.raw_rgb, tight_ctx->image.raw_rgb, (size_t)w * h * ch));
-
-    free(padded);
-    free(tight);
-    ph_free(padded_ctx);
-    ph_free(tight_ctx);
-    printf("test_load_from_pixels_padded_stride: PASSED\n");
-}
-
 /* Verifies that reloading a context invalidates a previously cached grayscale buffer. */
 void test_load_from_pixels_invalidates_gray_cache() {
     int w = 8, h = 8, ch = 3;
@@ -136,30 +100,6 @@ void test_load_from_pixels_invalid_arguments() {
 
     ph_free(ctx);
     printf("test_load_from_pixels_invalid_arguments: PASSED\n");
-}
-
-void test_load_from_pixels_single_channel() {
-    int w = 5, h = 5, ch = 1;
-    uint8_t *buf = malloc((size_t)w * h);
-    ASSERT_PTR_NOT_NULL(buf);
-    for (int i = 0; i < w * h; i++) {
-        buf[i] = (uint8_t)(i * 7);
-    }
-
-    ph_context_t *ctx = NULL;
-    ASSERT_OK(ph_create(&ctx));
-    ASSERT_OK(ph_load_from_pixels(ctx, buf, w, h, ch, 0));
-
-    int pw, ph_, pch;
-    ph_context_get_dimensions(ctx, &pw, &ph_, &pch);
-    ASSERT_INT_EQ(w, pw);
-    ASSERT_INT_EQ(h, ph_);
-    ASSERT_INT_EQ(1, pch);
-    ASSERT_INT_EQ(1, ph_is_loaded(ctx));
-
-    free(buf);
-    ph_free(ctx);
-    printf("test_load_from_pixels_single_channel: PASSED\n");
 }
 
 /* The stride contract: a padded buffer must hash exactly like the dense
@@ -364,10 +304,8 @@ void test_load_from_pixels_ignores_load_grayscale() {
 
 int main() {
     test_load_from_pixels_matches_file();
-    test_load_from_pixels_padded_stride();
     test_load_from_pixels_invalidates_gray_cache();
     test_load_from_pixels_invalid_arguments();
-    test_load_from_pixels_single_channel();
     test_load_from_pixels_stride_equals_dense();
     test_load_from_pixels_stride_degenerate_shapes();
     test_load_from_pixels_ignores_load_grayscale();

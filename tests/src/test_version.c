@@ -30,29 +30,9 @@ void test_version_macros_agree_with_runtime() {
                   PH_VERSION_NUMBER);
 }
 
-/* Distinct versions must map to distinct numbers, including where a
- * major*10000 + minor*100 + patch scheme would alias them (1.100.0 and 2.0.0 would
- * both be 20000). */
-void test_version_number_scheme_has_no_collisions() {
-#define PH_TEST_VERSION_NUMBER(maj, min, pat) ((maj) * 1000000 + (min) * 1000 + (pat))
-    ASSERT(PH_TEST_VERSION_NUMBER(1, 100, 0) != PH_TEST_VERSION_NUMBER(2, 0, 0));
-    ASSERT(PH_TEST_VERSION_NUMBER(2, 0, 100) != PH_TEST_VERSION_NUMBER(2, 1, 0));
-    /* Ordering must stay monotonic across a component boundary. */
-    ASSERT(PH_TEST_VERSION_NUMBER(2, 0, 999) < PH_TEST_VERSION_NUMBER(2, 1, 0));
-    ASSERT(PH_TEST_VERSION_NUMBER(2, 999, 0) < PH_TEST_VERSION_NUMBER(3, 0, 0));
-#undef PH_TEST_VERSION_NUMBER
-}
-
-void test_version_stable_across_calls() {
-    ASSERT_INT_EQ(0, strcmp(ph_version(), ph_version()));
-    ASSERT_INT_EQ(ph_version_number(), ph_version_number());
-}
-
 int main() {
     test_version_string_and_number_agree();
-    test_version_stable_across_calls();
     test_version_macros_agree_with_runtime();
-    test_version_number_scheme_has_no_collisions();
     printf("test_version: PASSED\n");
     return 0;
 }

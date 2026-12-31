@@ -55,13 +55,54 @@ static void unknown_fields(ph_context_t *ctx) {
                   ph_load_from_pixels_ex(ctx, pixels, 2, 2, &future.layout));
 }
 
+static void expect_pixels(ph_context_t *ctx, const void *pixels, int w, int h,
+                          const ph_pixel_layout_t *v, const uint8_t *expected, size_t n) {
+    ASSERT_OK(ph_load_from_pixels_ex(ctx, pixels, w, h, v));
+    for (size_t i = 0; i < n; i++) {
+        ASSERT_MSG(ctx->image.raw_rgb[i] == expected[i], "sample %zu: %d, expected %d", i,
+                   ctx->image.raw_rgb[i], expected[i]);
+    }
+}
+
+static void conversions(ph_context_t *ctx) {
+    ph_pixel_layout_t v;
+    ASSERT_OK(ph_pixel_layout_init(&v, sizeof(v)));
+    ASSERT_OK(ph_context_set_alpha_mode(ctx, PH_ALPHA_IGNORE));
+
+    /* A row stride of 0 follows the pixel stride, not the pixel size. */
+    const uint8_t gaps[] = {1, 2, 3, 99, 4, 5, 6, 99, 7, 8, 9, 99, 10, 11, 12, 99};
+    const uint8_t tight[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+    v.pixel_stride = 4;
+    expect_pixels(ctx, gaps, 2, 2, &v, tight, sizeof(tight));
+    v.pixel_stride = 0;
+
+    /* 16 bits scale to 8 by 1/257, rounded to nearest. */
+    const uint16_t wide[] = {128, 129, 255, 385, 386, 65406, 65407, 65535, 0};
+    const uint8_t narrow[] = {0, 1, 1, 1, 2, 254, 255, 255, 0};
+    v.bits_per_channel = 16;
+    expect_pixels(ctx, wide, 3, 1, &v, narrow, sizeof(narrow));
+    const uint16_t bgr[] = {3 * 257, 2 * 257, 257};
+    v.format = PH_PIXEL_BGR;
+    expect_pixels(ctx, bgr, 1, 1, &v, tight, 3);
+
+    /* Premultiplied: divided by alpha, and a colour above its alpha is full, not wrapped. */
+    v.premultiplied = 1;
+    v.format = PH_PIXEL_RGBA;
+    const uint16_t wide_rgba[] = {60000, 15000, 0, 30000};
+    expect_pixels(ctx, wide_rgba, 1, 1, &v, (const uint8_t[]){255, 128, 0}, 3);
+    v.bits_per_channel = 8;
+    const uint8_t rgba[] = {64, 32, 0, 128, 200, 50, 100, 100};
+    expect_pixels(ctx, rgba, 2, 1, &v, (const uint8_t[]){128, 64, 0, 255, 128, 255}, 6);
+    ASSERT_OK(ph_context_set_alpha_mode(ctx, PH_ALPHA_BLEND_GREY));
+}
+
 /* Loads a w x h RGB view whose samples all differ, and checks every pixel against the
  * address the strides give it. `origin` is the offset of pixel (0,0) in the buffer. */
 static void check_view(ph_context_t *ctx, int bits, int w, int h, ptrdiff_t origin, ptrdiff_t row,
                        ptrdiff_t pixel) {
     uint8_t bytes[256];
     for (int i = 0; i < 256; i++) {
-        bytes[i] = (uint8_t)i;
+        bytes[i] = (uint8_t)(i * 167); /* odd, so a permutation */
     }
     ph_pixel_layout_t v;
     ASSERT_OK(ph_pixel_layout_init(&v, sizeof(v)));
@@ -143,8 +184,9 @@ int main(void) {
     invalid_views(ctx);
     unknown_fields(ctx);
     stride_bounds(ctx);
+    conversions(ctx);
     ph_pixel_layout_t view;
-    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_pixel_layout_init(&view, 0));
+    ASSERT_INT_EQ(PH_ERR_INVALID_ARGUMENT, ph_pixel_layout_init(&view, sizeof(view) - 1));
     ASSERT_OK(ph_pixel_layout_init(&view, sizeof(view)));
     const uint8_t pixels[][4] = {{1},
                                  {1, 255},

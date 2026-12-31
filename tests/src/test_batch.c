@@ -101,21 +101,12 @@ static void test_hash_files_partial_failure() {
 
 static void test_hash_buffers_matches_files() {
     const char *path = TEST_DATA_DIR "/photo.jpeg";
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    ASSERT(size > 0);
-
-    uint8_t *buf = malloc((size_t)size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT_INT_EQ((int)size, (int)fread(buf, 1, (size_t)size, f));
-    fclose(f);
+    size_t size;
+    uint8_t *buf = ph_test_read_file(path, &size);
 
     uint32_t flags = PH_HASH_AHASH | PH_HASH_PHASH;
     ph_batch_buffer_item_t items[1] = {
-        {.buffer = buf, .length = (size_t)size},
+        {.buffer = buf, .length = size},
     };
 
     ASSERT_OK(ph_hash_buffers(items, 1, flags, 0));
@@ -216,21 +207,6 @@ static void test_hash_buffers_invalid_args() {
     PASS("test_hash_buffers_invalid_args");
 }
 
-static uint8_t *read_whole_file(const char *path, size_t *out_size) {
-    FILE *f = fopen(path, "rb");
-    ASSERT_PTR_NOT_NULL(f);
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    ASSERT(size > 0);
-    uint8_t *buf = malloc((size_t)size);
-    ASSERT_PTR_NOT_NULL(buf);
-    ASSERT(fread(buf, 1, (size_t)size, f) == (size_t)size);
-    fclose(f);
-    *out_size = (size_t)size;
-    return buf;
-}
-
 /* The buffer counterpart of test_hash_files_partial_failure(): the per-item failure path,
  * the one the batch is supposed to survive, taken with real broken input.
  *
@@ -243,8 +219,8 @@ static uint8_t *read_whole_file(const char *path, size_t *out_size) {
  * guards. */
 static void test_hash_buffers_partial_failure() {
     size_t png_size = 0, jpeg_size = 0;
-    uint8_t *png = read_whole_file(TEST_DATA_DIR "/photo_complex.png", &png_size);
-    uint8_t *jpeg = read_whole_file(TEST_DATA_DIR "/photo.jpeg", &jpeg_size);
+    uint8_t *png = ph_test_read_file(TEST_DATA_DIR "/photo_complex.png", &png_size);
+    uint8_t *jpeg = ph_test_read_file(TEST_DATA_DIR "/photo.jpeg", &jpeg_size);
     ASSERT(png_size > 64);
 
     const uint8_t junk[] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
@@ -375,7 +351,7 @@ static void test_batch_ex_applies_the_template_configuration() {
     ASSERT(plain[0].hashes[0] == defaults[0] && plain[0].hashes[1] == defaults[1]);
 
     size_t len = 0;
-    uint8_t *bytes = read_whole_file(path, &len);
+    uint8_t *bytes = ph_test_read_file(path, &len);
     const int thread_counts[] = {1, 3};
     for (size_t t = 0; t < 2; t++) {
         ph_batch_options_t options;

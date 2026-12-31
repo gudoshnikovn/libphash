@@ -907,7 +907,7 @@ jobs:
             preset: minimal-debug
             submodules: 'false'
             ccache: 'false'
-            tests: test_alloc_failure test_api_guards test_core_extended test_loader test_batch test_pixel_count_overflow
+            tests: test_alloc_failure test_core_extended test_loader test_batch test_pixel_count_overflow
           - name: native
             preset: debug
             submodules: 'true'
