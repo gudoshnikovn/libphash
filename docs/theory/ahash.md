@@ -157,9 +157,9 @@ chart below:
     The same measurement as for the ties above, by `site_stages ahash-variants`: each
     original and its copies reduced the three ways, each grid thresholded at its own
     mean. The area grid is the library's (its hash is checked against
-    [`ph_compute_ahash()`](../api/hash64.md#ph_compute_ahash)); the Mitchell grid is the
-    library's own Mitchell resampling, and the nearest pixel is taken
-    by the tool. The figure is `site_stages ahash` on the example photograph.
+    [`ph_compute_ahash()`](../api/hash64.md#ph_compute_ahash)); the Mitchell grid and
+    the nearest pixel are made by the tool, the first with the Mitchell filter of
+    `stb_image_resize2`. The figure is `site_stages ahash` on the example photograph.
 
     ```c title="tools/site/stages/ahash.c"
     --8<-- "tools/site/stages/ahash.c:grids"

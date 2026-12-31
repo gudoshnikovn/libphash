@@ -25,16 +25,6 @@ int ph_resize_box(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int 
     return result != NULL;
 }
 
-int ph_resize_mitchell(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int dh) {
-    if (dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0) {
-        return 0;
-    }
-
-    void *result = stbir_resize(src, sw, sh, 0, dst, dw, dh, 0, STBIR_1CHANNEL, STBIR_TYPE_UINT8,
-                                STBIR_EDGE_CLAMP, STBIR_FILTER_MITCHELL);
-    return result != NULL;
-}
-
 /* Mitchell-Netravali with B = C = 1/3. */
 static stbir_real mitchell(stbir_real x) {
     if (x < 0) {

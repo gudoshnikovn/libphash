@@ -82,6 +82,7 @@ if [ "$MODE" = libraries ]; then
     exit
 fi
 if [ "$MODE" = quality-check ]; then
+    PYTHONPATH="$ROOT_DIR/tools/site" "$PY" -m measure.quality_test
     build_site_stages
     quality_record --check docs/benchmarks/quality.json
     exit

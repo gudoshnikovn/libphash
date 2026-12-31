@@ -66,9 +66,6 @@ int ph_dhash_grid(ph_context_t *ctx, uint8_t *dst);
  * either way `dst` is left untouched and the caller must not read it. */
 int ph_resize_box(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int dh);
 
-/* Same contract as ph_resize_box(): returns 1 on success, 0 (dst untouched) otherwise. */
-int ph_resize_mitchell(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int dh);
-
 /* Applies gamma correction, normalised by the buffer's own maximum and rounded to the
  * nearest level, default gamma=1.0 (identity). See the implementation in src/image/color.c
  * for the exact formula. */

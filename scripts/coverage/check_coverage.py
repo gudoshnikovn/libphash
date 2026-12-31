@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coverage of libphash's own sources against the thresholds in scripts/coverage_thresholds.txt.
+"""Coverage of libphash's own sources against the thresholds in scripts/coverage/coverage_thresholds.txt.
 
 Reads an lcov tracefile captured with branch coverage (scripts/coverage/coverage_cmake.sh, or the
 Makefile's `coverage` target) and reports line and branch coverage per area. Without

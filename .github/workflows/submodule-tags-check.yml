@@ -35,7 +35,7 @@ jobs:
         id: check
         # 0 on the newest release tags, 1 behind or untagged (tracking issue below),
         # anything else means the check could not run -- see the header of
-        # scripts/check_submodule_tags.sh.
+        # scripts/vendor/check_submodule_tags.sh.
         run: |
           set +e
           bash scripts/vendor/check_submodule_tags.sh > "$RUNNER_TEMP/submodule-tags.txt"

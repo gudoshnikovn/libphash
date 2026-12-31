@@ -1005,7 +1005,8 @@ if(PHASH_BUILD_TESTS)
     # last and leaves the other slots idle; without COST, a fresh build directory has no
     # timing history and ctest starts tests in number order.
     cmake_host_system_information(RESULT PHASH_TEST_CORES QUERY NUMBER_OF_LOGICAL_CORES)
-    set_tests_properties(test_thread_safety test_batch_stress test_batch test_cold_parallel_decode
+    set_tests_properties(test_thread_safety test_batch_stress test_batch test_batch_many
+        test_cold_parallel_decode
         PROPERTIES PROCESSORS ${PHASH_TEST_CORES})
     set_tests_properties(test_thread_safety PROPERTIES COST 100)
     set_tests_properties(test_batch_stress test_hash_properties PROPERTIES COST 50)

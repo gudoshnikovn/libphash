@@ -1,4 +1,5 @@
 /* site_stages: aHash. */
+#include "../../../vendor/stb_image_resize2.h"
 #include "stages.h"
 
 enum {
@@ -10,12 +11,17 @@ enum {
  * the library's exact area average first, then two reductions it does not use. */
 enum {
     GRID_AREA,     /* ph_area_downscale(): every pixel, weighted by its overlap */
-    GRID_MITCHELL, /* ph_resize_mitchell() */
+    GRID_MITCHELL, /* resize_mitchell(): stb_image_resize2's Mitchell filter */
     GRID_NEAREST,  /* one pixel per cell, the one nearest its center */
     GRIDS,
 };
 
 static const char *const grid_names[GRIDS] = {"area", "mitchell", "nearest"};
+
+static int resize_mitchell(const uint8_t *src, int sw, int sh, uint8_t *dst, int dw, int dh) {
+    return stbir_resize(src, sw, sh, 0, dst, dw, dh, 0, STBIR_1CHANNEL, STBIR_TYPE_UINT8,
+                        STBIR_EDGE_CLAMP, STBIR_FILTER_MITCHELL) != NULL;
+}
 
 /* The 8x8 grid of a loaded image by one of the reductions above. */
 static int ahash_grid(ph_context_t *ctx, int which, uint8_t grid[N * N]) {
@@ -28,7 +34,7 @@ static int ahash_grid(ph_context_t *ctx, int which, uint8_t grid[N * N]) {
         return 0;
     }
     if (which == GRID_MITCHELL) {
-        return ph_resize_mitchell(gray, w, h, grid, N, N);
+        return resize_mitchell(gray, w, h, grid, N, N);
     }
     for (int r = 0; r < N; r++) {
         for (int c = 0; c < N; c++) {

@@ -324,7 +324,8 @@ a `libphash.pc` in the same form; `scripts/release/smoke_make_install.sh` (also 
 `make install-test`) installs it, builds and runs a consumer, moves the prefix, rebuilds,
 and checks that `make uninstall` leaves no file behind.
 `scripts/release/smoke_release_artifact.sh` does the same as `smoke_install.sh` against an unpacked release
-archive. Both use the plain command README shows, `pkg-config --cflags --libs libphash`,
+archive, and checks that the headers, `symbols-in-versions.txt` and the license files are
+in it. Both use the plain command README shows, `pkg-config --cflags --libs libphash`,
 and run every consumer without `LD_LIBRARY_PATH`/`DYLD_LIBRARY_PATH`; a consumer that
 starts only with them is reported as missing its rpath.
 
@@ -590,8 +591,8 @@ mock decoder when `PHASH_ENABLE_MOCK_BACKEND` is on, then stb_image.
 |---|---|
 | `color.c` | transparency (`ph_resolve_alpha()`), grayscale conversion (NEON on Arm and SSSE3 for RGB on x86) and its cache (`ph_get_gray()`), gamma |
 | `orient.c` | the EXIF orientation reader for JPEG, PNG and WebP, and the eight-case pixel transform |
-| `resize.c` | the exact area average over the cached 32×32 grid of area sums (`ph_area_downscale()`), and the box and Mitchell filters |
-| `stb_resize_impl.c` | the translation unit that compiles `vendor/stb_image_resize2.h`, behind the box and Mitchell filters |
+| `resize.c` | the exact area average over the cached 32×32 grid of area sums (`ph_area_downscale()`), the box filter, and mHash's Gaussian and Mitchell resize in one step (`ph_mhash_resize()`) |
+| `stb_resize_impl.c` | the translation unit that compiles `vendor/stb_image_resize2.h`, behind the box filter and mHash's resize |
 | `filters.c` | the σ-parameterized Gaussian blur (mHash, Radial) and histogram equalization (mHash) |
 
 **`src/hashes/`, one file per algorithm** — `ahash.c`, `dhash.c`, `phash.c`, `whash.c`,
@@ -661,7 +662,7 @@ on any pull request targeting either, and by hand through `workflow_dispatch` (s
 | `c-standard-matrix` | Full test suite under `-DCMAKE_C_STANDARD=11/17/23`, gcc+clang, Linux+macOS (no Windows — see the Toolchains section above for why). |
 | `build-and-test-32bit` | The native PNG backend (libpng) built `-m32`, catching `size_t`/`int`-width overflow bugs a 64-bit build can't reach. |
 | `bare-image` | The full vendored build in an `ubuntu:24.04` container with a compiler, cmake and nasm and no library headers: a vendored decoder that compiles against a system header, or a target missing a build-order dependency, passes on a runner image and fails here. Builds `test_golden_hashes` and `test_build_info` alone in a fresh tree and runs them. |
-| `quality-gate` | `make quality-check` (`scripts/site/site.sh quality-check`) on ubuntu-24.04: the synthetic corpus measured as `make quality` measures it and compared exactly with the synthetic section of `docs/benchmarks/quality.json`, so a commit that changes hash values must regenerate the record. Linux x86-64 while the record is written on macOS arm64, so the gate also holds the hashes, and the pinned Python packages' edits, to the same values on another architecture and libc. The photo corpora are not gated: they need a download. |
+| `quality-gate` | `make quality-check` (`scripts/site/site.sh quality-check`) on ubuntu-24.04: the synthetic corpus measured as `make quality` measures it and compared exactly with the synthetic section of `docs/benchmarks/quality.json`, so a commit that changes hash values must regenerate the record; the unit tests of the measurement itself (`tools/site/measure/quality_test.py`) run first. Linux x86-64 while the record is written on macOS arm64, so the gate also holds the hashes, and the pinned Python packages' edits, to the same values on another architecture and libc. The photo corpora are not gated: they need a download. |
 | `benchmark` | Regression gate against the PR's base commit — see the Benchmarks section below. |
 | `sanitizers` | ASan+UBSan via CMake, `-fno-sanitize-recover=all` (first report aborts the run). |
 | `tsan` | ThreadSanitizer over the threaded batch path (`src/batch.c`) and the "one context per thread" contract. |
@@ -695,8 +696,10 @@ Five more workflows, and Dependabot, run on their own trigger rather than per pu
   arrives and matches the manifest; the measurements in `build/site-cache/` are kept in
   the Actions cache. The site is uploaded as the `site-html` artifact.
 
-- **`.github/workflows/release.yml`** — on a pushed `v*` tag, builds the static and
-  shared release archives for every platform, smoke-tests each one from a clean
+- **`.github/workflows/release.yml`** — on a pushed `v*` tag, checks the tag first
+  (`scripts/release/check_release_tag.sh`): without its `-` suffix it must be the version
+  in `CMakeLists.txt`, and a final tag needs its section in `CHANGELOG.md`. Then it
+  builds the static and shared release archives for every platform, smoke-tests each one from a clean
   extraction, attests them and publishes the GitHub Release; a tag containing `-` is
   published as a pre-release. Run by hand, it builds and smoke-tests the same archives
   as workflow artifacts without publishing.
@@ -885,6 +888,9 @@ what the metrics measure; it changes whenever a metric keeps its name but starts
 different work, so two runs are comparable only when their schemas match.
 
 #### Batch comparison benchmarks
+
+`scripts/bench/compare.c` and `scripts/bench/compare.py` are run by hand: no make target
+or CI job calls them.
 
 Run on native hardware from the repository root. Record the CPU, instruction set,
 OS, compiler version, build flags and container CPU limits with each CSV. Use an

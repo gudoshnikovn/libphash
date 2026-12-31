@@ -79,6 +79,7 @@ arguments lists every mode.
 | `separability.py` | What a copy is (`COPY_STRENGTHS`), d′ and the threshold that accepts 95 % of the copies; `variant_distances()`, the same distances for one setting of a `<algo>-variants` mode |
 | `metric.py` | How a page's metric reads: bits that differ, or the algorithm's own score |
 | `quality.py` | The fixed-FAR record: the site's moderate edits, Commons and ABO negatives, an ABO viewpoint scenario, and secondary metrics; `--check` compares the synthetic corpus with the committed record (CI `quality-gate`) |
+| `quality_test.py` | Unit tests of the fixed-FAR cutoff and the ABO pairing, run by `make quality-check` before it measures |
 | `libraries.py` | Other libraries on the same record: imagehash and pdqhash here, OpenCV and pHash through `contenders/`, their operating point by `quality.py`'s functions and their time from a file to a hash; `docs/benchmarks/libraries.json` |
 | `timing.py` | The times, on the machine that builds the site: `measure_timing()` on the two example photographs, `measure_sizes()` on one photograph at six sizes in JPEG, PNG and WebP (`sized_images()`, written once under `build/site-cache/sizes/`), and `measure_batch()`, batches of those files against the number of workers |
 | `digests.py` | Hexadecimal digests read back as bytes and bits |

@@ -1,4 +1,4 @@
-# Explicit casts per file under src/ -- maintained by scripts/check_casts.py.
+# Explicit casts per file under src/ -- maintained by scripts/lint/check_casts.py.
 # Edit only through `scripts/lint/check_casts.py --update`, after reviewing each new
 # cast against docs/development.md, "Conversions and casts".
 1 src/arena.h

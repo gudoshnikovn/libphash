@@ -21,8 +21,7 @@ PLATFORM="${1:?usage: package_release.sh <platform-name> <out-dir> [static|share
 OUT_DIR="${2:?usage: package_release.sh <platform-name> <out-dir> [static|shared|both]}"
 KINDS="${3:-both}"
 
-VERSION=$(sed -nE 's/.*project\([^)]*VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$ROOT_DIR/CMakeLists.txt" | head -n1)
-[ -n "$VERSION" ] || { echo "package_release.sh: could not read version from CMakeLists.txt" >&2; exit 1; }
+VERSION=$("$ROOT_DIR/scripts/build/gen_version.sh" "$ROOT_DIR/CMakeLists.txt")
 
 # An absolute path, so the "wrote" lines name exactly where the workflow's upload step looks.
 mkdir -p "$OUT_DIR"

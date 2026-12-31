@@ -1,4 +1,4 @@
-/* The API reference pages, written by scripts/api_pages.py. */
+/* The API reference pages, written by scripts/docs/api_pages.py. */
 
 /* A name in a table breaks only where the generator put a <wbr>, after an underscore,
    never inside a word; on a wide screen it does not break at all. */

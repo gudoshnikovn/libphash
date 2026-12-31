@@ -7,13 +7,15 @@ name: Release
 # Two trigger shapes:
 #  - push of a `v*` tag: builds, packages, smoke-tests, then publishes a GitHub
 #    Release. A tag containing `-` (e.g. v2.0.0-rc1) is published as a GitHub
-#    pre-release, through exactly the same path production tags use.
+#    pre-release, through exactly the same path production tags use. The part of
+#    any tag before the `-` must be the version in CMakeLists.txt, and a final tag
+#    needs its CHANGELOG.md section: the check-tag job fails the run otherwise.
 #  - workflow_dispatch: same build+package+smoke pipeline, uploaded as
 #    ordinary workflow artifacts, no GitHub Release created. Note that GitHub
 #    registers workflow_dispatch from the *default branch* copy of this file,
 #    so it works only when the default branch's copy declares it. To validate
-#    the pipeline from a branch, push a throwaway tag containing `-` (published
-#    as a GitHub pre-release, see above).
+#    the pipeline from a branch, push a throwaway tag v<version in CMakeLists.txt>-<suffix>
+#    (published as a GitHub pre-release, see above).
 on:
   push:
     tags:
@@ -31,6 +33,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Archive names come from CMakeLists.txt, so a tag on a commit with another version
+  # would publish that version's archives. Checked before anything is built. A run started
+  # by hand has no release tag and passes.
+  check-tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Check the tag against CMakeLists.txt and CHANGELOG.md
+      env:
+        TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      run: scripts/release/check_release_tag.sh "$TAG"
+
   # Same release decoder set as CI's build-and-test job and scripts/coverage/coverage_cmake.sh's
   # "native" leg: libjpeg-turbo + libpng + libwebp + zlib-ng, PHASH_STRICT_DEPS=ON so a
   # silently-missing backend fails the build instead of shipping a quietly
@@ -40,6 +58,7 @@ jobs:
   # for 20+ minutes with no runner assigned. macos-arm64 builds from the same
   # recipe and ships instead.
   build:
+    needs: check-tag
     strategy:
       fail-fast: false
       matrix:
@@ -213,19 +232,10 @@ jobs:
         name: dist-all
         path: dist
 
-    - name: Extract CHANGELOG section for this tag
-      id: notes
-      run: |
-        tag="${GITHUB_REF#refs/tags/v}"
-        awk -v ver="$tag" '
-          $0 ~ "^## \\[" ver "\\]" { found=1; print; next }
-          found && /^## \[/ { exit }
-          found { print }
-        ' CHANGELOG.md > release_notes.md
-        if [ ! -s release_notes.md ]; then
-          echo "No CHANGELOG.md section found for [$tag], falling back to a generic note" >&2
-          echo "See CHANGELOG.md for details." > release_notes.md
-        fi
+    - name: Extract the release notes from CHANGELOG.md
+      env:
+        TAG: ${{ github.ref_name }}
+      run: scripts/release/check_release_tag.sh "$TAG" > release_notes.md
 
     # Build provenance for every archive: a statement, signed with a certificate GitHub
     # issues to this run alone and recorded in the public Sigstore transparency log, that

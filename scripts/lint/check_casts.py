@@ -8,7 +8,7 @@ nothing else notices a cast added only to make a warning go away.
 
 This script counts the explicit casts in every file under src/ -- the vendored stb_image
 instantiations excluded, and `(void)x` too, which discards a value rather than converting
-it -- and compares the counts with scripts/explicit_casts.txt. Any difference fails, in
+it -- and compares the counts with scripts/lint/explicit_casts.txt. Any difference fails, in
 either direction: a new cast, or a removed one, shows up in the diff of that file, so a
 reviewer sees it and decides. After checking each new cast against the rule, run
 
@@ -78,7 +78,7 @@ def read_baseline():
 
 
 def write_baseline(counts):
-    lines = ["# Explicit casts per file under src/ -- maintained by scripts/check_casts.py.",
+    lines = ["# Explicit casts per file under src/ -- maintained by scripts/lint/check_casts.py.",
              "# Edit only through `scripts/lint/check_casts.py --update`, after reviewing each new",
              "# cast against docs/development.md, \"Conversions and casts\"."]
     lines += [f"{n} {name}" for name, n in sorted(counts.items())]

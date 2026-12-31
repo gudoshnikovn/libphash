@@ -3,7 +3,7 @@
  * non-ISO declaration. Unlike a missing constant, a missing *function* only warns
  * on GCC <= 13 -- it becomes an implicit declaration and the test still links to
  * the real symbol -- and is a hard error on GCC >= 14 and under
- * scripts/check_strict_iso.sh.
+ * scripts/lint/check_strict_iso.sh.
  * Darwin declares both regardless. Must precede every #include. */
 #if !defined(__APPLE__) && !defined(_WIN32)
 #    define _POSIX_C_SOURCE 200809L

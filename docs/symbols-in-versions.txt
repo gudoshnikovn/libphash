@@ -7,7 +7,7 @@
 # A removed symbol keeps its line. Names are in alphabetical order, ignoring case.
 #
 # Checked against the header and its @since annotations by
-# scripts/check_symbol_versions.py.
+# scripts/docs/check_symbol_versions.py.
 #
 PH_ALGO_AHASH                            2.0.0
 PH_ALGO_BMH                              2.0.0
