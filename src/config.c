@@ -226,8 +226,7 @@ static ph_error_t set_mhash_params(ph_context_t *ctx, ph_config_t *config, float
         return PH_ERR_INVALID_ARGUMENT;
     }
 
-    double sigma = 4.0 * pow((double)alpha, (double)level);
-    if (!(sigma >= 1.0) || 2.0 * sigma + 1.0 > PH_MH_MAX_KERNEL_SIDE) {
+    if (ph_mh_kernel_half(alpha, level) == 0) {
         snprintf(ctx->diagnostics->message, sizeof(ctx->diagnostics->message),
                  "mhash_alpha=%g, mhash_level=%g, expected kernel side <= %d", (double)alpha,
                  (double)level, PH_MH_MAX_KERNEL_SIDE);

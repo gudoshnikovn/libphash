@@ -27,7 +27,9 @@ different hash than in 2.0.3, with default settings.
   `ph_context_set_whash_remove_max_haar_ll()` stores its value and has no effect. 67 of 675
   change in the default mode and 40 in `PH_WHASH_FULL` (#60, #77).
 - **mHash, revision 1 → 2: recompute**, at every size and kernel setting. The blur and the
-  resize are one filter that rounds once; 2.0 rounded after each. 575 of 675 change (#65).
+  resize are one filter that rounds once; 2.0 rounded after each. The kernel's size and
+  scale are the same on every platform for any `alpha` and `level`; 2.0 took them from the
+  platform's math library. 575 of 675 change (#62, #65).
 - **BMH, revision 1 → 2: recompute**, at every block size. Neighboring blocks overlap by
   half; in 2.0 they were disjoint. 673 of 675 change (#61).
 - **Radial, revision 1 → 2: recompute.** An image with a short side above 256 pixels is

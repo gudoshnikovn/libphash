@@ -44,20 +44,33 @@
 
 #include "detmath.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-int ph_mh_kernel(float alpha, float level, float *out, int max_side) {
-    if (!out || !(alpha > 0.0f)) {
+/* alpha^level, through the library's own exp and log so that every platform gets the same
+ * kernel. Rounding to float absorbs their error: a power that is exact in float comes out
+ * exact, where the double can land just below it and lose a sample to the truncation in
+ * ph_mh_kernel_half(). Overflow gives infinity. */
+static float mh_pow(float alpha, float level) {
+    return (float)ph_exp((double)level * ph_log((double)alpha));
+}
+
+int ph_mh_kernel_half(float alpha, float level) {
+    float half = 4.0f * mh_pow(alpha, level);
+    /* Written so that NaN fails, and ahead of the conversion, which is undefined for a
+     * value outside int. */
+    if (!(half >= 1.0f && 2.0f * half + 1.0f <= PH_MH_MAX_KERNEL_SIDE)) {
         return 0;
     }
+    return (int)half;
+}
 
+int ph_mh_kernel(float alpha, float level, float *out, int max_side) {
     /* sigma here is the kernel's half-width in samples, not the width of a Gaussian:
      * pHash names it that and computes it as an integer, which is what fixes the kernel
      * at 17x17 for the defaults. */
-    int sigma = (int)(4.0f * powf(alpha, level));
-    if (sigma < 1) {
+    int sigma = ph_mh_kernel_half(alpha, level);
+    if (!out || sigma == 0) {
         return 0;
     }
     int side = 2 * sigma + 1;
@@ -65,7 +78,7 @@ int ph_mh_kernel(float alpha, float level, float *out, int max_side) {
         return 0;
     }
 
-    float scale = powf(alpha, -level);
+    float scale = mh_pow(alpha, -level);
     for (int y = 0; y < side; y++) {
         for (int x = 0; x < side; x++) {
             float xpos = scale * (float)(x - sigma);
@@ -200,7 +213,7 @@ PH_API ph_error_t ph_compute_mhash(ph_context_t *ctx, ph_digest_t *out_digest) {
      * handed out from it -- `norm` in particular. The block-sum scratch comes first: the
      * arena aligns only the start of the block, so the int64_t array must sit there and
      * the byte buffer, which needs no alignment, goes last. */
-    const int kernel_half = (int)(4.0f * powf(ctx->config.mhash_alpha, ctx->config.mhash_level));
+    const int kernel_half = ph_mh_kernel_half(ctx->config.mhash_alpha, ctx->config.mhash_level);
     size_t work_bytes = ph_mh_block_sums_scratch(n, kernel_half);
     ph_arena_mark_t arena_mark = ph_arena_mark(ctx);
     uint8_t *scratch = ph_get_scratchpad(ctx, work_bytes + npix);

@@ -46,6 +46,40 @@ void test_mh_kernel_matches_the_definition() {
     PASS("test_mh_kernel_matches_the_definition");
 }
 
+/* The kernel's size and every bit of its taps, which carry the scale, are the same on every
+ * platform. Two rows are where a power off by one ulp shows: 4 * 1.2663^1.71735 lies at 6,
+ * and 1.5^-1.9 is a scale on which libms disagree. */
+void test_mh_kernel_is_the_same_on_every_platform() {
+    const struct {
+        float alpha, level;
+        int side;
+        uint64_t fnv;
+    } pins[] = {
+        {PH_MH_ALPHA, PH_MH_LEVEL, 17, 0x33E46AC1276A2F85ULL},
+        {7.3f, 0.0f, 9, 0x2EC0F098768AAC5DULL},  /* 4 * alpha^level is exactly 4, */
+        {1.5f, 2.0f, 19, 0x5A6F54FD1C0C5405ULL}, /* 9 */
+        {2.0f, 3.0f, 65, 0x4531C15BDA7AE295ULL}, /* and 32, the largest accepted */
+        {1.26630008f, 1.71734953f, 13, 0x55E33D2C6DF9B9ADULL},
+        {1.5f, 1.9f, 17, 0x99619E4013FE7A55ULL},
+    };
+
+    float kernel[PH_MH_MAX_KERNEL_SIDE * PH_MH_MAX_KERNEL_SIDE];
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
+        int side = ph_mh_kernel(pins[i].alpha, pins[i].level, kernel, PH_MH_MAX_KERNEL_SIDE);
+        uint64_t fnv = 14695981039346656037ULL; /* FNV-1a over the taps' bits, low byte first */
+        for (int k = 0; k < side * side; k++) {
+            uint32_t bits;
+            memcpy(&bits, &kernel[k], sizeof(bits));
+            for (int shift = 0; shift < 32; shift += 8) {
+                fnv = (fnv ^ ((bits >> shift) & 0xFF)) * 1099511628211ULL;
+            }
+        }
+        ASSERT_MSG(side == pins[i].side && fnv == pins[i].fnv, "alpha %.9g level %.9g: %d, 0x%llx",
+                   (double)pins[i].alpha, (double)pins[i].level, side, (unsigned long long)fnv);
+    }
+    PASS("test_mh_kernel_is_the_same_on_every_platform");
+}
+
 /* Histogram equalisation, on a distribution whose answer can be worked out by hand. */
 void test_equalize_histogram_unit() {
     /* Four values, one quarter of the pixels each. After equalisation the lowest maps to
@@ -340,12 +374,18 @@ void test_mhash_params_setter() {
         float a, l;
         int n;
     } bad[] = {
-        {1.0f, 1.0f, 256},  /* alpha must be > 1 */
-        {2.0f, -1.0f, 256}, /* level must be >= 0 */
-        {2.0f, 1.0f, 61},   /* below two pixels per block of the 31x31 grid */
-        {2.0f, 1.0f, 4097}, /* above the cap */
-        {2.0f, 4.0f, 256},  /* kernel side 2*64+1 = 129, past the buffer */
-        {0.0f / 1.0f, 1.0f, 256},
+        {1.0f, 1.0f, 256},        /* alpha must be > 1 */
+        {2.0f, -1.0f, 256},       /* level must be >= 0 */
+        {2.0f, 1.0f, 61},         /* below two pixels per block of the 31x31 grid */
+        {2.0f, 1.0f, 4097},       /* above the cap */
+        {2.0f, 4.0f, 256},        /* kernel side 2*64+1 = 129, past the buffer */
+        {0.0f / 1.0f, 1.0f, 256}, /* alpha 0 */
+        {8.000001f, 1.0f, 256},   /* the first alpha past a side of 65 */
+        {3e38f, 3e38f, 256},      /* alpha^level overflows */
+        {NAN, 1.0f, 256},         /* alpha NaN */
+        {2.0f, NAN, 256},         /* level NaN */
+        {INFINITY, 0.0f, 256},    /* alpha infinite, though alpha^0 is 1 */
+        {2.0f, INFINITY, 256},    /* level infinite */
     };
 
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
@@ -436,6 +476,7 @@ static void test_mhash_fused_resize(void) {
 int main() {
     test_mhash_fused_resize();
     test_mh_kernel_matches_the_definition();
+    test_mh_kernel_is_the_same_on_every_platform();
     test_equalize_histogram_unit();
     test_gaussian_blur_sigma_unit();
     test_gaussian_blur_sigma_matches_direct_form();

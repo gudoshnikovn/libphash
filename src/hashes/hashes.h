@@ -37,6 +37,11 @@ void ph_digest_shape(const ph_config_t *config, ph_algorithm_t algo, uint8_t *si
  * revision. */
 void ph_digest_begin(ph_digest_t *out, const ph_context_t *ctx, ph_algorithm_t algo);
 
+/* The half-width in samples of the kernel ph_mh_kernel() builds, 4*alpha^level truncated,
+ * or 0 if it is below 1 or the kernel side 2*4*alpha^level+1 exceeds
+ * PH_MH_MAX_KERNEL_SIDE. Accepts any float, NaN and infinities included. */
+int ph_mh_kernel_half(float alpha, float level);
+
 /* Builds the sampled Laplacian-of-Gaussian kernel of Marr & Hildreth, as pHash
  * parameterises it: side 2*sigma+1 with sigma = 4*alpha^level, element
  * (2 - A) * exp(-A/2) where A is the squared distance from the centre scaled by

@@ -5,7 +5,7 @@
 7 src/batch.c
 11 src/bytes.h
 28 src/compare.c
-19 src/config.c
+17 src/config.c
 4 src/core.c
 3 src/cpu.c
 19 src/detmath.c
@@ -16,7 +16,7 @@
 2 src/hashes/bmh.c
 8 src/hashes/color_histogram.c
 10 src/hashes/color_moments.c
-11 src/hashes/mhash.c
+13 src/hashes/mhash.c
 1 src/hashes/multi.c
 6 src/hashes/phash.c
 36 src/hashes/radial.c

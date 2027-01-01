@@ -17,7 +17,7 @@ whash	2	2.1.0	Compare exact integer block sums, and include median ties when thi
 bmh	1	2.0.0	first revision	-
 bmh	2	2.1.0	Use overlapping 2×2 cell blocks at stride one.	yes
 mhash	1	2.0.0	first revision	-
-mhash	2	2.1.0	Fuse the sigma-1 Gaussian and Mitchell resize with a single rounding.	yes
+mhash	2	2.1.0	Fuse the sigma-1 Gaussian and Mitchell resize with a single rounding, and compute the kernel scale with deterministic math.	yes
 radial	1	2.0.0	first revision	-
 radial	2	2.1.0	Area reduction to a short side of 256, sigma 1, full-frame projections, gamma rounded to nearest and deterministic math	yes
 color_hash	1	2.0.0	first revision	-
