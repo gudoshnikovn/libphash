@@ -81,13 +81,20 @@ nav = [
     { "Version and build" = "api/build.md" },
   ] },
   { "Project" = [
+    { "Overview" = "project/index.md" },
     { "Changelog" = "project/changelog.md" },
-    { "Security" = "project/security.md" },
     { "Compatibility and versioning" = "project/compatibility.md" },
+    { "Python binding" = "project/python.md" },
+    { "Support" = "project/support.md" },
+    { "Security" = "project/security.md" },
+    { "Contributing" = "project/contributing.md" },
+    { "Coding standards" = "project/coding-standards.md" },
+    { "Development" = "development.md" },
+    { "Code of conduct" = "project/code-of-conduct.md" },
+    { "License" = "project/license.md" },
+    { "Citing" = "project/citing.md" },
     { "Photo corpus" = "project/corpus.md" },
     { "Product-photo corpus" = "project/products.md" },
-    { "Development" = "development.md" },
-    { "Contributing" = "https://github.com/gudoshnikovn/libphash/blob/main/CONTRIBUTING.md" },
   ] },
 ]
 

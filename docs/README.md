@@ -25,8 +25,10 @@ site's navigation is `nav` in `zensical.toml` at the repository root.
   `make docs` writes the same reference as Doxygen HTML into `build/api-docs/html/`, and
   each CI run publishes that as the `api-reference-html` artifact; `api-index.md` and
   `Doxyfile` here are its main page and configuration.
-- `project/` — the changelog and the security policy, shown from the repository root,
-  and the [photo corpus](project/corpus.md) the site's charts are drawn over (generated).
+- [`project/`](project/index.md) — the changelog, the compatibility and security policies,
+  support, contributing, the coding standards, the license and how to cite the library;
+  several of these pages show a file from the repository root. The
+  [photo corpus](project/corpus.md) the site's charts are drawn over is generated.
 - `assets/` — the logo; `assets/generated/` holds the site's figures and measured tables,
   drawn by `tools/site/` (not tracked).
 
@@ -40,7 +42,7 @@ Four documents keep the paths the code and scripts refer to:
 - [**Verification methodology**](methodology.md) — what this project treats as correct:
   the premise, the criterion for a defect, the measurable properties and the test corpus.
 - [**Development guide**](development.md) — build systems and options, presets, the CI
-  matrix, testing, the source map and the conventions.
+  matrix, testing and the source map.
 
 [`benchmarks/`](benchmarks/README.md) holds dated measurement records behind the choice of
 decoders and build defaults, each with its exact commit, machines and method.

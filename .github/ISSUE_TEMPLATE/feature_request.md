@@ -14,7 +14,7 @@ labels: enhancement
 
 <!-- A sketch of the function signature, flag, or config option, if you have one in
      mind. Remember include/libphash.h is the entire public surface and is
-     semver-governed (see CONTRIBUTING.md#public-api-stability) -- a new function or
+     semver-governed (see CONTRIBUTING.md, "Public API stability") -- a new function or
      flag is easy to add later; a signature change once shipped is a major bump. -->
 
 ## Alternatives considered
