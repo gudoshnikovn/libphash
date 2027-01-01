@@ -18,7 +18,7 @@
  * stride 4 -- 64 windows, 576 bits, 72 bytes.
  *
  * Values are NOT bit-identical to pHash's and are not meant to be. Matching them would
- * mean reproducing CImg's recursive Deriche blur, its quintic resize and its equaliser
+ * mean reproducing CImg's recursive Deriche blur, its cubic resize and its equaliser
  * exactly; that is a lot of fragile work for a comparison nothing here can check, since
  * there is no pHash build to check against. What is reproduced is the construction and
  * every parameter of it. Where this code differs in kind:
@@ -26,7 +26,7 @@
  *   - the blur is a truncated separable Gaussian at sigma 1, not Deriche's recursive
  *     approximation of one;
  *   - the resize to 512x512 fuses the Gaussian with a Mitchell
- *     filter, where pHash asks CImg for quintic interpolation.
+ *     filter, where pHash asks CImg for cubic interpolation.
  *
  * Note what this is not, despite the name: Marr and Hildreth detect edges as the
  * ZERO-CROSSINGS of the filtered image, and neither pHash nor this code looks for one.

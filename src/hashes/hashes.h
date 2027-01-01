@@ -147,8 +147,8 @@ const float *ph_get_dct_matrix_32(void);
 /* The size the image is normalised to before filtering, and the resulting block size.
  * pHash fixes this at 512, which makes the blocks 16 pixels; the size is tunable here
  * because the ratio between the kernel's scale and the block grid is the one thing in
- * this algorithm that decides what it sees. The default is pHash's: a sweep of the
- * alternatives finds none better -- see docs/algorithm-provenance.md. */
+ * this algorithm that decides what it sees. The default is pHash's because it defines the
+ * hash, not because a measurement picks it -- see docs/algorithm-provenance.md. */
 #define PH_MH_IMAGE_SIZE       512
 #define PH_MH_MIN_IMAGE_SIZE   PH_MHASH_SIZE_MIN
 #define PH_MH_MAX_IMAGE_SIZE   PH_MHASH_SIZE_MAX
@@ -328,7 +328,7 @@ _Static_assert(209 * PH_COLOR_MOMENT_SCALE <= INT16_MAX,
  * this library's, chosen by measurement over sixteen candidates: the paper is implemented
  * from secondary descriptions and supplies none that fits a digest. See the header of
  * src/hashes/color_histogram.c and docs/algorithm-provenance.md for the table and for why two
- * higher-scoring candidates were rejected. */
+ * high-scoring candidates were rejected. */
 #define PH_COLOR_BINS_RG 6
 #define PH_COLOR_BINS_BY 6
 #define PH_COLOR_BINS_WB 3

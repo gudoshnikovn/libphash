@@ -278,14 +278,13 @@ void ph_fold_to_gray(const uint8_t *restrict src, uint8_t *restrict dst, size_t 
  * algorithm touches it -- see the warning on ph_context_set_gamma().
  *
  * Normalises the buffer by its own maximum before the power step and rescales by
- * that same maximum after -- `out = round((in / max)^gamma * max)` -- the way pHash's own
- * radial digest does, rather than treating every buffer as if it already spanned the
- * full 0..255 range. This is what makes gamma == 1.0 an exact identity for any image,
- * not only ones that happen to touch 255: (v/max)^1 * max == v algebraically, for any
- * max > 0. The result is rounded to the nearest level: ph_exp() and ph_log() can land a
- * hair below a whole answer, and truncation would turn that into the level under it.
- * The LUT therefore depends on this call's own buffer, not only on gamma, so it is built
- * here, once per call over at most 256 entries, not once per pixel. */
+ * that same maximum after -- `out = round((in / max)^gamma * max)`. pHash's radial digest
+ * normalises the same way, but rescales to 255 and truncates. Rescaling by the maximum is
+ * what makes gamma == 1.0 an exact identity for any image, not only ones that happen to
+ * touch 255: (v/max)^1 * max == v algebraically, for any max > 0. The result is rounded to the
+ * nearest level: ph_exp() and ph_log() can land a hair below a whole answer, and truncation would
+ * turn that into the level under it. The LUT therefore depends on this call's own buffer, not only
+ * on gamma, so it is built here, once per call over at most 256 entries, not once per pixel. */
 void ph_apply_gamma(const ph_context_t *ctx, uint8_t *data, int w, int h) {
     if (!ctx || !data || w <= 0 || h <= 0) {
         return;

@@ -20,23 +20,18 @@
  * by one outlier, and the two thresholds differ only on an exact tie between the two
  * central coefficients.
  *
- * The written descriptions of pHash go further than its code and disagree with each
- * other about how far. Zauner 3.2.1 reads the block as starting at DCT(1,1) -- "64
- * low-frequency DCT coefficients, omitting the lowest frequency coefficients" -- and
- * Starkweather of pHash, quoted by Krawetz, says the hash is "based on the low 2D DCT
- * coefficients starting at the second from lowest, leaving out the first DC term". The
- * reference implementation does neither literally: DC keeps its bit, and since it is
- * always above a median taken without it, that bit is always 1 and carries nothing. The
- * code is followed here rather than the prose, and the cost -- one dead bit, an
- * effective width of 63 -- is measured in docs/algorithm-provenance.md section 3.
+ * DC keeps its bit, and since DC is above that median for any ordinary image, the bit is 1
+ * and carries nothing: the effective width is 63. Zauner 3.2.1 and Starkweather of pHash,
+ * quoted by Krawetz, describe a block that starts at DCT(1,1) instead, which is what
+ * pHash's code did from 2008 to May 2026. On the synthetic corpus that block separates
+ * copies from different images worse; docs/algorithm-provenance.md section 3 has both.
  *
  * Zauner's equation 3.10 thresholds with >=; pHash's code, and this code, use >. With
  * float coefficients that differs only on degenerate input such as a solid colour.
  *
- * Bit order: ph_median_bitpack_margin() packs LSB first --
- * `1ULL << i` for coefficient i in row-major DCT block order. Not specified by either
- * source (neither Zauner nor Krawetz's post says how to lay out the 64 bits); this is
- * simply what this library's implementation does, unverified against pHash's own code.
+ * Bit order: ph_median_bitpack_margin() packs LSB first -- `1ULL << i` for coefficient i in
+ * row-major DCT block order. It is this library's choice, and the 64-bit reversal of the
+ * order of pHash and ImageHash, which put coefficient 0 in bit 63.
  */
 #include "context.h"
 #include "hashes/hashes.h"

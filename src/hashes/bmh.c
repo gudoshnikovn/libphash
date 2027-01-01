@@ -20,9 +20,9 @@
  * implementation of this paper in wide use. It resizes to 256x256 and then thresholds
  * against the arithmetic mean of the image -- which it stores in a variable it names
  * `median`. The name says the intent and the value says the slip; the paper is followed
- * here, not OpenCV. pHash carries no block-mean hash at all today,
- * although Zauner says he contributed one, so there is no reference implementation by the
- * source's own author to check against.
+ * here, not OpenCV. Zauner's own implementation of methods 1 and 2,
+ * ph_bmb_imagehash(), was part of pHash from 2011 to 2019 and thresholds at the median.
+ * There is none by the authors of the paper to check against.
  *
  * Bit order: `data[i/8] |= 1 << (i%8)`, LSB first within each byte, blocks in raster
  * order. The paper defines a bit sequence (equation 3.9), not a byte layout, so there

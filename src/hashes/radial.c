@@ -5,8 +5,9 @@
  * doi:10.1109/ICIP.2005.1530332. This is the algorithm pHash implements. Its
  * predecessor, RASH (Lefebvre, Macq, Legat, EUSIPCO 2002), was reported by its own
  * authors as troubled and superseded by the above; cite it as background only.
- * Both papers are paywalled; the description followed here is Zauner's (Diplomarbeit,
- * FH Hagenberg 2010, sections 3.1.3 and 3.2.3).
+ * The ICIP paper is paywalled; the description followed here is Zauner's (Diplomarbeit,
+ * FH Hagenberg 2010, sections 3.1.3 and 3.2.3), and the same authors describe the hash in
+ * "Key-frame radial projection for robust video hashing", WIAMIS 2005, section 2.
  *
  * The algorithm is two steps, and both are the source's:
  *

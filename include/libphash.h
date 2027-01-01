@@ -804,7 +804,7 @@ PH_API ph_error_t ph_context_get_auto_orient(const ph_context_t *ctx, int *auto_
  *
  * Applied to the blurred grayscale image before the radial projections:
  * `out = (in / max)^gamma * max`, rounded to the nearest level, where `max` is the
- * brightest value in it, as pHash applies it. The default, 1.0, is the identity, and the
+ * brightest value in it. The default, 1.0, is the identity, and the
  * step is skipped.
  *
  * @warning Only the two Radial functions use this setting. See docs/theory/radial.md.

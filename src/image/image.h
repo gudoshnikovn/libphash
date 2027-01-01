@@ -116,8 +116,8 @@ ph_error_t ph_apply_exif_orientation(uint8_t **data, int *width, int *height, in
  *
  * The canonical 8-bit triple 77/150/29 over 256 is closer to the real-valued BT.601
  * coefficients on every channel and needs no rounding in the sum, but it separates copies
- * from different images no better: the same on photographs, a little worse for aHash,
- * wHash, BMH and mHash on synthetic images (measured in docs/theory/preparation.md). A
+ * from different images no better: the same on photographs, and no better for any of
+ * the seven algorithms on synthetic images (measured in docs/theory/preparation.md). A
  * closer decimal approximation does not track discrimination, so this triple is kept. */
 #define PH_GRAY_R 38
 #define PH_GRAY_G 75
@@ -137,9 +137,10 @@ _Static_assert(PH_GRAY_R + PH_GRAY_G + PH_GRAY_B == PH_GRAY_WEIGHT_SCALE,
 /* Aligned on pHash's own default (ph_compare_images(), aetilius/pHash), which is
  * an identity transform: pow(v, 1.0) == v. Gamma raises pixels to `gamma` directly
  * (pHash's convention, not `1.0/gamma`) and normalises the buffer by its own maximum
- * before the power step and rescales by the same maximum after, so a gamma of 1.0 is
- * exactly a no-op regardless of image content (see ph_apply_gamma(),
- * src/image/color.c). docs/algorithm-provenance.md section 7 compares it with pHash's. */
+ * before the power step, as pHash does. It rescales by the same maximum after, where pHash
+ * rescales to 255 and truncates, so a gamma of 1.0 is exactly a no-op regardless of image
+ * content (see ph_apply_gamma(), src/image/color.c). docs/algorithm-provenance.md section 7
+ * compares it with pHash's. */
 #define PH_DEFAULT_GAMMA 1.0f
 #define PH_GAMMA_EPSILON PH_GAMMA_MIN_EXCLUSIVE
 

@@ -1,9 +1,9 @@
 /* wHash -- Haar wavelet hash.
  *
- * NO PRIMARY SOURCE. This algorithm has no paper. It is Johannes Buchner's `whash` from
- * the ImageHash library (https://github.com/JohannesBuchner/imagehash), whose only
- * reference is a blog post by Dmitry Petrov. That implementation is the closest
- * thing to a specification there is, and it is a third-party implementation, not one.
+ * NO PAPER. This algorithm is the `whash` that Dmitry Petrov contributed to Johannes
+ * Buchner's ImageHash library (https://github.com/JohannesBuchner/imagehash) and described
+ * in a blog post, "Wavelet image hash in Python" (2016). That code is the closest thing to a
+ * specification there is.
  *
  * It is NOT the algorithm of Venkatesan, Koon, Jakubowski and Moulin, "Robust Image
  * Hashing", ICIP 2000 (doi:10.1109/ICIP.2000.899541), which is often named as the
@@ -37,9 +37,8 @@
  *
  * Both modes set bits for the entire median group only if doing so brings the count closer
  * to 32. A constant band hashes to zero. ph_median_bitpack() packs LSB first --
- * `1ULL << i` for block i in row-major order. Not verified against ImageHash's own layout,
- * and not specifiable against a primary source that does not exist; a choice, not a
- * conformance claim.
+ * `1ULL << i` for block i in row-major order. It is this library's choice, and the 64-bit
+ * reversal of ImageHash's order, which puts block 0 in bit 63.
  */
 #include "context.h"
 #include "hashes/hashes.h"

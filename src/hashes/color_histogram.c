@@ -25,10 +25,10 @@
  * measured -- RGB cubes from 3x3x3 to 5x5x5, HSV at 8x4x4 and 12x3x3, and the opponent axes at nine
  * resolutions; docs/algorithm-provenance.md section 8 compares them.
  *
- * Two of those scored higher and were rejected on evidence the corpus cannot show. Both
- * 6x6x1 (4.28) and 9x9x1 (3.92) drop the intensity axis, which makes them invariant to
- * exposure -- and makes a black image and a white image produce the same hash, along with
- * every other pair of flat greys. A corpus of colourful pictures never notices. The
+ * Two of those, one scoring higher and one about as high, were rejected on evidence the
+ * corpus cannot show. Both 6x6x1 (4.28) and 9x9x1 (3.92) drop the intensity axis, which makes them
+ * invariant to exposure -- and makes a black image and a white image produce the same hash, along
+ * with every other pair of flat greys. A corpus of colourful pictures never notices. The
  * flat-colour check in tests/src/test_color_hash.c is there so that no future tuning
  * repeats that trade silently.
  *

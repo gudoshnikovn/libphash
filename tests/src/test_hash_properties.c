@@ -1,10 +1,10 @@
 /*
  * test_hash_properties.c
  *
- * Two of the nine hashes -- wHash and ColorHash -- have no primary source
- * (docs/references.md). For those, "correct" cannot mean conformance to a specification,
- * because there is none. It can only mean that the hash does the job a perceptual hash
- * exists to do, measured:
+ * Two of the nine hashes have no specification to conform to: wHash has no paper, and
+ * ColorHash follows one that could not be read (docs/references.md). For those,
+ * "correct" can only mean that the hash does the job a perceptual hash exists to do,
+ * measured:
  *
  *   robustness      the same image after a benign change hashes close by
  *   discrimination  different images hash far apart
@@ -602,7 +602,7 @@ static void test_radial_rotation_profile(void) {
  * The mechanism the literature describes is real and this implementation has it: a
  * rotation cyclically shifts the vector of per-angle variances. The first half of this
  * test measures that directly -- a quarter turn shifts the 180-element vector by exactly
- * 90 places, and the two vectors correlate at 0.9997.
+ * 90 places, and the two vectors correlate at 1.0000.
  *
  * The hash is not that vector. It is 40 DCT coefficients of it, and the DCT is not
  * shift-equivariant: a cyclic shift of a signal is not a cyclic shift of its transform.
