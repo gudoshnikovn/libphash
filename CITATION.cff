@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use libphash in your work, please cite it as below.
+title: libphash
+abstract: >-
+  A perceptual image hashing library in C: aHash, dHash, pHash, wHash, mHash, BMH, Radial,
+  ColorHash and ColorMoments, with bundled JPEG, PNG and WebP decoders.
+type: software
+authors:
+  - name: gudoshnikovn
+# The project() version of CMakeLists.txt; scripts/lint/check_docs_coverage.sh compares them.
+version: 2.0.3
+license: MIT
+url: https://gudoshnikovn.github.io/libphash/
+repository-code: https://github.com/gudoshnikovn/libphash
+keywords:
+  - perceptual hashing
+  - image hashing
+  - near-duplicate detection
+  - image deduplication
+  - C

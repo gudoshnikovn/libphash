@@ -4,7 +4,8 @@
 # MIGRATION.md, if a PHASH_* option() in CMakeLists.txt has no row in the build-flow
 # table of docs/development.md, if a ph_context_set_* function has no row in the
 # settings tables of docs/guide/configuring.md, or if a ph_error_t failure code has no
-# row in the codes table of docs/guide/errors.md. Keeps the docs from quietly falling
+# row in the codes table of docs/guide/errors.md, or if CITATION.cff states another version
+# than CMakeLists.txt. Keeps the docs from quietly falling
 # behind the API and the build -- see README.md/docs/README.md for what those files
 # cover.
 set -euo pipefail
@@ -137,10 +138,18 @@ for code in $(printf '%s\n' "$table_codes" | cut -d' ' -f1 | uniq -d); do
     missing_count=$((missing_count + 1))
 done
 
+# CITATION.cff cannot read the version from CMakeLists.txt, so it repeats it.
+version=$("$ROOT/scripts/build/gen_version.sh" "$ROOT/CMakeLists.txt")
+cited=$(sed -nE 's/^version:[[:space:]]*//p' "$ROOT/CITATION.cff")
+if [ "$cited" != "$version" ]; then
+    missing="${missing}  - version $version (CITATION.cff has \"$cited\"; CMakeLists.txt is the source)\n"
+    missing_count=$((missing_count + 1))
+fi
+
 if [ "$missing_count" -gt 0 ]; then
     echo "check_docs_coverage: $missing_count item(s) missing from the docs (functions are looked up in docs/*.md, docs/theory/*.md, docs/guide/*.md, README.md and MIGRATION.md):" >&2
     printf '%b' "$missing" >&2
     exit 1
 fi
 
-echo "check_docs_coverage: all $symbol_count public functions are documented; all $option_count PHASH_* options have a build-flow row; all $setter_count setters have a row in the settings tables; all $code_count error codes have a row in the codes table."
+echo "check_docs_coverage: all $symbol_count public functions are documented; all $option_count PHASH_* options have a build-flow row; all $setter_count setters have a row in the settings tables; all $code_count error codes have a row in the codes table; CITATION.cff has version $version."
