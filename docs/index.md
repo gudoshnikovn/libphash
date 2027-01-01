@@ -140,7 +140,7 @@ format, and what lowers them.
 
 - **Python:** [python-libphash](https://gudoshnikovn.github.io/python-libphash/)
   (`pip install python-libphash`).
-- **Upgrading from 1.x:** some hash values change silently; read
-  [Migrating from 1.x](guide/migration.md) first.
+- **Upgrading from 2.0 or 1.x:** some hash values change silently; read
+  the [migration guide](guide/migration.md) first.
 
 --8<-- "docs/assets/generated/timing/footnote.md"

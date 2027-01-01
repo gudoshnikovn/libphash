@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Six algorithms compute new values: dHash, wHash, mHash, BMH, Radial and ColorMoments.**
 Recompute their stored hashes, and every hash of a Radiance HDR file. aHash, pHash and
 ColorHash keep their values for all other formats. 2.0 does not read the digest text that
-this version writes. [The migration guide](MIGRATION.md#from-20-to-21) has the steps,
+this version writes. [The migration guide](https://gudoshnikovn.github.io/libphash/guide/migration/#from-20-to-21) has the steps,
 including how to keep the two sets of digests apart.
 
 ### Hash changes

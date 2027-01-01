@@ -20,7 +20,7 @@ on every platform. spng is not a backend of the library.
 | Benchmark code | tag `bench/2026-10-04-png-libpng-vs-spng` (`ba2228b`: `scripts/gen_png_corpus.py`, `scripts/bench_png_backends.sh`, workflow `bench-png-backends.yml`) |
 | CI run | [37169860325](https://github.com/gudoshnikovn/libphash/actions/runs/37169860325), 2026-10-04 02:03 UTC, 7 rounds |
 | Local run | 2026-10-04, 5 rounds |
-| Raw data | [`data/2026-10-04-png-libpng-vs-spng/`](data/2026-10-04-png-libpng-vs-spng/) (Linux only) |
+| Raw data | [`data/2026-10-04-png-libpng-vs-spng/`](https://github.com/gudoshnikovn/libphash/tree/main/docs/benchmarks/data/2026-10-04-png-libpng-vs-spng) (Linux only) |
 
 | Platform | CPU | OS | Compiler | System zlib |
 |---|---|---|---|---|

@@ -30,7 +30,7 @@ time, memory and size?
 | Benchmark code | tag `bench/2026-10-04-decoders-vs-stb` (`4c2cca6`: `scripts/gen_bench_corpus.py`, `scripts/bench_decoders.sh`, `test_benchmark` taking the decode scale from `PH_BENCH_DECODE_SCALE`, workflow `bench-decoders.yml`) |
 | CI run | [37172361010](https://github.com/gudoshnikovn/libphash/actions/runs/37172361010), 2026-10-04 02:52 UTC, 7 rounds |
 | Local run | 2026-10-04, 5 rounds |
-| Raw data | [`data/2026-10-04-decoders-vs-stb/`](data/2026-10-04-decoders-vs-stb/) (Linux only) |
+| Raw data | [`data/2026-10-04-decoders-vs-stb/`](https://github.com/gudoshnikovn/libphash/tree/main/docs/benchmarks/data/2026-10-04-decoders-vs-stb) (Linux only) |
 
 | Platform | CPU | OS | Compiler | System zlib |
 |---|---|---|---|---|
