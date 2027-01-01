@@ -7,169 +7,134 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Six algorithms compute new values: dHash, wHash, mHash, BMH, Radial and ColorMoments.**
+Recompute their stored hashes, and every hash of a Radiance HDR file. aHash, pHash and
+ColorHash keep their values for all other formats. 2.0 does not read the digest text that
+this version writes. [The migration guide](MIGRATION.md#from-20-to-21) has the steps,
+including how to keep the two sets of digests apart.
+
+### Hash changes
+
+Each entry says how many of 675 images, 200 photographs and 475 product pictures, have a
+different hash than in 2.0.3, with default settings.
+
+- **dHash, revision 1 → 2: recompute.** The image is reduced to 36×32 by exact area
+  average and to 9×8 by Lanczos3; 2.0 used one Mitchell filter. 667 of 675 change (#38).
+- **wHash, revision 1 → 2: recompute.** Both modes compare exact integer sums of the 8×8
+  blocks. Blocks equal to the median share one bit, set when that brings the count closer
+  to 32, so a picture on a plain bright background keeps its outline: 47 of the 675 images
+  hashed to zero in 2.0.3, none does now.
+  `ph_context_set_whash_remove_max_haar_ll()` stores its value and has no effect. 67 of 675
+  change in the default mode and 40 in `PH_WHASH_FULL` (#60, #77).
+- **mHash, revision 1 → 2: recompute**, at every size and kernel setting. The blur and the
+  resize are one filter that rounds once; 2.0 rounded after each. 575 of 675 change (#65).
+- **BMH, revision 1 → 2: recompute**, at every block size. Neighboring blocks overlap by
+  half; in 2.0 they were disjoint. 673 of 675 change (#61).
+- **Radial, revision 1 → 2: recompute.** An image with a short side above 256 pixels is
+  first reduced to it by exact area average. The default blur is σ = 1 on that grid, in
+  place of 3.5 on the full image. The lines reach the edges of the frame, by default with
+  one sample per pixel of the longer side, in place of 128. The largest DCT coefficient
+  always maps to 255, and a gamma other than 1 rounds to the nearest level. The digest
+  stays 40 bytes. All 675 change (#39, #62, #77).
+- **ColorMoments, revision 1 → 2: recompute.** The nine moments are taken on two opponent
+  color axes, R−G and R+G−2B, and on intensity at a quarter of its weight; in 2.0 they
+  were those of R, G and B. Distances are on a new scale, so choose the threshold anew.
+  All 675 change (#41).
+- **Radiance HDR files: recompute the hashes of every algorithm.** The updated
+  `stb_image` decodes them to slightly different pixels. The revisions do not show it;
+  `ph_decoder_revision()` does, as `hdr/stb/2` (#68).
+
 ### Added
 
-- Compare one query with a whole collection in one call. `ph_hamming_distance_within()`
+- **Hash revisions: a stored digest says which values of its algorithm it holds.**
+  `ph_algorithm_revision()` returns the revision of an algorithm, and every computed
+  `ph_digest_t` states its algorithm and revision in the new fields `algorithm` and
+  `revision`, which take two reserved bytes: the struct keeps its size and the offsets of
+  its other fields. Digests of different revisions are refused, by
+  `ph_radial_similarity()` and `ph_histogram_intersection()` with the new
+  `PH_ERR_REVISION_MISMATCH` and by the distance and similarity functions with -1. A digest
+  whose `revision` is 0, saved by 2.0 or built by hand, is compared without this check. A
+  `uint64_t` hash carries no revision: store `ph_algorithm_revision()` next to it (#18).
+- **Batches of any algorithms.** A reusable `ph_batch_t` computes any set of the nine
+  algorithms over files, buffers or pixel views, with a status per image and per digest.
+  `ph_batch_get_hashes()` copies the 64-bit hashes out as native integers, ready for a
+  search, and `ph_batch_get_column()` exposes the packed digests of one algorithm.
+  `ph_compute_digests()` does the same for one loaded image (#21, #75).
+- **One query against a whole collection in one call.** `ph_hamming_distance_within()`
   returns the indices and distances of the 64-bit hashes within a distance,
   `ph_hamming_distance_many()` every distance, and `ph_digest_column_compare_many()` scores
   packed digests of any algorithm with a status per position (#22, #75).
-
-- `ph_compute_digests()` and reusable `ph_batch_t` batches support all nine algorithms,
-  per-digest statuses and compact results. Batches accept files, buffers or pixel
-  views and report completed indices and file errors. `ph_batch_get_hashes()` copies the
-  64-bit hashes out as native integers, ready for a search (#21, #75).
-- The structs that start with `struct_size` are safe to use across versions: their
-  `_init()` functions zero the caller's whole size, and an option or a reserved field the
-  library does not know is refused with `PH_ERR_INVALID_ARGUMENT`, not ignored.
-  `ph_batch_options_t` keeps its 2.0 contract (#73).
-
-- `ph_get_last_os_error()` exposes the saved file error without a second path
-  lookup. `ph_digest_from_hex_ex()` reports the parse error in a caller-provided
-  buffer (#20).
-
-- `ph_get_build_features()`, format and decoder queries, `ph_detect_format()`,
-  `ph_probe_memory()` and `ph_context_get_image_info()` expose build capabilities
-  and source metadata before scaling or orientation (#19).
+- `ph_digest_compare()` picks the metric that belongs to a digest, and
+  `ph_digest_vector16_value()` reads one signed feature (#19).
+- `ph_compute_radial_profile()` and `ph_radial_profile_similarity()` compare two images
+  across rotations and, optionally, reflections. The 184-byte `ph_radial_profile_t` is
+  separate from `ph_digest_t` and states Radial's revision; profiles of different revisions
+  are refused with `PH_ERR_REVISION_MISMATCH` (#40, #73).
 - `ph_load_from_pixels_ex()` accepts signed byte strides, eight channel layouts,
   premultiplied alpha, native-endian 16-bit samples and EXIF orientation, and refuses
-  strides that make rows overlap.
-  `ph_load_from_callback()` reads encoded bytes with a caller-supplied limit (#19).
-- `ph_digest_compare()` selects a metric for tagged digests and
-  `ph_digest_vector16_value()` reads signed features. `ph_context_memory_usage()`
-  estimates retained bytes and `ph_context_trim()` releases caches (#19).
-
-- Bindings can initialize, read and apply a whole configuration with
-  `ph_config_init()`, `ph_context_get_config()` and `ph_context_set_config()`.
-  Each setter has a matching getter. The public header exposes limits
-  and `PH_HASH_FLAG()` and can be parsed before version header generation with
-  compilers supporting `__has_include`. `ph_error_name()` and `ph_digest_kind_name()`
-  return stable names for diagnostics and serialization (#19).
-
-- `ph_compute_radial_profile()` and `ph_radial_profile_similarity()` search across
-  rotations and optionally reflections. The 184-byte `ph_radial_profile_t` is
-  separate from `ph_digest_t`. It states Radial's revision, and profiles of different
-  revisions are refused with `PH_ERR_REVISION_MISMATCH` (#40, #73).
-
-- `ph_decoder_revision()` identifies the decoder and its pixel-output revision for
-  a `ph_format_t`. Store the string separately from the algorithm revision to identify
-  files affected by a decoder change without changing `ph_digest_t` (#70).
-- **The release that added each public symbol.** The API reference shows "since X.Y.Z" on
-  every declaration added after 2.0.0, and "Changed in" and "Deprecated in" notes when
-  its contract changes or it is deprecated. `symbols-in-versions.txt`, installed under
-  `share/libphash/` and published with the API reference, lists every public function,
-  type, enumerator, macro and struct field with the release that added it, so a binding
-  can check what the version it builds against provides (#16).
-- **A call to a deprecated function draws a compiler warning** with what to use instead:
-  such a function is declared `PH_DEPRECATED("...")`, which a consumer that has to keep
-  calling it can define as nothing before including `libphash.h` (#16).
-- **A written compatibility and versioning policy**, on the documentation site under
-  Project: what a patch, minor and major release may change in the API, the ABI, the
-  values of the hashes and the text of a stored digest, and what counts as a break.
-  CI checks every change against the latest release: the layout of every public struct
-  and enum on Linux, macOS and Windows, and the shared library with `abidiff` on
-  Linux (#17).
-- **Hash revisions: a stored hash tells which values of its algorithm it holds.**
-  `ph_algorithm_revision()` returns an algorithm's revision. See the revision tables on the algorithm pages. A
-  patch release never changes the values an algorithm computes; a minor release that does
-  raises that algorithm's revision and lists the change in this changelog under "Hash
-  changes", so only that algorithm's stored hashes are recomputed. Every computed
-  `ph_digest_t` states its algorithm and revision in two of its reserved bytes, the new
-  fields `algorithm` and `revision`; the struct keeps its size and the offsets of its
-  other fields. The digest comparisons refuse two digests of different revisions,
-  `ph_radial_similarity()` and `ph_histogram_intersection()` with the new
-  `PH_ERR_REVISION_MISMATCH` and the distance and similarity functions with -1, and two
-  digests of different algorithms as they refuse two of different kinds. A digest whose
-  `revision` is 0, saved by 2.0 or built by hand, is compared as in 2.0. A `uint64_t`
-  hash carries no revision: store `ph_algorithm_revision()` next to it (#18).
+  strides that make rows overlap. `ph_load_from_callback()` reads encoded bytes up to a
+  limit the caller gives (#19).
+- `ph_detect_format()`, `ph_probe_memory()` and `ph_context_get_image_info()` report the
+  format and the source dimensions, before scaling and orientation, and
+  `ph_get_build_features()` what the build can decode (#19).
+- `ph_decoder_revision()` names the decoder of a `ph_format_t` and the revision of its
+  pixel output. Store it next to a hash to find the files a decoder change affects (#70).
+- `ph_config_init()`, `ph_context_get_config()` and `ph_context_set_config()` read and apply
+  a whole configuration, and each setter has a matching getter (#19).
+- `ph_get_last_os_error()` returns the `errno` of a failed file load.
+  `ph_digest_from_hex_ex()` writes the parse error to a caller's buffer (#20).
+- `ph_context_memory_usage()` estimates the memory a context retains and
+  `ph_context_trim()` releases it (#19).
+- For bindings: the header names every parameter limit, `ph_error_name()` and
+  `ph_digest_kind_name()` return stable names, and the header parses before the version
+  header is generated on compilers with `__has_include` (#19).
+- The structs that start with `struct_size` are safe to use across versions: their `_init()`
+  functions zero the caller's whole size, and an option or a reserved field the library does
+  not know is refused with `PH_ERR_INVALID_ARGUMENT`. `ph_batch_options_t` keeps its 2.0
+  contract (#73).
+- The API reference shows the release that added each declaration, and
+  `symbols-in-versions.txt`, installed under `share/libphash/`, lists every public function,
+  type, enumerator, macro and struct field with it (#16).
+- A written [compatibility and versioning policy](https://gudoshnikovn.github.io/libphash/project/compatibility/):
+  what a patch, minor and major release may change (#17).
 
 ### Deprecated
 
 - Use `ph_get_build_features()` in place of `ph_can_use_jpeg()`, `ph_can_use_png()`,
-  `ph_can_use_webp()` and `ph_get_build_info()`. Existing binaries keep working (#19).
+  `ph_can_use_webp()` and `ph_get_build_info()`. A call to them draws a compiler warning;
+  define `PH_DEPRECATED(msg)` as nothing before including `libphash.h` to silence it.
+  Existing binaries keep working (#16, #19).
 
 ### Changed
 
-- Windows file and batch APIs now take UTF-8 paths. Convert legacy ANSI paths
-  before calling. Invalid UTF-8 returns `PH_ERR_IO` (#23).
-
-- Every call returning `ph_error_t` on a context now replaces its diagnostics.
-  Read `ph_get_last_error_message()` before the next such call, including hashes
-  and getters. A rejected setting reports its value and constraint (#19, #20).
-
-- `ph_context_set_radial_params()` accepts 0 samples: automatic sampling, the
-  default (#73).
-
-- Updated stb_image from v2.30 to v2.34 (#68). **Softimage PIC is no longer
-  supported** in any build because upstream removed its decoder. Convert PIC
-  files to a supported lossless format before upgrading.
-- Updated stb_image_resize2 from v2.18 to v2.51 (#69).
-- Updated libjpeg-turbo from 3.2.1 to 3.2.2 (#71). Decoded JPEG pixels and hashes are
-  unchanged.
-- **Recompute hashes of Radiance HDR files** in both native and portable builds.
-  Decoder `hdr/stb/2` reconstructs RGBE values at interval midpoints. The HDR
-  fixture changed mHash, Radial and ColorMoments. JPEG and PNG fixture pixels
-  and all stored golden hashes were unchanged. Algorithm revisions stay the same.
-- **The text of a digest carries its algorithm and revision.** `ph_digest_to_hex()`
-  writes them in front of the kind for a digest that states them, as every computed one
-  does (`radial.2:coefficients:…`), and `ph_digest_from_hex()` reads them back; the text
-  of a digest with `revision` 0 is unchanged. 2.0's `ph_digest_from_hex()` refuses the
-  longer text. `PH_DIGEST_HEX_BUFFER_SIZE` is 288 instead of 270, for a hand-built digest
-  of the full 128 bytes; the text of every computed digest fits in 270 (#18).
-- **ColorMoments is about 13 times faster**: one vectorized pass of integer sums of each
-  level, its square and its cube, and the central moments from them exactly in 128-bit
-  integer arithmetic, instead of two passes in double. On a 20-megapixel photograph
-  (Apple M3 Pro) the hash takes 2.3 ms instead of 31 ms. The digests are the same on every
-  image of both quality corpora and the test data (#64).
-
-### Hash changes
-
-- **BREAKING CHANGES** BMH revision 2 uses half-stride overlapping blocks at every
-  grid size. Recompute all BMH digests (#61).
-
-- **BREAKING CHANGES** mHash revision 2 combines the Gaussian and Mitchell filters
-  and rounds once, after both. Of 192 synthetic inputs, 142 changed. Recompute stored
-  mHash digests at all sizes and parameter settings (#65).
-
-- **BREAKING CHANGES** ColorMoments revision 2 stores opponent color moments and
-  gives intensity one quarter weight. Recompute all ColorMoments digests (#41).
-
-- **BREAKING CHANGES** dHash revision 2 uses a 36×32 area grid followed by Lanczos3,
-  where 2.0 resized the image with a Mitchell filter. Of 192 synthetic inputs, 164
-  changed. Recompute stored dHash values for all image sizes (#38).
-
-- **BREAKING CHANGES — wHash revision 1 → 2. Recompute stored wHash digests.**
-  FAST and FULL compare exact integer sums of the 8×8 blocks, where rounding in the
-  floating-point transform could give equal blocks different bits. Blocks equal to the
-  median share one bit, set when that brings the count closer to 32. This preserves
-  outlines on bright backgrounds that previously hashed to zero. Of 192 synthetic
-  inputs, 24 changed in FAST mode and 15 in FULL. The hash no longer depends on
-  `ph_context_set_whash_remove_max_haar_ll()`, whose only effect was that rounding
-  (#60, #77).
-
-- **Radial revision 1 → 2. Recompute stored Radial digests.** The grayscale image is
-  reduced by exact area average to a short side of 256 pixels when larger. The
-  default blur has σ = 1 on this grid. Lines reach both edges of the frame, with
-  one sample per pixel of the longer side by default (up to 4096). The maximum
-  DCT coefficient always maps to 255. A gamma other than 1 rounds each value to the
-  nearest level instead of down. This revision includes the deterministic
-  math fix below. The digest stays at 40 bytes and comparison is unchanged (#39, #62, #77).
+- **The text of a digest carries its algorithm and revision.** `ph_digest_to_hex()` writes
+  them in front of the kind (`radial.2:coefficients:…`), and `ph_digest_from_hex()` reads
+  both forms. 2.0's `ph_digest_from_hex()` refuses the longer one. The text of a digest with
+  `revision` 0 has the form of 2.0. `PH_DIGEST_HEX_BUFFER_SIZE` is 288 instead of 270 (#18).
+- **File paths are UTF-8 on Windows**, in place of the ANSI code page. Invalid UTF-8 returns
+  `PH_ERR_IO` (#23).
+- **Every call on a context that returns `ph_error_t` replaces its diagnostics**, also when
+  it succeeds; in 2.0 only loads did. Read `ph_get_last_error_message()` before the next
+  such call. A rejected setting reports its value and the accepted range (#19, #20).
+- **Softimage PIC files are no longer supported**, in any build: the updated `stb_image` has
+  no decoder for them, and a load returns `PH_ERR_UNSUPPORTED_FORMAT` (#68).
+- `ph_context_set_radial_params()` accepts 0 samples, the new default: one per pixel of the
+  working image's longer side (#73).
+- **Hashing is faster.** On a 20-megapixel photograph, after decoding, on an Apple M3 Pro:
+  Radial 3.2 ms instead of 49, mHash 10.7 instead of 36.5, ColorMoments 7.2 instead of 31,
+  dHash 2.4 instead of 6.2, and aHash, pHash, wHash and BMH 2.4 instead of 2.6. At 400×400
+  ColorMoments takes 0.06 ms instead of 0.24 and the 64-bit hashes and BMH about half the
+  time; mHash and ColorHash gain little or nothing (#38, #39, #41, #64, #65).
+- Updated the bundled libjpeg-turbo from 3.2.1 to 3.2.2 (#71), stb_image from v2.30 to v2.34
+  (#68) and stb_image_resize2 from v2.18 to v2.51 (#69). Apart from HDR and PIC files,
+  hashes do not change with them.
 
 ### Fixed
 
-- The area resizer now computes tile boundaries in 64 bits on 32-bit targets,
-  including panoramas whose scaled width exceeds 32 bits.
-- Concurrent resizes no longer write a shared diagnostic variable. SIMD output
-  rows can start at any byte alignment.
-
 - **Radial gives the same digest for the same pixels on every platform.** It took its
-  cosines from the platform's math library, which is not correctly rounded: macOS on
-  arm64 and on x86-64, and macOS and Linux, return values an ulp apart, and that moved a
-  byte of a few digests in a thousand by one level. The hashes evaluate cos, sin, exp,
-  log and cube roots with the library's own functions, from FDLIBM, which give the same
-  bits on every platform. In isolation this fix changes 28 of 3,513 Radial digests, each
-  in one byte by one level; pHash, mHash and ColorMoments give the same values as before
-  on every image measured. The golden-hash test holds all nine algorithms to the same
-  values on 192 synthetic images in every CI job (#62).
+  cosines from the platform's math library, whose results differ in the last bit: between
+  arm64 and x86-64 macOS, 3 of the 675 digests differed. The hashes compute cos, sin, exp,
+  log and cube roots with functions of their own (#62).
 
 ## [2.0.3] - 2026-11-07
 

@@ -77,8 +77,8 @@ Keep the digest's kind, algorithm and revision with its bytes. Use
 Expose whether smaller or larger scores are closer. A Hamming distance counts
 different bits, L2 measures feature distance, and intersection and correlation
 measure similarity. The API does not prescribe a threshold. Use the
-[measured thresholds for different collections](find-duplicate-images.md#choosing-the-threshold)
-as a starting point and validate the cutoff on representative images from the application.
+[cutoffs measured at a false-accept rate of 0.1 %](../benchmarks/quality.md#operating-point-at-far--10³)
+as a starting point and validate them on representative images from the application.
 Use [the feature accessor](../api/compare.md#ph_digest_vector16_value) for individual
 ColorMoments values.
 

@@ -31,7 +31,7 @@ best, and it is among the cheapest four
 ([Choosing an algorithm](../theory/choosing.md#four-questions)). Other copies call for
 another hash:
 
-- **Cropped copies**: Radial, which a 5 % crop moves least of all.
+- **Copies cropped by a tenth or more**: Radial, which a crop moves least of all.
 - **Copies turned a quarter or mirrored**: no hash of the layout survives them; the two
   color hashes do not see the turn.
 - **A change of color that makes another picture**, such as one product in two colors:
@@ -59,22 +59,23 @@ each of them holds.
 
 ## Choosing the threshold
 
-The threshold is the most bits two hashes of one picture may differ in. It is a property
-of the collection more than of the algorithm. Here is the threshold that accepts 95 % of
-the copies of each of the site's two corpora, 200 photographs and 24 synthetic images,
-each copy one moderate edit, and the share of pairs of different images that lets through
-as well:
+The threshold is the most bits two hashes of one picture may differ in. For photographs
+and pHash, start at 13 bits or below. At 13, the library's
+[quality record](../benchmarks/quality.md#operating-point-at-far--10³) finds 91 % of the
+moderately edited copies and takes 0.077 % of the pairs of different images for copies.
+The same table has the cutoff of every algorithm at a false-accept rate of at most 0.1 %.
 
---8<-- "docs/assets/generated/comparing/thresholds.md"
+**The more files, the stricter the threshold.** Comparing every pair of $n$ files makes
+$n(n-1)/2$ comparisons, so at 0.077 % a thousand different pictures would give some 380
+false pairs. The command below uses a stricter 7 bits.
 
-For pHash, the photographs' threshold lets no pair of different photographs through, while
-the synthetic images, checkerboards, stripes, rings and discs, need a much looser one and
-let many through. A collection's own threshold lies somewhere between, and the
-program helps find it: run it with a loose threshold over images whose duplicates are
-known, and read the pairs from the closest out. The distance at which the pairs stop being
-the same picture is where the threshold goes.
-[Measuring a threshold on your own collection](../theory/comparing.md#measuring-a-threshold-on-your-own-collection)
-turns that into a share of copies accepted and a share of different pairs let through.
+Flat drawings and patterns lie closer together than photographs, and a threshold measured
+on one collection is a guess on another. The program helps find yours: run it with a loose
+threshold over images whose duplicates are known, and read the pairs from the closest out.
+The distance at which the pairs stop being the same picture is where the threshold goes.
+[Measuring a threshold on your own
+collection](../theory/comparing.md#measuring-a-threshold-on-your-own-collection) turns
+that into a share of copies accepted and a share of different pairs let through.
 
 ## Pairs within the threshold
 
@@ -148,12 +149,14 @@ found without comparing pairs at all: sorted by hash, they sit next to each othe
 
 ## What it does not find
 
-- **Copies edited more than the corpora's copies.** Each copy behind the thresholds is one
-  moderate edit, a 2° rotation and a 5 % crop among them, and even at that strength the
-  rotation and the crop are the copies a layout hash loses most often
-  ([What counts as a copy](../theory/comparing.md#what-counts-as-a-copy)). How far each
-  edit moves the hash as it grows is charted on each algorithm's page, for pHash under
-  [What changes the hash](../theory/phash.md#what-changes-the-hash).
+- **Copies with a border, and pictures inside a screenshot.** They move the whole layout:
+  at 13 bits pHash finds about a third of the copies with a 5 % border and of the
+  screenshots
+  ([recall by edit](../benchmarks/quality.md#recall-by-edit-at-far--10³)).
+- **Copies edited more than moderately.** The record's copies are turned by 2° and cropped
+  by 5 %, among other edits; pHash loses most of those turned by 10° or cropped by 20 %.
+  How far each edit moves the hash as it grows is charted on each algorithm's page, for
+  pHash under [What changes the hash](../theory/phash.md#what-changes-the-hash).
 - **Quarter turns and mirror images**, as above: to a layout hash they are as far as an
   unrelated picture.
 - **Anyone trying not to be found.** The hashes are deterministic and public, and a copy

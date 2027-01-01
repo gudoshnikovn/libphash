@@ -37,9 +37,9 @@ RAMPS = {"light": ["#f4f8fe", "#cde2fb", "#6da7ec", "#256abf", "#0d366b"],
 # When to take each algorithm, as the summary table says it; every clause rests on a
 # measurement of this page or of the algorithm's own.
 WHEN = {
-    "ahash": "The cheapest; finds copies well, but pHash finds them better at the same cost.",
-    "dhash": "Costs more than aHash on a large image and separates better on photographs, "
-             "worse on the synthetic images.",
+    "ahash": "Finds copies well, but pHash finds them better at the same cost.",
+    "dhash": "Copies of photographs, next to pHash in separation and at the same cost; "
+             "loses more copies with a border or in a screenshot.",
     "phash": "Copies of photographs: the widest gap between copies and different images, "
              "at aHash's cost; among the narrowest on the synthetic images.",
     "whash": "aHash's 8×8 grid with a median threshold, at the same cost; little reason "
@@ -48,12 +48,12 @@ WHEN = {
              "to an unrelated image.",
     "bmh": "A 16×16 grid in 256 bits, at aHash's cost; the best separation on the synthetic "
            "images.",
-    "radial": "Copies that are cropped or turned by half a turn; the most different pairs "
-              "within its threshold on the synthetic images.",
+    "radial": "Copies that are cropped or turned by half a turn; separates poorly on the "
+              "synthetic images.",
     "color_hash": "When a change of color must count; alongside a layout hash, since it "
                   "ignores layout.",
-    "color_moments": "Moves more with tone than with hue; the weakest separation of the "
-                     "nine.",
+    "color_moments": "The color statistics in 18 bytes; less sensitive to brightness "
+                     "than ColorHash, and to a turned hue.",
 }
 
 

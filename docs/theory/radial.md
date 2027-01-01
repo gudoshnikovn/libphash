@@ -244,7 +244,7 @@ middle half of its images.
 
 The short side of the synthetic images is 160 pixels. Halving them leaves
 only 80 pixels across, so the blur covers twice as much of the picture.
-Narrow stripes and checks can disappear. Both sets of rings now have
+Narrow stripes and checks can disappear. Both sets of rings have
 measurable angular structure because the lines extend into the corners.
 
 ### Copies and different images
@@ -336,8 +336,8 @@ copies, in each corpus's color: an edited image above it would be taken for a co
 
 - **A patch** at the center is crossed by every one of the 180 lines, so it affects the whole
   variance profile. Radial notices it more than any part of the
-  frame of the same size: on the photographs a patch over a few percent of the frame
-  already takes most edited images past the threshold.
+  frame of the same size: on the photographs a patch over 9 % of the frame takes most
+  edited images past the threshold.
 - **Turning the hue** hardly moves the digest: the variances change little when the
   luminance does.
 - **A half turn** leaves the digest where it was: every line maps onto itself. **A
@@ -433,7 +433,7 @@ How the nine algorithms compare is on
 Use [`ph_compute_radial_profile()`](../api/digests.md#ph_compute_radial_profile)
 when the same picture can appear at an arbitrary angle. It keeps one byte per
 degree before the DCT. Each line spans the diameter of the centered inscribed
-circle. Turning the picture now moves the same features along the angle axis
+circle. Turning the picture then moves the same features along the angle axis
 without bringing the corners into view. Resampling and blur can still change
 the values. A crop that moves the center can disrupt the match, and differences
 near the ends of a panorama may go unseen.

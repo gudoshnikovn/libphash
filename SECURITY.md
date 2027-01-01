@@ -110,8 +110,8 @@ suite).
 This library bundles four decoder libraries as git submodules
 (`libjpeg-turbo`, `libpng`, `libwebp`, `zlib-ng`) plus two files copied
 directly into the tree rather than submoduled (`vendor/stb_image.h`,
-`vendor/stb_image_resize2.h` — only `stb_image.h` is patched; see `THIRD-PARTY-NOTICES.md`
-for their exact pinned versions and hashes, `vendor/patches/` for the local patch, and the [development guide](https://gudoshnikovn.github.io/libphash/development/) for the reasons).
+`vendor/stb_image_resize2.h`, both with a local patch). See `THIRD-PARTY-NOTICES.md`
+for the exact version of each, `vendor/patches/` for the patches, and the [development guide](https://gudoshnikovn.github.io/libphash/development/) for the reasons.
 
 - **Submoduled dependencies** are each pinned to an upstream release tag, never to a
   commit between releases: a release is what upstream tested and announced, and the

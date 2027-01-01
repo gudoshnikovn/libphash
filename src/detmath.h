@@ -9,8 +9,8 @@
  * argument; a hash built on them gives different digests for the same pixels on
  * different machines. These functions are plain IEEE double arithmetic in a fixed order,
  * so they return the same bits on every target that evaluates double without contraction
- * or excess precision, which the build enforces (detmath.c). They are within an ulp of
- * the true value, as FDLIBM states for each. */
+ * or excess precision, which the build enforces (detmath.c). exp, log
+ * and cbrt are within an ulp of the true value, ph_cospi() and ph_sinpi() within two. */
 
 #include <stdint.h>
 

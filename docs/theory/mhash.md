@@ -298,11 +298,13 @@ originals in the corpus.
 
 Different images gather tightly around 288, half of the 576 bits: with that many bits,
 two unrelated digests differ in very nearly half of them. Copies split in two. Most land
-within a few dozen bits, but the rotated and cropped copies land near half, among the
-different images. The threshold that accepts 95 % of the copies has to reach up to them,
-and *d′*, the gap between the two means in units of their spread, is the lowest of the
-bit hashes on this site. That the threshold still lets few different pairs through is
-the tight cluster's doing, not the copies'.
+within a few dozen bits, but the rotated, cropped and bordered copies and the screenshots
+land near half, among the different images. The threshold that accepts 95 % of the copies
+has to reach up to them, and lets through two thirds of the pairs of different
+photographs. *d′*, the gap between the two means in units of their spread, is the lowest
+of the nine algorithms. A threshold for mHash has to give those copies up: at 115 bits, a
+false-accept rate of 0.1 %, it finds 72 % of the copies and
+[almost none of these four kinds](../benchmarks/quality.md#recall-by-edit-at-far--10³).
 
 ??? info "The numbers behind the charts"
 
@@ -368,8 +370,8 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/mhash/edits.light.svg#only-light)
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/mhash/edits.dark.svg#only-dark)
 
-- **Every patch passes for a copy.** The threshold sits so high, to take in the rotated
-  and cropped copies, that even a patch over 16 % of the frame lands far below it.
+- **Every patch passes for a copy.** The threshold sits so high, to take in the rotated,
+  cropped and bordered copies, that even a patch over 16 % of the frame lands far below it.
 - **Turning the hue** moves the hash little on photographs, whose muted colors keep
   their luminance under a hue rotation, and far on the flat, saturated colors of the
   synthetic images. Equalizing does not protect against it: a recoloring changes the

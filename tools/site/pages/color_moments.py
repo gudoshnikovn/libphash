@@ -344,7 +344,7 @@ def _skew_figure(tool, data, present, out):
         a1.set_xlabel("the channel's |third central moment ÷ σ³| in the original",
                       color=c["muted"], fontsize=9)
         a1.set_ylabel("change of its skewness, levels", color=c["muted"], fontsize=9)
-        a1.set_title(f"Each channel of {len(orig)} {SHORT[key]}, under the six copies\n"
+        a1.set_title(f"Each channel of {len(orig)} {SHORT[key]}, under the twelve copies\n"
                      "that keep the tone", color=c["ink"], fontsize=10)
         a1.legend(frameon=False, labelcolor=c["ink"], fontsize=9, loc="upper right",
                   markerscale=2.5)

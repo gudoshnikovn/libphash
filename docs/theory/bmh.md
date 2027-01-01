@@ -282,9 +282,8 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/bmh/edits.dark.svg#only-dark)
 
 - **A patch** changes the block means it covers. With 256 blocks a patch over a few
-  percent of the frame covers several of them, and the digest notices it about as aHash
-  does: over 4 % of the frame most edited photographs still pass for copies, over 16 %
-  most do not.
+  percent of the frame covers several of them: over 16 % of the frame about one
+  edited photograph in twelve no longer passes for a copy.
 - **Turning the hue** hardly moves the digest on photographs, whose muted colors keep
   their luminance under a hue rotation. On the flat, saturated colors of the synthetic
   images it moves the digest far.

@@ -138,9 +138,9 @@ frame its value is the median of the grid:
   moves the mean across 128 flips every background bit at once. **ColorMoments**, whose
   digest is the mean, spread and skew of each channel over every pixel, also separates the
   cut-outs worst on gray, on both corpora.
-- **pHash, dHash, mHash and ColorHash** let almost no different pairs through on any of
-  the three. Radial does the same on the photographs, and on the synthetic images it too
-  does worst on gray.
+- **pHash and dHash** let almost no different pairs through on any of the three. Radial does
+  the same on the photographs, and on the synthetic images it does worst on gray.
+- **ColorHash** lets about the same few pairs through on each.
 
 Gray is the default because it hides neither a dark nor a light drawing: black artwork on
 black, or white on white, is a flat image. Its price is wHash, aHash and ColorMoments, and

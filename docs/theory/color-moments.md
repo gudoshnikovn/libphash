@@ -1,14 +1,15 @@
 ---
 title: 'ColorMoments: the color moments image hash explained'
-description: 'How the color moments hash works: mean, spread and skew of each color channel, nine numbers; what tells two images apart by it and what does not, measured.'
+description: 'How the color moments hash works: mean, spread and skew on three color axes, nine numbers; what tells two images apart by it and what does not, measured.'
 image: assets/generated/social/color_moments.png
 ---
 
 # ColorMoments — Color Moments
 
-Describe each of the image's three color channels by three numbers: how bright it is on
-average, how widely its levels spread around that average, and to which side the spread
-leans. Nine numbers in all, which say what the image's tones are overall, and nothing
+Describe the image's colors on three axes, red against green, yellow against blue, and
+dark against light, by three numbers each: the average, how widely the values spread
+around it, and to which side the spread leans. Nine numbers in all, which say what the
+image's colors and tones are overall, and nothing
 about where anything is: an image and any rearrangement of its pixels get the same
 digest.
 
@@ -25,8 +26,8 @@ ColorMoments has no parameters. Every picture on this page is computed by the li
 from the same photograph, and the digest at the end is what
 `ph_compute_color_moments_hash()` returns for it.
 
-![The example photograph beside the histograms of its the two opponent axes and intensity channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.light.svg#only-light)
-![The example photograph beside the histograms of its the two opponent axes and intensity channels, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.dark.svg#only-dark)
+![The example photograph beside the histograms of its two opponent axes and its intensity, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.light.svg#only-light)
+![The example photograph beside the histograms of its two opponent axes and its intensity, each with its mean as a line, the band from one standard deviation below the mean to one above, and an arrow from the mean as long as the skewness, pointing to the side of the long tail](../assets/generated/color_moments/pipeline.dark.svg#only-dark)
 
 **1. Project each pixel.** In digest order, the three coordinates are
 
@@ -34,7 +35,9 @@ $$
 p_1=(R-G)/\sqrt{2},\quad p_2=(R+G-2B)/\sqrt{6},\quad p_3=(R+G+B)/(4\sqrt{3}).
 $$
 
-For each coordinate separately, let $p_j$ below denote its value at pixel $j$.
+The first two are 0 for any gray. The third, intensity, has a quarter of its full weight,
+so that a change of brightness moves the digest less. Each coordinate is a channel of its
+own in the steps below, and $p_j$ is its value at pixel $j$.
 
 **2. Mean.**
 
@@ -42,7 +45,7 @@ $$
 E = \frac{1}{N} \sum_{j=1}^{N} p_j .
 $$
 
-The library adds the levels as integers and divides once.
+The library adds the values as integers and divides once.
 
 **3. Standard deviation.**
 
@@ -58,13 +61,14 @@ $$
 s = \sqrt[3]{ \frac{1}{N} \sum_{j=1}^{N} \left( p_j - E \right)^3 } .
 $$
 
-The third central moment is positive when the long tail of the channel's levels lies
-above the mean, toward the light, and negative when it lies below; the cube root keeps
-that sign. It also brings the third moment back to channel levels, the unit of $E$ and
-$\sigma$, so that the three can be added in one distance. This is not the skewness of
-statistics, $\frac{1}{N}\sum (p_j - E)^3 / \sigma^3$, which has no unit; that ratio
-appears again in [A skewness near zero](#a-skewness-near-zero). The second and third
-moments are summed in one pass, in double precision.
+The third central moment is positive when the long tail of the channel's values lies above
+the mean, which is toward red, toward yellow or toward the light, and negative when it
+lies below; the cube root keeps that sign. It also brings the third moment back to channel
+levels, the unit of $E$ and $\sigma$, so that the three can be added in one distance. This
+is not the skewness of statistics, $\frac{1}{N}\sum (p_j - E)^3 / \sigma^3$, which has no
+unit; that ratio appears again in [A skewness near zero](#a-skewness-near-zero). Both
+central moments follow exactly from integer sums of the values, their squares and their
+cubes ([cost](#cost)).
 
 **5. Encode.** Each of the nine numbers is rounded to the nearest $1/128$ of a level,
 halves away from zero, and written as a signed 16-bit integer, most significant byte
@@ -88,9 +92,9 @@ deviation and the skewness.
 ![The 18 bytes of the example's digest as nine pairs, three rows for the two opponent axes and intensity and three columns for mean, standard deviation and skewness, each pair labeled with its byte positions, the signed integer it holds, and that integer divided by 128](../assets/generated/color_moments/bit-order.dark.svg#only-dark)
 
 In hexadecimal ([`ph_digest_to_hex()`](../api/text.md#ph_digest_to_hex) writes byte 0
-first) every four digits are one number: `438e` is 17294, a red mean of
-$17294 / 128 = 135.109$. A negative number is in two's complement: `e5ab` is $-6741$, a
-red skewness of $-52.664$. [`PH_VECTOR16_SCALE`](../api/digests.md#PH_VECTOR16_SCALE)
+first) every four digits are one number: `0228` is 552, a red–green
+mean of $552 / 128 = 4.3125$. A negative number is in two's complement: `f608` is $-2552$,
+an intensity skewness of $-19.9375$. [`PH_VECTOR16_SCALE`](../api/digests.md#PH_VECTOR16_SCALE)
 names the 128 for a caller that wants the numbers back.
 
 The bytes are numbers, not bits. Two digests $a$ and $b$ are compared by
@@ -108,13 +112,13 @@ skewness.
 ![The example and the example with its hue turned 30 degrees, and the nine differences between their numbers as bars, grouped by channel, with the distance they add up to](../assets/generated/color_moments/distance.light.svg#only-light)
 ![The example and the example with its hue turned 30 degrees, and the nine differences between their numbers as bars, grouped by channel, with the distance they add up to](../assets/generated/color_moments/distance.dark.svg#only-dark)
 
-Turning the hue by 30 degrees raises the green mean and moves green's skewness further
-toward the dark tail, lowers the red mean, and leaves blue nearly where it was. The two
-largest differences make most of the distance, which squares each before adding.
+Turning the hue by 30 degrees moves the red–green mean toward green and its long tail from
+the red side to the green one, and hardly moves the intensity. The largest difference, the
+red–green skewness, makes most of the distance, which squares each before adding.
 
 ## What changes the hash
 
-The nine numbers describe the levels of each channel, so anything that changes levels
+The nine numbers describe the values of each channel, so anything that changes colors
 moves the digest and anything that only moves pixels around does not. How far depends on
 how many pixels change, by how much, and on which side of the mean.
 
@@ -123,15 +127,16 @@ how many pixels change, by how much, and on which side of the mean.
 
 - **Brightness, contrast and gamma** change the level of every pixel. Brightness
   multiplies every level by its factor and so, wherever no channel clips, all nine
-  numbers by the same factor. The distance grows with the image’s own moments.
+  numbers by the same factor. The distance grows with the image's own moments.
 - **Blur and downscaling** replace pixels by averages of their neighbors: the means stay
   where they were, and the spread and the long tails shrink, so the standard deviations
   and the skewnesses move. **Cropping** removes the pixels of the border, and moves all
   three by as much as the border differs from the rest.
 - **Recompression, noise and rotation** move little. JPEG changes levels by a little, as
   often up as down. Noise adds its own spread to each channel's, and the two add in
-  quadrature, $\sqrt{\sigma^2 + \sigma_n^2}$: next to a channel's spread of tens of
-  levels, noise of 5 or 10 adds almost nothing, and noise of 40 adds a good part. A turn
+  quadrature, $\sqrt{\sigma^2 + \sigma_n^2}$: next to this
+  photograph's spreads of 12 to 15 levels on the opponent axes, noise of 5 adds almost
+  nothing, and noise of 20 or 40 makes up the larger part of the spread. A turn
   fills its corners with the image's mean color, which leaves the means nearly where they
   were.
 
@@ -282,9 +287,9 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 - **A patch** moves the digest by about as much as its pixels differ from those it
   covers, and a patch of the image's own corner repeats levels the image already has: up
   to 16 % of the frame, most patched images stay below the threshold.
-- **Turning the hue** moves the digest less than the tonal copies do: most photographs
-  with their hue turned 30 degrees, and about half with it turned 90, stay below the
-  threshold. The next section measures why.
+- **Turning the hue** moves the digest more than the tonal copies do: 59 % of the
+  photographs with their hue turned 30 degrees stay below the threshold, and 17 % with it
+  turned 90. The next section sets the two side by side.
 - **Turns and the mirror** keep every pixel, so the distance is exactly 0.
 
 ??? info "The numbers behind the chart"
@@ -305,8 +310,10 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ### Tone against color
 
 Adding the same offset to R, G and B leaves both opponent coordinates unchanged
-until clipping. Revision 2 scales all three intensity moments by ¼ so that a
-brightness shift contributes less to distance. Noise can still change color spread.
+until clipping, and the intensity has a quarter of its weight, so a brightness shift
+contributes little to the distance. A hue turn moves the opponent coordinates, which have
+their full weight. Multiplying the levels, as the brightness edit does, scales the opponent
+coordinates as well.
 
 ![L2 distance from the original for brightness, contrast and gamma changes of 15 to 20 %, which copies go through, beside hue turns of 30, 90 and 180 degrees, over both corpora, against the threshold that accepts 95 % of copies](../assets/generated/color_moments/tone-color.light.svg#only-light)
 ![L2 distance from the original for brightness, contrast and gamma changes of 15 to 20 %, which copies go through, beside hue turns of 30, 90 and 180 degrees, over both corpora, against the threshold that accepts 95 % of copies](../assets/generated/color_moments/tone-color.dark.svg#only-dark)
@@ -326,19 +333,19 @@ brightness shift contributes less to distance. Noise can still change color spre
 The cube root of step 4 is steep around zero. For a channel whose distribution is nearly
 symmetric, the third central moment is a small fraction of $\sigma^3$, and its cube root
 is not small: a third moment of 1 % of $\sigma^3$ is a skewness of $0.22\,\sigma$, about
-13 levels for a channel of $\sigma = 60$. A copy that tips such a channel's
-balance to the other side changes the sign of its skewness, a jump of twice that, from
-one of the nine numbers.
+13 levels for a channel of $\sigma = 60$ and about 3 to 4 for the opponent axes of a
+typical photograph. A copy that tips such a channel's balance to the other side changes
+the sign of its skewness, a jump of twice that, from one of the nine numbers.
 
-![On the left, the skewness in the digest against the third central moment divided by sigma cubed, for sigma 60, steep around zero, with plus and minus 0.01 marked at about 13 levels; on the right, every channel of every photograph under the six copies that keep the tone, the change of its skewness against how asymmetric the channel was, the changes of sign marked](../assets/generated/color_moments/skew.light.svg#only-light)
-![On the left, the skewness in the digest against the third central moment divided by sigma cubed, for sigma 60, steep around zero, with plus and minus 0.01 marked at about 13 levels; on the right, every channel of every photograph under the six copies that keep the tone, the change of its skewness against how asymmetric the channel was, the changes of sign marked](../assets/generated/color_moments/skew.dark.svg#only-dark)
+![On the left, the skewness in the digest against the third central moment divided by sigma cubed, for sigma 60, steep around zero, with plus and minus 0.01 marked at about 13 levels; on the right, every channel of every photograph under the twelve copies that keep the tone, the change of its skewness against how asymmetric the channel was, the changes of sign marked](../assets/generated/color_moments/skew.light.svg#only-light)
+![On the left, the skewness in the digest against the third central moment divided by sigma cubed, for sigma 60, steep around zero, with plus and minus 0.01 marked at about 13 levels; on the right, every channel of every photograph under the twelve copies that keep the tone, the change of its skewness against how asymmetric the channel was, the changes of sign marked](../assets/generated/color_moments/skew.dark.svg#only-dark)
 
 On the right, each point is one channel of one photograph under one copy. A skewness
-mostly moves by a level or less; the few that change sign jump by tens of levels, and
-they are all channels that were close to symmetric. The skewness carries most of the
+mostly moves by a level or less; the few that change sign jump by 16 levels at the median,
+and most of them were close to symmetric. The skewness carries most of the
 distance of the copies that keep the tone, noise apart. On the synthetic images, whose
-flat colors often make a nearly symmetric channel, a copy changes the sign of up to a
-quarter of the channels.
+flat colors often make a nearly symmetric channel, a copy changes the sign of up to three
+channels in ten.
 
 Dropping the skewness would not help: the copies would land closer, but different images
 closer still, and *d′* falls without it.
@@ -373,13 +380,13 @@ How the nine algorithms compare is on
 
 ## Cost
 
-ColorMoments reads every pixel once, in color, and adds up each level, its square and its
-cube in integer arithmetic after projecting each pixel.
-The spread and the skewness follow from those three sums exactly, in 128-bit integer
-arithmetic, so the only rounding is in the last few operations; summing each level's
-distance from the mean in double would need a second pass, and would round at every
-pixel. It shares nothing with the grayscale hashes: it neither uses nor makes the
-grayscale image they cache. Its cost grows with the image's pixel count, the final operations have constant cost.
+ColorMoments reads every pixel once, in color, projects it onto the three axes, and adds
+up each value, its square and its cube as integers. The spread and the skewness follow
+from those three sums exactly, in 128-bit integer arithmetic, so the only rounding is in
+the last few operations; summing each value's distance from the mean in double would need
+a second pass, and would round at every pixel. It shares nothing with the grayscale
+hashes: it neither uses nor makes the grayscale image they cache. Its cost grows with the
+image's pixel count.
 
 ??? info "How this was measured"
 

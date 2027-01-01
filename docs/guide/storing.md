@@ -9,14 +9,34 @@ A hash is computed once and compared many times: it is stored with the record of
 image, and a new image's hash is searched for among the stored ones. This page says what
 has to be stored beside a hash for it to stay comparable, how each algorithm's hash is
 stored, what a search by comparing with every stored hash costs, measured, and how an
-index cuts that cost when it grows too large. The library compares two hashes; storage
-and indexes belong to the program, and the library has neither.
+index cuts that cost when it grows too large. The library hashes and compares; storage
+and indexes belong to the program.
+
+Three calls cover most collections:
+
+1. **Hash** the files with a [`ph_batch_t`](batch.md), any of the nine algorithms in one
+   run. [`ph_batch_get_hashes()`](../api/batch.md#ph_batch_get_hashes) copies the 64-bit
+   hashes out as `uint64_t`, ready to store.
+   [`ph_batch_get_digest()`](../api/batch.md#ph_batch_get_digest) returns any other digest,
+   and [`ph_digest_to_hex()`](../api/text.md#ph_digest_to_hex) its text.
+2. **Store** [`ph_algorithm_revision()`](../api/algorithms.md#ph_algorithm_revision) next
+   to a 64-bit hash. A digest already states its algorithm and revision.
+3. **Search** the 64-bit hashes with
+   [`ph_hamming_distance_within()`](../api/compare.md#ph_hamming_distance_within), and
+   digests with
+   [`ph_digest_column_compare_many()`](../api/compare.md#ph_digest_column_compare_many):
+
+```c title="examples/compare_many.c"
+--8<-- "examples/compare_many.c:search"
+```
+
+[Compare a collection](batch.md#compare-a-collection) has the rest of this program.
 
 ## What a hash does not record
 
 A `uint64_t` hash holds the hash's bits and nothing about how they were computed; a
 `ph_digest_t` holds its bits, its kind, and the algorithm and revision that computed it.
-Two hashes are comparable only when four things are the same for both, and a 64-bit hash
+Two hashes are comparable only when five things are the same for both, and a 64-bit hash
 records none of them:
 
 - **The algorithm.** A digest states it, and the comparisons refuse two digests of
@@ -172,11 +192,14 @@ and what each lookup has to read:
 
 --8<-- "docs/assets/generated/storing/index.md"
 
-At the strict thresholds of the photographs, a lookup reads a few values in each of the
-four tables. At the looser thresholds of the synthetic images, it reads thousands in each,
-and an index of four blocks saves less. More, shorter blocks lower the radius, down to
-exact lookups once there are more blocks than the threshold has bits; but a shorter block
-is shared by more stored hashes, and each of them is a candidate to verify.
+At these thresholds a lookup reads thousands of values in each of the four tables, and an
+index of four blocks saves little. A stricter threshold is what makes it fast: at pHash's
+13 bits, the [cutoff for a false-accept rate of 0.1
+%](../benchmarks/quality.md#operating-point-at-far--10³), each block is looked up within 3
+bits, 697 values, and at 7 bits within 1, 17 values. More, shorter blocks lower the
+radius, down to exact lookups once there are more blocks than the threshold has bits; but
+a shorter block is shared by more stored hashes, and each of them is a candidate to
+verify.
 
 **A BK-tree** uses the triangle inequality of the Hamming distance. Every node holds a
 hash, and its children are filed under their distance from it. A query at distance $d$
@@ -196,16 +219,18 @@ flowchart TD
 
 ## When the library or the settings change
 
-A stored hash stays comparable as long as the four things it does not record stay the
-same. When one of them changes:
+A stored hash stays comparable as long as the five things above stay the same. When one
+of them changes:
 
 - **A setting or the algorithm**: every stored hash of that algorithm is recomputed with
   the new configuration. Hashes from two configurations are never compared with each
   other; the number such a comparison returns measures nothing.
 - **The library version**: only the algorithms the changelog names change their values,
-  and only their hashes are recomputed. [Migrating from 1.x](migration.md#strategy-for-an-existing-hash-database)
-  describes three ways to do it, from recomputing everything at once to recomputing each
-  hash the next time it is read.
+  and only their hashes are recomputed.
+  [From 2.0 to 2.1](migration.md#from-20-to-21) lists them for 2.1, with how to mark the
+  digests saved by 2.0, which state no revision.
+  [Strategy for an existing hash database](migration.md#strategy-for-an-existing-hash-database)
+  has three ways to recompute, from everything at once to each hash the next time it is read.
 - **The JPEG decoder**: the hashes of some JPEG files move by small amounts
   ([Same hash on every machine](../theory/comparing.md#same-hash-on-every-machine)), which
   a search by threshold tolerates and a search by equality does not.

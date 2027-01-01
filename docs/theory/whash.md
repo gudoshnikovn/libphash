@@ -313,8 +313,8 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/whash/edits.light.svg#only-light)
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/whash/edits.dark.svg#only-dark)
 
-- **A patch** changes the block means it covers, as for aHash: over 4 % of the frame most
-  edited photographs still pass for copies, over 16 % most do not.
+- **A patch** changes the block means it covers, as for aHash: about 8 bits over 16 % of the
+  frame, well within the threshold.
 - **Turning the hue** hardly moves the hash on photographs, whose muted colors keep their
   luminance under a hue rotation. On the flat, saturated colors of the synthetic images
   it moves the hash far.

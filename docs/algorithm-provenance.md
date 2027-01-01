@@ -532,9 +532,7 @@ Two properties follow:
 
 - **This library's property corpus understates any algorithm that normalizes to a size
   larger than the corpus** (less so since its feature sizes scale with the corpus; see
-  "The corpus" in [`methodology.md`](methodology.md#the-corpus)). On a 300×300 corpus
-  mHash separates at 2.70 (BMH 3.25, wHash 2.88, Radial revision 1 2.72, aHash 2.31, dHash 2.07,
-  pHash 1.89, ColorHash 1.82); on the 160×160 property corpus it separates at 2.62.
+  "The corpus" in [`methodology.md`](methodology.md#the-corpus)).
 - **A small local edit moves this hash no more than a rescale does.** On 200 photographs a
   patch over 4 % of the frame moves it about as far as halving the image's size, and a
   2-degree turn or a 5 % crop several times further than a patch over 16 %; on the

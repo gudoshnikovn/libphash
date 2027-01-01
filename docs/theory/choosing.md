@@ -32,22 +32,24 @@ Each answer rests on a chart below:
 - **Color.** Seven of the nine hash a gray image, and a hue turned by 30° barely moves them;
   it takes ColorHash about half of the way to an unrelated image
   ([edits that change the picture](#edits-that-change-the-picture)). ColorHash separates
-  copies from different images less well than every layout hash but mHash on the
-  photographs ([separation](#copies-against-different-images)), and it cannot tell two
+  copies from different photographs less well than pHash, dHash, Radial and BMH
+  ([separation](#copies-against-different-images)), and it cannot tell two
   arrangements of the same colors apart, so it goes beside a layout hash, not instead of
   one.
 - **Turns and mirrors.** A quarter turn or a mirror image takes every layout hash about as
   far as an unrelated image. A half turn leaves Radial's digest unchanged, since its
   correlation looks for the profile at every shift. The two color hashes do not see the
   turn at all, and they are the only ones that survive a quarter turn or a mirror.
-- **Crops.** On the [quality record](../benchmarks/quality.md), a 5% crop
-  leaves 99% of dHash copies and 93.5% of BMH copies within their thresholds
-  at a false-accept rate of at most 0.1%.
+- **Crops.** A 5 % crop is no reason to leave pHash: on the
+  [quality record](../benchmarks/quality.md), pHash, dHash and Radial each find at least
+  99 % of such copies at a false-accept rate of at most 0.1 %. After a 20 % crop the median
+  photograph is at Radial's cutoff and well past pHash's.
 - **Photographs or patterns.** For copies that are neither turned nor cropped, pHash
-  separates copies from different photographs best, with no pair of different
-  photographs inside its threshold, at the cost of aHash. On the synthetic images, which
-  are checkerboards, stripes, rings and discs, pHash is among the worst and BMH is the
-  best. The synthetic set has 24 images, and its numbers are the coarser of the two.
+  separates copies from different photographs best, at the cost of aHash: it finds 91 % of
+  the copies at a false-accept rate of at most 0.1 %, the most of the nine. On the
+  synthetic images, which are checkerboards, stripes, rings and discs, pHash separates
+  second worst and BMH best. The synthetic set has 24 images, and its numbers are the
+  coarser of the two.
 
 aHash, pHash and wHash share one area-average pass. Radial builds
 a separate grid that keeps the aspect ratio ([cost](#cost)).
@@ -157,19 +159,19 @@ units of their spread; the second panel is the share of pairs of different image
 the threshold accepting 95 % of the copies lets through as well
 ([Comparing hashes](comparing.md#choosing-a-threshold) has the curves behind it).
 
-![Two panels of bars, two bars per algorithm, one per corpus: d′ on the left, highest for pHash on the photographs and for BMH on the synthetic images; on the right, on a logarithmic axis, the share of different pairs within the 95 % threshold, from none for pHash on the photographs to above 10 % for pHash, Radial and ColorMoments on the synthetic images](../assets/generated/choosing/separation.light.svg#only-light)
-![Two panels of bars, two bars per algorithm, one per corpus: d′ on the left, highest for pHash on the photographs and for BMH on the synthetic images; on the right, on a logarithmic axis, the share of different pairs within the 95 % threshold, from none for pHash on the photographs to above 10 % for pHash, Radial and ColorMoments on the synthetic images](../assets/generated/choosing/separation.dark.svg#only-dark)
+![Two panels of bars, two bars per algorithm, one per corpus: d′ on the left, highest for pHash on the photographs and for BMH on the synthetic images; on the right, on a logarithmic axis, the share of different pairs within the 95 % threshold, from 4 of 19,900 for pHash on the photographs to above half for mHash on the photographs and wHash on the synthetic images](../assets/generated/choosing/separation.light.svg#only-light)
+![Two panels of bars, two bars per algorithm, one per corpus: d′ on the left, highest for pHash on the photographs and for BMH on the synthetic images; on the right, on a logarithmic axis, the share of different pairs within the 95 % threshold, from 4 of 19,900 for pHash on the photographs to above half for mHash on the photographs and wHash on the synthetic images](../assets/generated/choosing/separation.dark.svg#only-dark)
 
-- **On the photographs, pHash separates best**, then dHash; aHash, wHash, BMH and Radial
-  follow close together.
-- **On the synthetic images the order changes.** BMH leads, and pHash and Radial let
-  through more than a tenth of the different pairs. Which hash separates best is a
+- **On the photographs, pHash separates best**, then dHash, Radial and BMH.
+- **On the synthetic images the order changes.** BMH leads, then ColorHash, and the
+  95 % threshold of every other gray hash lets through more than a tenth of the different
+  pairs. Which hash separates best is a
   property of the collection as much as of the hash, and a collection of drawings or
   screenshots is worth measuring before the choice
   ([on your own collection](comparing.md#measuring-a-threshold-on-your-own-collection)).
-- **On the photographs, the color hashes and mHash separate least**: the color hashes
-  ignore the layout, so different photographs of similar colors land close, and mHash's
-  copies move far.
+- **mHash separates least, on both corpora**: its rotated, cropped and bordered copies land
+  among the different images. ColorMoments is next to last on the photographs: a color hash
+  ignores the layout, so different photographs of similar colors land close.
 
 ??? info "The numbers behind the chart"
 
@@ -201,11 +203,11 @@ pixel. The chart shows the first hash on a freshly loaded image, so that pass is
 with the time to decode the same JPEG marked for scale, as measured on the machine that
 built this site.[^cost]
 
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash and wHash equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.light.svg#only-light)
-![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: ColorMoments cheapest at both sizes, aHash, pHash and wHash equal and close above it, dHash a little above them on the large image, Radial near the area hashes on the large image, ColorHash and mHash above them](../assets/generated/choosing/cost.dark.svg#only-dark)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: aHash, dHash, pHash, wHash and BMH equal and cheapest at both sizes, Radial close above them on the large image, ColorMoments, mHash and ColorHash further above](../assets/generated/choosing/cost.light.svg#only-light)
+![Two panels of bars, one per image size, the time of each algorithm on a logarithmic axis with the decoding time dashed: aHash, dHash, pHash, wHash and BMH equal and cheapest at both sizes, Radial close above them on the large image, ColorMoments, mHash and ColorHash further above](../assets/generated/choosing/cost.dark.svg#only-dark)
 
 aHash, pHash and wHash share area sums. Default BMH and dHash each use a
-separate grid. ColorMoments projects every color pixel onto three axes, while
+separate grid, at the same cost. ColorMoments projects every color pixel onto three axes, while
 mHash combines blur and resampling in a single filter.
 
 Computed together, through [`ph_compute_multi()`](../api/hash64.md#ph_compute_multi) or one
@@ -235,14 +237,14 @@ decoding and the hash together ([measured](preparation.md#decoding-at-a-reduced-
 
 ## Cost against separation
 
-![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial near the area hashes on cost; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.light.svg#only-light)
-![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; aHash, wHash and BMH beside it lower down; ColorMoments a little further left and low; dHash a little to the right; Radial near the area hashes on cost; ColorHash and mHash to the right and lowest](../assets/generated/choosing/map.dark.svg#only-dark)
+![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; dHash, BMH, aHash and wHash below it at the same cost; Radial a little to the right; ColorMoments, mHash and ColorHash further right and lower](../assets/generated/choosing/map.light.svg#only-light)
+![A scatter of nine labeled points: time on the large image on a logarithmic axis against d′ on the photographs. pHash sits at the top left, best separated; dHash, BMH, aHash and wHash below it at the same cost; Radial a little to the right; ColorMoments, mHash and ColorHash further right and lower](../assets/generated/choosing/map.dark.svg#only-dark)
 
 On the photographs, one of the cheapest hashes is also the best separated: pHash is at the
-top left, and nothing to the right of it separates better; ColorMoments, a little cheaper,
-separates far worse. An algorithm further right is worth its time only for an edit the
-cheap four do not survive, a crop or a half turn for Radial, a change of color for
-ColorHash. On the synthetic images the top left belongs to BMH, at the same cost.
+top left, and nothing to the right of it separates better. An algorithm further right is
+worth its time only for an edit the cheap five do not survive, a large crop or a half turn
+for Radial, a change of color for ColorHash. On the synthetic images the top left belongs
+to BMH, at the same cost.
 
 ## Summary
 

@@ -244,7 +244,7 @@ This is where dHash earns its place beside aHash. Its copies sit a little furthe
 the original, so the threshold is higher; but on the photographs, different images are
 spread more tightly around 32, and the gap between the two is wider than aHash's, with
 fewer different pairs inside the threshold. On the synthetic images, where its copies
-move more, the order is reversed.
+move more, the gap is only a little wider than aHash's.
 
 ??? info "The numbers behind the charts"
 
@@ -310,15 +310,14 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/dhash/edits.light.svg#only-light)
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/dhash/edits.dark.svg#only-dark)
 
-- **A patch** changes the differences only along the rows it crosses: over 4 % of the
-  frame nearly every edited photograph still passes for a copy, over 16 % fewer than
-  half do.
+- **A patch** changes the differences only along the rows it crosses: even over 16 % of
+  the frame nearly every edited photograph still passes for a copy.
 - **Turning the hue** hardly moves the hash on photographs, whose muted colors keep their
   luminance under a hue rotation, which keeps each pixel's saturation and brightest
   channel. On the flat, saturated colors of the synthetic images it moves the hash far.
 - **A turn or a mirror image** moves the hash as far as an unrelated image. A mirror
   reverses the direction of every difference along a row, so even the edit that keeps
-  the most of the picture's layout leaves no bit to rely on.
+  the most of the picture's layout leaves little to rely on.
 
 ??? info "The numbers behind the chart"
 

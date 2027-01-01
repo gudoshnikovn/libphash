@@ -45,14 +45,12 @@ What the panels show, family by family:
 - **aHash and dHash.** imagehash uses Pillow’s Lanczos filter for both grids.
   libphash averages by area for aHash and follows that step with Lanczos3 for
   dHash. Both dHash implementations find about 89% of copies.
-- **wHash.** In revision 1, 47 product photographs on white backgrounds shared
-  an all-zero hash. Their 1,081 pairs exceeded the false-positive budget even at
-  distance zero. Revision 2 keeps cells equal to the median together and sets
-  their bits only when that brings the total closer to 32. This preserves the
-  outlines of products on white backgrounds. At a distance of at most three bits,
-  libphash now finds 80.8% of copies. At 95% recall, the false-positive rate
-  rises from 16.1% to 18.0%. Imagehash removes the image mean
-  by default, which can split ties through floating-point rounding.
+- **wHash.** Both find about 80% of the copies. A product on a white background
+  gives a grid whose median is white, and a hash that set no bit for the equal
+  cells would be 0 for all of them. libphash gives cells equal to the median one
+  bit, set when that brings the count closer to 32, which keeps the outline.
+  imagehash removes the image mean by default, which can split ties through
+  floating-point rounding.
 - **mHash.** OpenCV's finds more copies, keeping the turned and cropped ones that
   libphash's and pHash's lose. Its kernel is not the Marr–Hildreth operator:
   `getMHKernel()` computes `(2 - a) * exp(a / 2)` where pHash's `GetMHKernel()` computes
@@ -60,7 +58,7 @@ What the panels show, family by family:
   the filter a smoothing one instead of an edge detector. libphash and pHash, which follow
   the operator, find the same share.
 - **BMH and Radial.** BMH with overlapping blocks finds 87% of copies.
-  Radial revision 2 finds 90.7% of the copies against OpenCV's 84.3%. OpenCV
+  libphash's Radial finds 90.7% of the copies against OpenCV's 84.3%. OpenCV
   keeps more of the rotations (90.5% versus 85%), while libphash keeps more
   aspect changes (88.5% versus 30%). The original
   pHash's Radial finds almost none: its `ph_crosscorr()` divides by the variance of the
@@ -104,9 +102,10 @@ What the panels show, family by family:
 
 Most of the time on the large photograph is the decoding, which every library pays: at
 20 megapixels the cheap hashes of libphash, OpenCV and imagehash cost about the same. The
-differences are in the work after it. The timing record and the time axis of
-the chart above still use revision 1 of Radial and wHash. For Radial revision 2, see the
-[hash-only measurements](../theory/radial.md#cost).
+differences are in the work after it. The times of libphash in this table and on the time
+axis of the chart above are those of revision 1 of every algorithm, as in release 2.0.3.
+dHash, mHash, Radial and ColorMoments take less at revision 2; the
+[hash-only measurements](../theory/choosing.md#cost) have their times.
 
 The JPEG timings use full resolution. With libjpeg-turbo you can
 [request a smaller decode](performance.md#making-it-cheaper) before hashing.

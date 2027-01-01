@@ -11,7 +11,7 @@
 [Python binding](https://gudoshnikovn.github.io/python-libphash/)
 
 A perceptual image hashing library in C: nine algorithms, native SIMD-accelerated
-JPEG/PNG/WebP decoders, and a hash of a 400×400 photo in 0.05 ms after a 0.24 ms decode
+JPEG/PNG/WebP decoders, and a hash of a 400×400 photo in 0.03 ms after a 0.24 ms decode
 (numbers under "Performance" below).
 
 The [documentation site](https://gudoshnikovn.github.io/libphash/) explains how each algorithm works, with figures and
@@ -25,10 +25,10 @@ reference generated from `include/libphash.h`.
 - **Choose an algorithm, or understand one** — [Choosing an algorithm](https://gudoshnikovn.github.io/libphash/theory/choosing/)
   on the site, and a page per algorithm from there.
 
-**Upgrading from 1.x?** See the [changelog](https://gudoshnikovn.github.io/libphash/project/changelog/) for what changed and
-the [migration guide](https://gudoshnikovn.github.io/libphash/guide/migration/) for what to do about it — 2.0.0 changes some hash values
-silently (no error, no warning), most importantly because EXIF auto-orientation is now
-on by default.
+**Upgrading with stored hashes?** Read the [migration guide](https://gudoshnikovn.github.io/libphash/guide/migration/) first: hash
+values change between 1.x and 2.0 and, for six of the nine algorithms, between 2.0 and
+2.1, and comparing an old hash with a new one gives no error by itself. The
+[changelog](https://gudoshnikovn.github.io/libphash/project/changelog/) lists every change.
 
 ## What this library is for
 
@@ -67,7 +67,7 @@ and [Algorithm provenance](https://gudoshnikovn.github.io/libphash/algorithm-pro
 * **Multiple Algorithms**: `aHash`, `dHash`, `pHash` (DCT-based), `wHash` (Wavelet), `mHash`, `BMH`, `Radial`, `ColorHash`, and `ColorMoments`. Every one of them is traced to its source in the [references](https://gudoshnikovn.github.io/libphash/references/), and every known divergence from that source is written down in [Algorithm provenance](https://gudoshnikovn.github.io/libphash/algorithm-provenance/).
 * **High-Performance Decoders**: Built-in support for `libjpeg-turbo`, `libpng`, and `libwebp` with SIMD acceleration (NEON/SSE) and `mmap` optimization.
 * **Broad Format Fallback**: JPEG/PNG/WebP are decoded by the SIMD-accelerated native backends above; anything else — BMP, GIF, TGA, PSD, HDR, PNM — falls back to the bundled `stb_image` decoder automatically, no configuration needed. Not covered: TIFF (unsupported by `stb_image`) and animated GIF beyond the first frame (only the first frame is hashed). Animated WebP is rejected outright (not decoded to a frame) when the native WebP backend is in use.
-* **Fast Grayscale Loading**: Native decoders can perform grayscale conversion during decompression: 47 ms instead of 54 ms for a 20-megapixel JPEG, and one byte per pixel instead of three.
+* **Fast Grayscale Loading**: Native decoders can perform grayscale conversion during decompression: 50 ms instead of 56 ms for a 20-megapixel JPEG, and one byte per pixel instead of three.
 * **Zero-Fragmentation Arena**: Optimized context-based **Arena Allocator** for internal operations, ensuring predictable performance in high-load environments.
 * **Decompression-Bomb Protection**: Images are rejected with `PH_ERR_IMAGE_TOO_LARGE` before any pixel buffer is allocated if they exceed a configurable pixel-count limit (256 Mi = 268,435,456 pixels by default; tune or disable via `ph_context_set_max_pixels()`).
 * **Automatic EXIF/WebP Orientation**: on by default — a hash describes what a viewer displays, not the raw sensor buffer. Opt out with `ph_context_set_auto_orient(ctx, 0)` if you need hashes of the stored (unrotated) pixels, e.g. to match hashes stored by 1.x; see the [migration guide](https://gudoshnikovn.github.io/libphash/guide/migration/).
@@ -88,11 +88,11 @@ Release build with the bundled decoders, one thread, minimum of 5–300 runs):
 | | 400×400 JPEG | 5472×3648 JPEG (20 Mpx) |
 | --- | --- | --- |
 | decode | 0.24 ms | 56 ms |
-| ColorMoments | 0.02 ms | 2.3 ms |
-| aHash, pHash, wHash, BMH | 0.05 ms each | 2.6 ms each |
-| dHash | 0.06 ms | 6.3 ms |
+| aHash, dHash, pHash, wHash, BMH | 0.02–0.03 ms each | 2.4 ms each |
+| ColorMoments | 0.06 ms | 7.1 ms |
 | ColorHash | 0.13 ms | 17 ms |
-| mHash, Radial | 0.94, 0.38 ms | 34, 3.2 ms |
+| Radial | 0.39 ms | 3.2 ms |
+| mHash | 0.88 ms | 11 ms |
 
 A hash's cost grows with the image's pixel count, since the reduction to its working size
 reads every pixel; for large JPEGs `ph_context_set_decode_scale()` cuts both. The batch API
@@ -219,10 +219,10 @@ int main(void) {
 }
 ```
 
-Full, compiling versions of this and five more — comparing two images, the digest
-algorithms and their metrics, batch hashing, error handling, a CMake consumer — are in
-[`examples/`](examples/README.md). CI builds and runs them against the current header in
-every run.
+Full, compiling versions of this and more — comparing two images, the digest
+algorithms and their metrics, batch hashing, searching a collection, error handling, a
+CMake consumer — are in [`examples/`](examples/README.md). CI builds and runs them against
+the current header in every run.
 
 ### Compiling & Linking
 

@@ -1,18 +1,24 @@
 ---
 title: 'Hashing many images in parallel'
-description: 'Hash many images on a thread pool with ph_hash_files() and ph_hash_buffers(): the code, the options, the results, how many workers to run and their memory.'
+description: 'Hash many images on a thread pool with ph_batch_t, take the results out, compare them with a query in one call, and choose the workers and their memory.'
 ---
 
 # Hashing many files
 
+A batch hashes many images on a pool of worker threads. Which call to take:
+
+| To do | Call |
+|---|---|
+| Hash files, buffers or pixels with any of the nine algorithms | [`ph_batch_t`](#several-algorithms-per-image) |
+| Take the 64-bit hashes out as `uint64_t` | [`ph_batch_get_hashes()`](../api/batch.md#ph_batch_get_hashes) |
+| Find the stored hashes close to a query | [`ph_hamming_distance_within()`](#compare-a-collection) |
+| Compare a query with the digests of a whole column | [`ph_digest_column_compare_many()`](#read-packed-data-directly) |
+| Compute several digests of one loaded image | [`ph_compute_digests()`](#one-loaded-image) |
+| Compute only the four 64-bit hashes, in an array of items | [`ph_hash_files()`](#four-64-bit-hashes) |
+
 ## Several algorithms per image
 
-For an image already loaded in a context, call `ph_compute_digests(ctx, algorithms, count,
-digests, statuses)`. Allocate one `ph_digest_t` and one `ph_error_t` per request. Check
-the return code first, then each status. A grayscale load can yield a valid pHash and
-`PH_ERR_REQUIRES_COLOR` for ColorMoments in the same call.
-
-For a collection, [create a batch](../api/batch.md#ph_batch_create) with any distinct
+[Create a batch](../api/batch.md#ph_batch_create) with any distinct
 selection of the nine algorithms. Each worker loads an image once and computes the
 selection in order. Read a result by input index and algorithm ID. The copy returned by
 `ph_batch_get_digest()` survives `ph_batch_free()`. Use `ph_digest_to_hex()` for text.
@@ -32,6 +38,13 @@ for the load result and saved file error. A load failure appears in every column
 index. A hash failure affects only its own slot. Failed slots contain zeros. To search
 the 64-bit hashes of a batch, see [Compare a collection](#compare-a-collection). To read a
 whole column without copying it, see [bindings](bindings.md#batch-results).
+
+### One loaded image
+
+For an image already loaded in a context, call `ph_compute_digests(ctx, algorithms, count,
+digests, statuses)`. Allocate one `ph_digest_t` and one `ph_error_t` per request. Check
+the return code first, then each status. A grayscale load can yield a valid pHash and
+`PH_ERR_REQUIRES_COLOR` for ColorMoments in the same call.
 
 ### Budgeting a run
 
@@ -187,13 +200,11 @@ No context, batch object or array of expanded digests is needed.
 
 ## Four 64-bit hashes
 
-A collection of images is hashed one image at a time, and the images are independent of
-each other: the work divides across threads with nothing to share.
+When the four 64-bit hashes are all you need, two calls do without a batch object.
 [`ph_hash_files()`](../api/batch.md#ph_hash_files) and
 [`ph_hash_buffers()`](../api/batch.md#ph_hash_buffers) take an array of files or encoded
-buffers and hash them on a pool of worker threads. This page shows a batch in code, what
-the plain call decides for you and how the `_ex` variants change it, how to read the
-results, how many workers to run, measured, and what they hold in memory.
+buffers and write each image's hashes and status into its item. The sections on
+[workers](#how-many-workers) and [memory](#memory) below hold for a `ph_batch_t` as well.
 
 ### A batch in one call
 

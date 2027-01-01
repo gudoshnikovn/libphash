@@ -329,7 +329,7 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 
 - **A patch** moves pHash further than the area hashes. Every DCT coefficient of the block
   is a sum over the whole 32×32 grid, so a change anywhere reaches all 64 of them;
-  over 16 % of the frame few edited photographs pass for copies.
+  over 16 % of the frame about one edited photograph in five no longer passes for a copy.
 - **Turning the hue** hardly moves the hash on photographs, whose muted colors keep their
   luminance under a hue rotation. On the flat, saturated colors of the synthetic images
   it moves the hash far.
@@ -375,8 +375,8 @@ from the original:
 So the DCT does not make copies closer: on every corpus they sit further from the
 original than aHash's, and the threshold that keeps 95 % of them is higher. What it buys
 is in the different images. On the photographs the gap between copies and different
-images is much wider than aHash's, and the threshold lets no pair of different
-photographs through; on the synthetic images the order is reversed:
+images is much wider than aHash's, and the threshold lets only 4 of the 19,900 pairs of
+different photographs through; on the synthetic images the order is reversed:
 
 --8<-- "docs/assets/generated/phash/vs-ahash-separability.md"
 
@@ -452,8 +452,8 @@ corpora, with the sizes 2 and 3 computed the same way, although the library refu
 
 - **On the photographs every smaller block separates worse.** Fewer patterns leave
   fewer ways for two photographs to differ: *d′* falls at each step down, and at 4 the
-  threshold that keeps 95 % of the copies lets through a share of different pairs that
-  8 does not.
+  threshold that keeps 95 % of the copies lets through a tenth of the different pairs,
+  where at 8 it lets through 4 of 19,900.
 - **Below 4 the hash is degenerate.** A 2×2 block leaves three AC bits, and most
   photographs share one of a handful of hashes; a 3×3 block still lets many different
   photographs collide. That is why 4 is the lower bound.

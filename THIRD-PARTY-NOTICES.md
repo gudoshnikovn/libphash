@@ -10,6 +10,7 @@ While **libphash** itself is licensed under the **MIT License**, the following c
 
 * **Project:** [https://libjpeg-turbo.org/](https://libjpeg-turbo.org/)
 * **License:** IJG License (with the zlib License for the SIMD code)
+* **Version:** 3.2.2, unmodified (git submodule, commit `1c00544ba99ec151c3f4aa3c93c099f9079950cc`)
 
 libphash links libjpeg-turbo's **libjpeg API library** (`jpeg-static`, installed as
 `phash_jpeg`). That library is covered by the IJG (Independent JPEG Group) License, whose
@@ -29,6 +30,7 @@ contains the library:
 
 * **Project:** [http://www.libpng.org/pub/png/libpng.html](http://www.libpng.org/pub/png/libpng.html)
 * **License:** libpng License 2.0
+* **Version:** 1.6.59, unmodified (git submodule, commit `cd952f49f95bb27154ae77dbb103032d95f6e580`)
 
 PNG Reference Library License version 2 (`vendor/libpng/LICENSE`, which also carries
 the version 1 terms for older libpng releases):
@@ -78,6 +80,7 @@ Copyright (c) 2017 Sean Barrett.
 
 * **Project:** [https://developers.google.com/speed/webp/](https://developers.google.com/speed/webp/)
 * **License:** BSD 3-Clause License
+* **Version:** 1.6.0, unmodified (git submodule, commit `4fa21912338357f89e4fd51cf2368325b59e9bd9`)
 
 Copyright (c) 2010, Google Inc. All rights reserved.
 
@@ -94,6 +97,8 @@ Redistribution and use in source and binary forms, with or without modification,
 * **Project:** [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize)
 * **License:** MIT / Unlicense
 * **Vendored version:** v2.51, **locally modified** (`vendor/stb_image_resize2.h`, SHA-256 `fa232e38d4c4c05e915e8ca2e493943129dc6dabcc988ede3b82ffd8e47adc94`; upstream path `nothings/stb_image_resize/main/stb_image_resize2.h`; upstream commit `a4f303e34a92d1410d510cbe85a1781ce4b8c9fd`; upstream SHA-256 `9a653683b5fafba0f5c7911d163ede7d92c64dcd1e482407bd8b44aa155925ce`; local patch: `vendor/patches/stb_image_resize2.h.patch`)
+
+**Modifications by the libphash authors:** a static variable that only upstream's tests read is removed, so that concurrent resizes do not write to shared memory, and two four-byte writes of the SIMD output go through `memcpy()`, since a row of bytes may start at any address. Each change is marked in the file with `/* libphash local patch (not upstream): ... */`, and the whole change is `vendor/patches/stb_image_resize2.h.patch`.
 
 ```text
 This software is available under 2 licenses -- choose whichever you prefer.
@@ -141,6 +146,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 * **Project:** [https://github.com/zlib-ng/zlib-ng](https://github.com/zlib-ng/zlib-ng)
 * **License:** zlib License
+* **Version:** 2.3.3, unmodified (git submodule, commit `12731092979c6d07f42da27da673a9f6c7b13586`)
 
 (C) 1995-2024 Jean-loup Gailly and Mark Adler
 
@@ -187,9 +193,9 @@ provided that this notice is preserved. Optimized by Bruce D. Evans. (`s_cbrt.c`
 | **zlib-ng** | `vendor/zlib-ng` | zlib License |
 | **FDLIBM** | `src/detmath.c` | FDLIBM notice |
 
-Everything except the two `stb_*.h` files is a git submodule, so its exact revision is
-recorded in the repository and `git submodule status` prints it. The two stb headers are
-copied into `vendor/` instead, which is why their versions and hashes are written out
-above. Only `stb_image.h` carries a local patch, documented in `docs/development.md`.
+The four libraries in directories of their own are git submodules, each at an upstream
+release tag; `git submodule status` prints the commits named above. The two stb headers are
+copied into `vendor/`, each with a local patch described in its section and in
+`docs/development.md`.
 `scripts/vendor/check_stb_patches.sh` verifies each pinned download and compares the
 result after any recorded patch with the vendored file byte for byte.

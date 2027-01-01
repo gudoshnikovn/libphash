@@ -136,15 +136,17 @@ chart below:
 
 --8<-- "docs/assets/generated/ahash/reductions.md"
 
-- **The nearest pixel** lets 64 pixels decide the hash. A rotation, a crop, a downscale or
-  a blur changes which pixels those are, and its copies spread so far that the threshold
-  that keeps 95 % of them takes in many different pairs.
+- **The nearest pixel** lets 64 pixels decide the hash. A downscale, a blur, a rotation or
+  a crop changes which pixels those are, and moves the hash of a photograph several times
+  further than it moves an area average. An added border moves it less, and since border
+  and screenshot set the threshold, its *d′* is the highest in this table.
 - **The Mitchell filter** moves copies of a photograph about as little as the area
   average, and separates different photographs a little less well. On the synthetic
   images it keeps part of the fine patterns that the area average cancels within a cell,
   and noise, blur and JPEG move what it keeps.
-- **The exact area average** separates best on both corpora. It is also shared: pHash
-  and wHash reduce from the same cached pass over the image.
+- **The exact area average** keeps the recompressed, scaled and blurred copies, the common
+  ones, within a bit of the original on photographs. It is also shared: pHash and wHash
+  reduce from the same cached pass over the image.
 
 ??? info "The numbers behind the table"
 
@@ -281,8 +283,8 @@ unrelated hashes are expected to fall. The dashed line is the distance that acce
 the copies, and its label says how many different pairs it would accept as well: that is
 the price of the threshold. *d′* sums up the gap in one number, the distance between the
 two means in units of their spread: above about 1 the distributions are usefully apart.
-On the photographs the two barely touch; the synthetic images, built to be hard, overlap
-more.
+The two overlap on both corpora: on the photographs that threshold takes in a tenth of the
+different pairs, on the synthetic images, built to be hard, a third.
 
 ??? info "The numbers behind the charts"
 
@@ -349,8 +351,7 @@ copies, in each corpus's color: an edited image below it would be taken for a co
 ![Bits that differ from the original for a patch, a hue rotation, and turns and a mirror, median and middle half over each corpus, against the threshold that accepts 95 % of copies](../assets/generated/ahash/edits.dark.svg#only-dark)
 
 - **A patch** changes only the cells it covers, and moves the hash in proportion to its
-  area: over 4 % of the frame most edited photographs still pass for copies, over 16 %
-  most do not.
+  area: about 7 bits over 16 % of the frame, well within the threshold.
 - **Turning the hue** hardly moves the hash on photographs. A hue rotation keeps each
   pixel's saturation and its brightest channel, and on the muted colors of most
   photographs the luminance barely changes. The synthetic images are flat, saturated

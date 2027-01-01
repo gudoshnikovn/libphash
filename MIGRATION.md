@@ -2,29 +2,100 @@
 
 ## From 2.0 to 2.1
 
-Existing 64-bit batch calls and structures remain available. For other algorithms or
-independent statuses, use [a reusable batch](https://gudoshnikovn.github.io/libphash/guide/batch/) or `ph_compute_digests()`
-on a loaded image. Select results by algorithm ID and check each status even when the
-run succeeds.
+A program written for 2.0 compiles against 2.1. What needs work is stored hashes: six of
+the nine algorithms compute new values. Before upgrading, go through the steps that apply
+to you.
 
-To replace a loop that compares one 64-bit hash with many, use
-`ph_hamming_distance_within()` for the matches within a distance or
-`ph_hamming_distance_many()` for every distance, one byte each. For digests, use
-`ph_digest_column_compare_many()` and allocate both scores and statuses. A failed
-comparison writes NaN in its slot.
-Existing scalar functions retain their output behavior.
+1. [Recompute](#which-hashes-to-recompute) the stored hashes of six algorithms.
+2. [Mark](#digests-you-keep-from-20) the digests you keep from 2.0 as revision 1.
+3. Upgrade every program that [reads digest text](#digest-text) before any that writes it.
+4. Check your [files and calls](#files-and-calls): PIC images, Windows paths, error
+   messages.
 
-On Windows, pass UTF-8 to `ph_load_from_file()`, `ph_hash_files()` and
-`ph_hash_files_ex()`. ASCII paths work unchanged. Convert UTF-16 with
-`WideCharToMultiByte(CP_UTF8, ...)`. If your application uses a legacy code
-page, decode with that code page first. There is no ANSI fallback. Invalid
-UTF-8 produces `PH_ERR_IO` before the file is opened. POSIX paths are unchanged.
+### Which hashes to recompute
 
-Copy `ph_get_last_error_message(ctx)` and read `ph_get_last_os_error(ctx)`
-immediately after a failure. In 2.0 only loads replaced the message. In 2.1
-any call returning `ph_error_t` on the same context replaces both diagnostics,
-including a successful hash or configuration query. Existing checks for
-`PH_ERR_IO` still work.
+| Algorithm | Stored by 2.0 |
+|---|---|
+| aHash, pHash, ColorHash | keep |
+| dHash, wHash, mHash, BMH, Radial, ColorMoments | recompute |
+| any algorithm, on a Radiance HDR file (`.hdr`) | recompute |
+
+Recompute both sides of a comparison, the collection and the queries. Thresholds carry
+over least for Radial, whose default parameters changed, and ColorMoments, whose distances
+are on a new scale. Choose them anew from the
+[table of cutoffs](https://gudoshnikovn.github.io/libphash/benchmarks/quality/).
+
+If your code passes Radial's 2.0 defaults explicitly,
+`ph_context_set_radial_params(ctx, 180, 128, 3.5f)`, it keeps those parameters, and its
+digests differ from those of a context with the defaults of 2.1. Drop the call, or pass
+`180, 0, 1.0f`.
+
+### Digests you keep from 2.0
+
+**The library compares a digest saved by 2.0 with a new one without an error, and for the
+six algorithms the score is wrong.** A digest of 2.0 does not say which algorithm and
+revision made it: both fields are 0, and 0 turns the check off. In a collection that holds
+both, an image can score as a stranger to itself.
+
+Everything 2.0 computed is revision 1. Write that into the digest when you read it, and
+store it back:
+
+```c
+const char *stored = "histogram:ff00"; /* text written by 2.0 */
+ph_digest_t kept;
+char text[PH_DIGEST_HEX_BUFFER_SIZE];
+if (ph_digest_from_hex(stored, &kept) == PH_SUCCESS && kept.revision == 0) {
+    kept.algorithm = PH_ALGO_COLOR_HASH; /* the algorithm that computed it */
+    kept.revision = 1;                   /* the revision of every algorithm in 2.0 */
+    if (ph_digest_to_hex(&kept, text, sizeof(text)) == PH_SUCCESS) {
+        printf("%s\n", text); /* color_hash.1:histogram:ff00 */
+    }
+}
+```
+
+A marked digest of a changed algorithm is then refused next to a new one:
+`ph_digest_compare()` returns `PH_ERR_REVISION_MISMATCH`, and `ph_hamming_distance_digest()`
+and `ph_l2_distance()` return -1. A marked ColorHash digest compares as before. The same
+two assignments serve a collection of raw `ph_digest_t` structs.
+
+A `uint64_t` hash has no room for a revision. Store `ph_algorithm_revision()` in a column
+next to it, 1 for every hash that 2.0 computed, and compare only hashes of equal revision.
+
+### Digest text
+
+`ph_digest_to_hex()` puts the algorithm and the revision in front:
+
+| Version | Text |
+|---|---|
+| 2.0 | `histogram:ff00…` |
+| 2.1 | `color_hash.1:histogram:ff00…` |
+
+- **2.0 cannot read the text of 2.1.** Its `ph_digest_from_hex()` returns
+  `PH_ERR_INVALID_ARGUMENT`. Upgrade the readers first. 2.1 reads both forms.
+- **Do not compare texts or struct bytes across versions.** The text of 2.0 never equals
+  the text of 2.1, even for an unchanged algorithm, so a unique index or an exact lookup
+  finds nothing. Rewrite the stored texts as above.
+- **The text is longer.** Check the width of a database column:
+  `PH_DIGEST_HEX_BUFFER_SIZE` is 288, and was 270.
+
+### Files and calls
+
+- **PIC.** Softimage PIC files no longer load: `PH_ERR_UNSUPPORTED_FORMAT`. Convert them to
+  PNG first.
+- **Windows paths.** `ph_load_from_file()`, `ph_hash_files()` and `ph_hash_files_ex()` take
+  UTF-8, in place of the ANSI code page. ASCII paths work unchanged. Convert UTF-16 with
+  `WideCharToMultiByte(CP_UTF8, ...)`. Invalid UTF-8 gives `PH_ERR_IO`.
+- **Error messages.** Copy `ph_get_last_error_message(ctx)` right after the failure. In 2.0
+  only a load replaced it; in 2.1 every call that returns `ph_error_t` on the context does,
+  also a successful one.
+- **Deprecated functions.** `ph_can_use_jpeg()`, `ph_can_use_png()`, `ph_can_use_webp()` and
+  `ph_get_build_info()` draw a compiler warning, which `-Werror` turns into an error. Read
+  the fields `native_jpeg`, `native_png`, `native_webp` and `description` of
+  `ph_get_build_features()` instead.
+
+New in 2.1, and optional: [reusable batches](https://gudoshnikovn.github.io/libphash/guide/batch/)
+of any algorithms, and [searches](https://gudoshnikovn.github.io/libphash/guide/storing/) that
+compare one query with a whole collection in one call.
 
 ## From 1.x to 2.0
 

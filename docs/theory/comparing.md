@@ -55,7 +55,7 @@ only `data` and `size` gets no check, and no error either.
 
 ## Bits: Hamming distance and similarity
 
-Six algorithms set bits, and two of their hashes are compared by the number of bit
+Six algorithms set bits, and two hashes of one algorithm are compared by the number of bit
 positions in which they differ, the **Hamming distance**. Over a digest of $n$ bytes,
 
 $$
@@ -78,9 +78,9 @@ Two hashes of unrelated images differ in about half of their bits, whatever the 
 on both corpora, the median distance between different images is half of the 64, 256 or
 576 bits, or within a few bits of it. The similarity puts every length on that one scale,
 1 for identical and about 0.5 for unrelated. It does not make thresholds comparable,
-though: how close a copy comes depends on the algorithm, and [below](#choosing-a-threshold)
-a copy of an mHash digest scores barely above 0.5 where a copy of an aHash scores above
-0.9.
+though: how close a copy comes depends on the algorithm. On the photographs
+[below](#choosing-a-threshold), accepting 95 % of the copies takes a similarity of 0.49 for
+mHash and 0.77 for BMH.
 
 ## Radial: peak correlation
 
@@ -114,8 +114,8 @@ with a citation behind it, not a value measured for a collection. On the two cor
 
 --8<-- "docs/assets/generated/comparing/radial-reference.md"
 
-On the photographs 0.9 accepts nearly every copy and lets very few different pairs
-through. On the synthetic images it accepts fewer copies than the threshold below that is
+On the photographs 0.9 accepts more than nine copies in ten and lets very few different
+pairs through. On the synthetic images it accepts fewer copies than the threshold below that is
 set for 95 % of them, and more different pairs than on the photographs.
 
 ## Histograms: intersection
@@ -156,6 +156,14 @@ number of bytes is refused, as half a number.
 
 ## Choosing a threshold
 
+**To start, take the cutoff of your algorithm from the
+[quality record](../benchmarks/quality.md#operating-point-at-far--10³).** It lets through at
+most one in a thousand pairs of different photographs and product pictures, and the table
+says which share of the copies it finds: 91 % for pHash at 13 bits. Then
+[measure your own collection](#measuring-a-threshold-on-your-own-collection). The rest of
+this section shows what a threshold trades, and uses another one: the threshold that
+accepts 95 % of the copies, whatever it lets through.
+
 A comparison becomes a decision when a threshold is placed on it: two images are the same
 when their score is at the threshold or closer. Every threshold accepts some share of the
 copies of an image and lets through some share of pairs of different images, and moving it
@@ -176,21 +184,23 @@ pages mark.
 
 --8<-- "docs/assets/generated/comparing/thresholds.md"
 
-- **The threshold belongs to the collection.** For every algorithm, the synthetic images
-  need a looser threshold than the photographs to accept 95 % of their copies, and that
-  threshold lets through a larger share of different pairs. The synthetic images are
+- **Accepting 95 % of the copies can cost too much.** On the photographs that threshold
+  lets through a tenth of the different pairs for aHash and wHash, and two thirds for
+  mHash. Use it to compare the algorithms, not as a default.
+- **The threshold belongs to the collection.** For every algorithm but mHash, the synthetic
+  images need a looser threshold than the photographs to accept 95 % of their copies, and
+  that threshold lets through a larger share of different pairs. The synthetic images are
   checkerboards, stripes, rings and discs: their copies move further than a photograph's,
   and their different images are more alike than two photographs are. A threshold
   measured on one collection is a guess on another.
-- **A similarity is not a threshold.** The similarity of the 95 % threshold runs from
-  little above the 0.5 of unrelated images, for mHash, to above 0.9, for aHash, wHash and
-  BMH on the photographs. One similarity cut applied to several algorithms is a different
+- **A similarity is not a threshold.** On the photographs the similarity of the 95 %
+  threshold runs from 0.49 for mHash, where unrelated images lie, to 0.77 for BMH. One
+  similarity cut applied to several algorithms is a different
   decision for each.
 - **The last copies are the dearest.** The table under the chart gives the threshold for
   90 %, 95 % and 99 % of the copies. For nearly every algorithm, on both corpora, the 99 %
   threshold lets through several times as many different pairs as the 95 % one: the copies
-  it adds are the hardest edits, and they sit among the different images. pHash on the
-  photographs lets through none at any of the three.
+  it adds are the hardest edits, and they sit among the different images.
 
 ??? info "The numbers behind the chart"
 
@@ -242,13 +252,15 @@ share of each edit's copies that it accepts:
 --8<-- "docs/assets/generated/comparing/by-edit.md"
 
 The copies left outside are the edits each algorithm's design does not absorb. On the
-photographs, for the hashes of the image's layout (aHash to BMH), they are the crop and the
-rotation, which move content between cells; for Radial, the rotation; for the two color
-hashes, brightness and gamma, which move colors between bins and shift the moments, while
-a rotation leaves them untouched. The synthetic images, with their checkerboards and
-stripes, add other misses, noise for pHash and mHash among them. A collection whose copies
-are never cropped can take a stricter threshold than these, and one whose copies lose more
-than the 5 % border removed here needs a looser one, or a hash that tolerates it.
+photographs, for the seven gray hashes, they are the border and the screenshot, which put
+the picture in a smaller part of the frame: each of the seven loses a quarter to a half of
+them, and next to nothing of the rest. ColorHash loses copies to brightness, noise and
+gamma, which move colors between bins, and ColorMoments to the border and the screenshot,
+whose added pixels count as colors. The synthetic images, with their checkerboards and
+stripes, add other misses, such as overlaid text for pHash. The border and the screenshot also
+set the thresholds: a collection whose copies have no added borders can take a stricter one. The
+quality record has [the same table](../benchmarks/quality.md#recall-by-edit-at-far--10³) at
+its stricter cutoffs.
 
 ### Measuring a threshold on your own collection
 
@@ -275,9 +287,9 @@ A hash stored in a database or sent to another process goes as text.
   either case, with nothing before or after them.
 - [`ph_digest_to_hex()`](../api/text.md#ph_digest_to_hex) writes a digest as its
   algorithm and [revision](../api/algorithms.md#ph_algorithm_revision), its kind, and
-  its bytes, byte 0 first, each part ending in a colon: `mhash.1:bits:…`,
+  its bytes, byte 0 first, each part ending in a colon: `mhash.2:bits:…`,
   `radial.2:coefficients:…`, `color_hash.1:histogram:…`,
-  `color_moments.1:vector16:…`. [`ph_digest_from_hex()`](../api/text.md#ph_digest_from_hex)
+  `color_moments.2:vector16:…`. [`ph_digest_from_hex()`](../api/text.md#ph_digest_from_hex)
   requires the kind and restores it, the algorithm and the revision with the bytes, so two
   digests read back from storage are refused the wrong comparison exactly as two fresh
   ones are. A digest that states no revision, as one built by hand, has no algorithm part
