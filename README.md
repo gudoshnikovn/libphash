@@ -57,7 +57,7 @@ and [Algorithm provenance](https://gudoshnikovn.github.io/libphash/algorithm-pro
 
 ## Language Bindings
 
-* **Python**: [python-libphash](https://gudoshnikovn.github.io/python-libphash/) (`pip install python-libphash`), the official binding, released for every libphash release
+* **Python**: [python-libphash](https://gudoshnikovn.github.io/python-libphash/) (`pip install python-libphash`), the official binding
 * *More bindings (Node.js, Rust, Go) are in development.*
 
 ---
