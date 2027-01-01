@@ -551,22 +551,24 @@ nothing else:
 pHash has no paper. It is what the pHash library's `ph_dct_imagehash()` computes, written
 by Evan Klinger and David Starkweather; the two careful descriptions of it, Christoph
 Zauner's thesis (2010) and Neal Krawetz's "Looks Like It" (2011), are third parties
-describing that code. Zauner traces the choice of 64 low-frequency coefficients to a DCT
-video hash by Coskun and Sankur (2004). This implementation follows the code where it is
+describing that code. The construction goes back to a DCT video hash by Coskun and Sankur
+(2004). This implementation follows the code where it is
 unambiguous: the 32×32 reduction, the type-II DCT with Zauner's matrix, the 8×8 block at
 DCT(0,0), the median taken over the 63 AC coefficients only, and the strict `>`.
 
-Both written descriptions say the block leaves out DC, starting at DCT(1,1). The code
-does not: DC keeps its bit and loses only its vote on the median, and since it is always
-above that median, its bit is always set, so the hash is effectively 63 bits wide.
+In that code DC keeps its bit and has no vote on the median, and since it is above that
+median for any ordinary image, its bit is set and the hash is effectively 63 bits wide.
+Zauner describes a block that starts at DCT(1,1) instead, as pHash's code had it from 2008
+until May 2026.
 Moving the block to (1,1) would give all 64 bits information; measured, it trades the
 dead bit for coefficients that separate copies from different images worse, and the
 block stays where pHash's code has it.
 
 Three things differ from `ph_dct_imagehash()`. pHash smooths the image with a 7×7 mean
-filter before resizing; the exact area average here is a low-pass step of the same kind.
+filter and then picks the nearest pixels; the exact area average here is a low-pass step of the same kind.
 The margin of step 5 is this library's own, so the hash values are not pHash's. And the
-bit order, which no source specifies, is this library's choice. The comparison, with the
+bit order is this library's: the
+[reverse of pHash's](../algorithm-provenance.md#bit-order-against-phash-and-imagehash). The comparison, with the
 numbers behind each choice, is in
 [provenance § 3](../algorithm-provenance.md#3-phash--dct-based-hash).
 

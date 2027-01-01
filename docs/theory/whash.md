@@ -17,7 +17,7 @@ instead of the mean.
 |---|---|
 | **Call** | [`ph_compute_whash()`](../api/hash64.md#ph_compute_whash), or [`PH_HASH_WHASH`](../api/hash64.md#PH_HASH_WHASH) in [`ph_compute_multi()`](../api/hash64.md#ph_compute_multi) |
 | **Output** | 64-bit hash, compared with [`ph_hamming_distance()`](../api/compare.md#ph_hamming_distance) |
-| **Source** | none: the `whash` of Johannes Buchner's ImageHash library is the reference implementation ([provenance](../algorithm-provenance.md#4-whash--wavelet-hash)) |
+| **Source** | Dmitry Petrov's `whash` in Johannes Buchner's ImageHash library, 2016; no paper ([provenance](../algorithm-provenance.md#4-whash--wavelet-hash)) |
 --8<-- "docs/assets/generated/whash/cost-row.md"
 
 ## The steps
@@ -508,24 +508,27 @@ pair is:
 
 ## Where it comes from
 
-wHash has no paper. It is the `whash` of Johannes Buchner's ImageHash library, whose only
-reference is a blog post by Alexander Petrov; ImageHash is a third-party implementation,
-the closest thing to a specification there is. "Robust Image Hashing" by Venkatesan, Koon,
+wHash has no paper. It is the `whash` that Dmitry Petrov contributed to Johannes Buchner's
+ImageHash library in 2016 and described in a blog post; that code is the closest thing to a
+specification there is. "Robust Image Hashing" by Venkatesan, Koon,
 Jakubowski and Moulin (ICIP 2000) is an earlier wavelet-based hash, but a different
 algorithm: it draws statistics from randomly tiled wavelet bands under a secret key, which
 makes it a keyed hash, and a keyed hash cannot give the same value on every machine with
 no shared secret, the property this library is built on.
 
-With no source to conform to, wHash is judged by what can be measured: robustness,
+With no paper to conform to, wHash is judged by what can be measured: robustness,
 discrimination, and above all the separation of copies from different images, on this
 page and in the library's property tests
 ([methodology](../methodology.md#measurable-properties)).
 
-Three things differ from ImageHash's `whash`. The default mode fixes the grid at 16×16,
+Five things differ from ImageHash's `whash`. The default mode fixes the grid at 16×16,
 where ImageHash takes the largest power of two that fits the image; `PH_WHASH_FULL` takes
 that. The image is resampled by an area average, or a box filter in the full mode, where
 ImageHash uses Lanczos. And `remove_max_haar_ll`, on by default in ImageHash, has no
-effect here, for the reason above. The bit order, which nothing specifies, is this library's choice.
+effect here, for the reason above. Values equal to the
+median stay together, where ImageHash leaves their bits at 0. And the bit order is this
+library's: the
+[reverse of ImageHash's](../algorithm-provenance.md#bit-order-against-phash-and-imagehash).
 The comparison is in [provenance § 4](../algorithm-provenance.md#4-whash--wavelet-hash).
 
 --8<-- "docs/assets/generated/timing/footnote.md"

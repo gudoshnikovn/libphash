@@ -617,13 +617,14 @@ bit-vector comparison refuses a Radial digest:
 The radial variance hash is the algorithm of "Robust image hashing based on radial
 variance of pixels" by Christophe De Roover, Christophe De Vleeschouwer, Frédéric
 Lefèbvre and Benoît Macq (ICIP 2005), which improved the authors' earlier RASH. The paper
-is paywalled; its steps are known from Christoph Zauner's thesis (2010), which restates
-the method as pHash implements it: the variance along 180 lines, a DCT of that profile,
-the first 40 coefficients, and comparison by the peak of the cross-correlation with a
-threshold of 0.9. pHash supplies the standardization, gamma convention and quantization.
-The library uses the whole line as pHash does, with bilinear samples in place
-of a one-pixel strip. It also normalizes large images and uses the σ of 1
-reported by Zauner, while pHash defaults to 3.5. The comparison uses symmetric
+is paywalled; its steps are known from a workshop paper by the same authors, "Key-frame
+radial projection for robust video hashing" (2005), and from Christoph Zauner's thesis
+(2010), which describes pHash's implementation: the variance along 180 lines, a DCT of that profile,
+the first 40 coefficients, and comparison by the peak of the cross-correlation. pHash
+supplies the blur, the gamma, the standardization, the quantization and the threshold of
+0.9. The library uses the whole line, as the source defines it, with bilinear samples in
+place of a one-pixel strip. It also reduces large images, and takes σ = 1, which pHash's
+authors suggest. The comparison uses symmetric
 Pearson correlation. See [provenance § 7](../algorithm-provenance.md#7-radial--radial-variance-hash).
 
 --8<-- "docs/assets/generated/timing/footnote.md"

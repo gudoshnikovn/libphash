@@ -127,7 +127,7 @@ enforcement, content moderation, blocklists, checking the integrity of an image.
 literature has algorithms for that problem, and they are **keyed**, so that an attacker
 who cannot guess the key cannot aim at the hash. Venkatesan et al. 2000 ([VKJM00]) is the
 canonical example, and its key is not an optional extra: the paper calls its randomized
-rounding "the crucial source of randomness in the hash function's output". No such
+rounding "the crucial source of randomness (or entropy) in the hash function's output". No such
 algorithm is implemented here, because a keyed hash solves a different problem from the
 one this library is for.
 

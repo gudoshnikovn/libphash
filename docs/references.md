@@ -5,390 +5,234 @@ description: 'The papers, libraries and documents that aHash, dHash, pHash, wHas
 
 # References
 
-The sources this library's algorithms are built on. Every hash in `libphash` is someone
-else's algorithm; this file says whose, and where it is written down.
+The bibliography: every source the algorithms and their documentation rest on, where to
+find it, and whether it was read. What each source says, what the library does and where
+the two differ is in [Algorithm provenance](algorithm-provenance.md), which also has the
+[summary by algorithm](algorithm-provenance.md#attribution-at-a-glance).
 
-This is the bibliography. The analysis — what each source specifies, what this code
-does, and where they differ — is in
-[`algorithm-provenance.md`](algorithm-provenance.md). The two are meant to be read
-together: this file is what we cite, that file is what we concluded from it.
+- **Rank** is how far a source can decide what an algorithm is, 1 the strongest: see
+  [Source trust ranking](algorithm-provenance.md#source-trust-ranking).
+- **Read** says whether the text itself was read in full. Where it was not, the entry names
+  the source used in its place.
 
-## Reading other people's code, and the licenses on it
+The papers are not in the repository: most are copyrighted by their publishers. Local
+copies go into `papers/`, which git ignores.
 
-Several algorithms here have no paper, so the only way to know what they are is to read an
-implementation. Three appear throughout this document: **pHash** (GPL-3.0, with a separate
-commercial license), **OpenCV**'s `img_hash` module (Apache-2.0) and **ImageHash** (BSD).
+## Papers, theses and posts
 
-This library is MIT and contains **no third-party hashing code**. Every hash in
-`src/hashes/` is written from the specification; where the specification is somebody's
-program, it is written from a description of that program's behavior, not from its text.
-Those projects are read the way a paper is read.
+### [Z10]
 
-What is taken from them: what the method is, which constants it uses, what its defaults
-are, what it does on an edge case. Those are facts, they carry no copyright, and each is
-cited here precisely enough to be checked — file, function, and the parameter or the
-behavior in question.
+Christoph Zauner, **"Implementation and Benchmarking of Perceptual Image Hash Functions"**,
+Diplomarbeit, Upper Austria University of Applied Sciences, Hagenberg, July 2010.
 
-What is not taken: source text, the structure of a function, or documentation prose. Where
-this repository needs to state what another implementation does, it states it in words.
-Short attributed quotations from *papers and theses* are ordinary scholarly citation and
-appear throughout; quotations of *code* do not.
+- <https://www.phash.org/docs/pubs/thesis_zauner.pdf>, also at the
+  [Internet Archive](https://archive.org/details/thesis_zauner_Implementation_and_benchmarking_of_perceptual_image_hash_functions)
+- Rank 4 for the algorithms it describes, which are other people's · **Read**
+- Used for pHash (§3.1.1, §3.2.1), mHash (§3.1.2, §3.2.2), Radial (§3.1.3, §3.2.3) and BMH
+  (§3.1.4, §3.2.4)
 
-The vendored decoders under `vendor/` are a separate matter with their own licenses and are
-not covered here.
-
-
-## How to read the rank column
-
-| Rank | Meaning |
-|---|---|
-| 1 | Peer-reviewed paper, thesis or technical report by the algorithm's author |
-| 2 | Preprint or unrefereed write-up by the algorithm's author |
-| 3 | Code or prose published by the algorithm's author (including a blog post) |
-| 4 | Third-party description or implementation, including a thesis analyzing someone else's code |
-
-When two sources disagree, the lower-numbered rank wins. A rank-4 source is a hint about
-where to look; it is never the basis for a claim that this code is correct.
-
-**Read** says whether the source was retrieved and read in full. Several are behind IEEE
-and SPIE paywalls; for those, the restatement actually used is named. Nothing in this
-repository claims to follow a paper that nobody here has read without saying so.
-
-The papers themselves are not committed. They are copyrighted by IEEE, SPIE and others,
-and putting a PDF in a public repository redistributes it. Keep local copies in `papers/`,
-which is git-ignored; this file holds the citation and the DOI so anyone can fetch their
-own.
-
----
-
-## Primary sources
-
-### [Z10] Zauner 2010 — the most useful single source
-
-Christoph Zauner, **"Implementation and Benchmarking of Perceptual Image Hash
-Functions"**, Diplomarbeit, Upper Austria University of Applied Sciences, Hagenberg,
-July 2010.
-
-- PDF: <https://www.phash.org/docs/pubs/thesis_zauner.pdf>
-- Also at the Internet Archive:
-  <https://archive.org/details/thesis_zauner_Implementation_and_benchmarking_of_perceptual_image_hash_functions>
-- Rank 1 as a thesis; rank 4 for the algorithms it describes, which are other people's
-  (see [`algorithm-provenance.md`](algorithm-provenance.md), "Source trust ranking") ·
-  **Read in full**
-
-Covers four of our algorithms and is the only source that documents both the theory and
-what the pHash library actually computes, side by side. Sections used here: §3.1.1 (DCT
-definitions), §3.1.2 (Laplacian and Marr–Hildreth), §3.1.3 (radial variance), §3.1.4
-(block mean value, all four methods), §3.2.1–3.2.4 (pHash's implementations).
-
-Used for: **pHash**, **mHash** (§3.2.2, the construction), **BMH**, **Radial**.
-
-### [K11] Krawetz 2011 — aHash, and a second description of pHash
+### [K11]
 
 Neal Krawetz, **"Looks Like It"**, The Hacker Factor Blog, 26 May 2011.
 
 - <https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html>
-- Rank 3 · **Read in full** (via the Internet Archive; the live site returns HTTP 403 to
-  automated clients)
+- Rank 3 for aHash, 4 for pHash · **Read**, in the Internet Archive's copy (the site
+  refuses automated clients)
+- Used for aHash, and for pHash as a second description. It quotes David Starkweather of
+  pHash: "the dct hash is based on the low 2D DCT coefficients starting at the second from
+  lowest, leaving out the first DC term. This excludes completely flat image information
+  (i.e. solid colors) from being included in the hash description."
 
-A blog post, not a paper. There is no academic publication of aHash, and this is the
-author's own description, which makes it the best source that exists. It also contains a
-quotation from David Starkweather of pHash about the DCT hash excluding the DC term.
-
-Used for: **aHash**, **pHash**.
-
-### [K13] Krawetz 2013 — dHash
+### [K13]
 
 Neal Krawetz, **"Kind of Like That"**, The Hacker Factor Blog, 21 January 2013.
 
 - <https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html>
-- Rank 3 · **Read in full** (same caveat as above)
+- Rank 3 · **Read**, in the Internet Archive's copy
+- Used for dHash, which David Oftedal proposed in a comment on [K11](#k11)
 
-Also a blog post. Note the attribution: the algorithm was proposed by **David Oftedal**
-as a comment on [K11]; Krawetz named, described and evaluated it. Both names belong in
-any attribution of dHash.
+### [CS04]
 
-Used for: **dHash**.
+Baris Coskun, Bulent Sankur, **"Robust Video Hash Extraction"**, *Proc. European Signal
+Processing Conference (EUSIPCO)*, 2004, pp. 2295–2298.
 
-### [CS04] Coskun & Sankur 2004 — origin of the DCT coefficient selection
+- <https://new.eurasip.org/Proceedings/Eusipco/Eusipco2004/defevent/papers/cr1542.pdf>,
+  [doi:10.5281/zenodo.38458](https://doi.org/10.5281/zenodo.38458)
+- Rank 1 for its video hash · **Read**
+- [Z10](#z10) cites the authors' paper of that title, in Turkish and English, in *Proc. IEEE 12th Signal
+  Processing and Communications Applications Conference (SIU)*, April 2004, pp. 292–295,
+  [doi:10.1109/SIU.2004.1338317](https://doi.org/10.1109/SIU.2004.1338317). That one was
+  **not read**.
+- Used for pHash: the origin of its choice of coefficients
 
-B. Coskun and B. Sankur, **"Robust video hash extraction"**, *Proc. Signal Processing and
-Communications Applications Conference*, IEEE, April 2004, pp. 292–295.
+### [YGN06]
 
-- Rank 1 · **Not read** — cited here as [Z10]'s reference [9], which is where the rule
-  "select 64 low-frequency DCT coefficients, omitting the lowest frequency coefficients"
-  comes from.
-
-Used for: **pHash** (the provenance of the coefficient selection).
-
-### [YGN06] Yang, Gu & Niu 2006 — BMH
-
-Bian Yang, Fan Gu, Xiamu Niu, **"Block Mean Value Based Image Perceptual Hashing"**,
-*Proc. International Conference on Intelligent Information Hiding and Multimedia Signal
-Processing (IIH-MSP)*, IEEE, 2006, pp. 167–172. ISBN 0-7695-2745-0.
+Bian Yang, Fan Gu, Xiamu Niu, **"Block Mean Value Based Image Perceptual Hashing"**, *Proc.
+International Conference on Intelligent Information Hiding and Multimedia Signal Processing
+(IIH-MSP)*, IEEE, 2006, pp. 167–172.
 
 - <https://doi.org/10.1109/IIH-MSP.2006.265125>
-- Rank 1 · **Not read** (IEEE paywall) — steps taken from [Z10] §3.1.4, which reproduces
-  all four of the paper's methods and whose author implemented method 1 into pHash.
+- Rank 1 · **Not read** (paywall): the steps come from [Z10](#z10) §3.1.4
+- Used for BMH
 
-Used for: **BMH**. Specifies the median threshold, which this code uses.
-
-### [DR05] De Roover et al. 2005 — the radial variance hash
+### [DR05]
 
 C. De Roover, C. De Vleeschouwer, F. Lefèbvre, B. Macq, **"Robust image hashing based on
-radial variance of pixels"**, *Proc. International Conference on Image Processing
-(ICIP)*, vol. 3, IEEE, September 2005, pp. 77–80.
+radial variance of pixels"**, *Proc. IEEE International Conference on Image Processing
+(ICIP)*, vol. 3, September 2005, pp. 77–80.
 
-- <https://doi.org/10.1109/ICIP.2005.1530575>
-- Rank 1 · **Not read** (IEEE paywall) — content from [Z10] §3.1.3 and §3.2.3, which
-  states plainly that "pHash implements the algorithm as proposed in [35]", [35] being
-  this paper.
+- <https://doi.org/10.1109/ICIP.2005.1530332>
+- Rank 1 · **Not read** (paywall): the steps come from [DR05b](#dr05b), by the same
+  authors, and from [Z10](#z10) §3.1.3 and §3.2.3
+- Used for Radial
 
-Used for: **Radial**. This — not RASH below — is the algorithm pHash implements and the
-one this library implements.
+### [DR05b]
 
-### [LML02] Lefèbvre, Macq & Legat 2002 — RASH, the superseded predecessor
+C. De Roover, C. De Vleeschouwer, F. Lefèbvre, B. Macq, **"Key-frame radial projection for
+robust video hashing"**, *Proc. Workshop on Image Analysis for Multimedia Interactive
+Services (WIAMIS)*, Montreux, April 2005.
 
-F. Lefèbvre, B. Macq, J.-D. Legat, **"RASh: RAdon Soft Hash algorithm"**, *Proc. European
+- <https://research.dial.uclouvain.be/handle/2078.5/247715>
+- Rank 1 · **Read**
+- Used for Radial: its section 2 describes the image hash
+
+### [LML02]
+
+F. Lefèbvre, B. Macq, J.-D. Legat, **"RASH: RAdon Soft Hash algorithm"**, *Proc. European
 Signal Processing Conference (EUSIPCO)*, vol. I, September 2002, pp. 299–302.
 
-- Rank 1 · **Not read** — described in [Z10] §3.1.3.
+- <https://new.eurasip.org/Proceedings/Eusipco/2002/articles/paper745.pdf>
+- Rank 1 for the predecessor of Radial · **Read**
+- Background: a different hash, which keeps one point of each projection
 
-Historical context only. Its own authors reported in 2005 that it "suffers from some
-troubles" and replaced it with [DR05]. Cite it as background, never as the specification.
-
-### [St05] Standaert et al. 2005 — evaluation of RASH
+### [St05]
 
 F.-X. Standaert, F. Lefèbvre, G. Rouvroy, B. Macq, J.-J. Quisquater, J.-D. Legat,
-**"Practical evaluation of a radial soft hash algorithm"**, *Proc. International
-Symposium on Information Technology: Coding and Computing (ITCC)*, vol. 2, IEEE, April
-2005, pp. 89–94.
+**"Practical evaluation of a radial soft hash algorithm"**, *Proc. International Conference
+on Information Technology: Coding and Computing (ITCC)*, vol. 2, IEEE, April 2005,
+pp. 89–94.
 
-- <https://doi.org/10.1109/ITCC.2005.111>
-- Rank 1 · **Not read** — described in [Z10] §3.1.3. Source of the discrete
-  line-integral definition (the one-pixel-wide strip) quoted in the analysis.
+- <https://doi.org/10.1109/ITCC.2005.229>, open copy at
+  <https://perso.uclouvain.be/fstandae/PUBLIS/26.pdf>
+- Rank 1 for the radial variance vector · **Read**
+- Used for Radial: the definition of the line and of the variance along it
 
-### [SO95] Stricker & Orengo 1995 — color moments
-
-Markus Stricker, Markus Orengo, **"Similarity of color images"**, *Proc. SPIE 2420,
-Storage and Retrieval for Image and Video Databases III*, 1995, pp. 381–392.
-
-- <https://doi.org/10.1117/12.205308>
-- Rank 1 · **Not read** (SPIE paywall) — and, unlike the papers above, **no rank-1
-  restatement was found either**. The formulas used come from [Ke05] below, which is
-  student coursework.
-
-Used for: **ColorMoments**. This is the weakest evidence in our documentation and is
-flagged as such wherever it is relied on.
-
-### [Ke05] Keen 2005 — restatement of [SO95]
-
-N. Keen, **"Color Moments"**, University of Edinburgh, CVonline course notes, 10 February
-2005.
-
-- <https://homepages.inf.ed.ac.uk/rbf/CVonline/LOCAL_COPIES/AV0405/KEEN/av_as2_nkeen.pdf>
-- Rank 4 · **Read in full**
-
-Gives the three moment formulas and the weighted-L1 distance attributed to [SO95]. Used
-only because [SO95] itself could not be obtained. Any change made on the strength of
-these formulas should be re-checked against the paper first.
-
-### [DC20] Dolhansky & Canton Ferrer 2020 — why none of these resist an adversary
-
-B. Dolhansky, C. Canton Ferrer, **"Adversarial collision attacks on image hashing
-functions"**, arXiv:2011.09473, 2020.
-
-- <https://arxiv.org/abs/2011.09473>
-- Rank 2 · Abstract read
-
-Cited for the threat model in
-[Perceptual hashing](theory/perceptual-hashing.md#what-a-perceptual-hash-is-not). It
-produces exact hash collisions between unrelated images through minimal, gradient-guided perturbations,
-and does so "across numerous image pairs and hash types, encompassing both deep learning
-and traditional hashing methods" — the authors point out that an attacker can thereby
-"poison the image lookup table of a duplicate image detection service".
-
-Worth citing precisely because it covers learned hashes too. Swapping a perceptual hash
-for a neural embedding does not buy adversarial robustness; a self-supervised vision
-backbone is not trained for it, and adversarial examples are that family's oldest known
-failure mode.
-
-### [MH80] Marr & Hildreth 1980 — the LoG operator in mHash
+### [MH80]
 
 D. Marr, E. Hildreth, **"Theory of edge detection"**, *Proceedings of the Royal Society of
 London B*, 207(1167):187–217, February 1980.
 
 - <https://doi.org/10.1098/rspb.1980.0020>
-- Rank 1 · **Not read**
+- Rank 1 for the operator · **Not read**: the operator is as [Z10](#z10) §3.1.2 and pHash's
+  code give it
+- Used for mHash
 
-The Laplacian-of-Gaussian (Mexican hat) kernel mHash correlates with. The hash
-construction built on it is pHash's; zero-crossing edge detection, the paper's actual edge
-detector, is not used by pHash or here. See
-[`algorithm-provenance.md`](algorithm-provenance.md) §5.
+### [SB91]
 
-### [VKJM00] Venkatesan et al. 2000 — related work, not our source
+M. J. Swain, D. H. Ballard, **"Color Indexing"**, *International Journal of Computer Vision*
+7(1):11–32, 1991.
+
+- <https://doi.org/10.1007/BF00130487>
+- Rank 1 · **Not read** (paywall, and no open copy was found): the method comes from
+  secondary descriptions, rank 4
+- Used for ColorHash
+
+### [SO95]
+
+Markus Stricker, Markus Orengo, **"Similarity of color images"**, *Proc. SPIE 2420, Storage
+and Retrieval for Image and Video Databases III*, 1995, pp. 381–392.
+
+- <https://doi.org/10.1117/12.205308>
+- Rank 1 · **Not read** (paywall): the formulas come from [Ke05](#ke05)
+- Used for ColorMoments
+
+### [Ke05]
+
+Noah Keen, **"Color Moments"**, University of Edinburgh, CVonline course notes, 10 February
+2005.
+
+- <https://homepages.inf.ed.ac.uk/rbf/CVonline/LOCAL_COPIES/AV0405/KEEN/av_as2_nkeen.pdf>
+- Rank 4, student coursework · **Read**
+- Used for ColorMoments, in place of [SO95](#so95)
+
+### [Pe16]
+
+Dmitry Petrov, **"Wavelet image hash in Python"**, FullStackML, 2 July 2016.
+
+- <https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5>
+- Rank 3 · **Read**, in the Internet Archive's copy
+- Used for wHash, by the author of ImageHash's `whash`
+
+### [VKJM00]
 
 R. Venkatesan, S.-M. Koon, M. H. Jakubowski, P. Moulin, **"Robust Image Hashing"**, *Proc.
-ICIP*, vol. 3, IEEE, 2000, pp. 664–666.
+IEEE International Conference on Image Processing (ICIP)*, vol. 3, 2000, pp. 664–666.
 
 - <https://doi.org/10.1109/ICIP.2000.899541>
-- Rank 1 · **Read in full**
+- **Read**
+- Related work: a keyed wavelet hash, [not the source of wHash](algorithm-provenance.md#4-whash--wavelet-hash)
 
-Listed because it is a wavelet-based image hash that predates wHash, and it is not wHash's
-origin. It describes a *keyed* algorithm — `h = H(I, K)`, where "the key is kept secret, and the hash value of a given image cannot be computed or
-verified by an unauthorized party". Neither our wHash nor ImageHash's `whash` has a key.
+### [ME06]
 
-Nor can it replace wHash as a source. What it specifies is four steps —
+V. Monga, B. L. Evans, **"Perceptual Image Hashing Via Feature Points: Performance
+Evaluation and Tradeoffs"**, *IEEE Transactions on Image Processing* 15(11):3452–3465, 2006.
 
-1. a three-level Haar wavelet decomposition, each subband **randomly tiled into
-   rectangles** under the key; averages of coefficients in the coarse subband, variances
-   in the others, giving a length-*l* statistics vector;
-2. **randomized rounding** of that vector to 3-bit values, `x = Q(m, K) ∈ {0..7}^l`;
-3. decoding `x` with a **first-order Reed–Muller decoder** under an "exponential
-   pseudo-norm" metric, giving the binary hash;
-4. **"another decoding stage of a linear code with random parameters"**, shortening it
-   further.
+- <https://doi.org/10.1109/TIP.2006.881948>
+- **Read**, in the authors' draft
+- Related work, cited by the [methodology](methodology.md#the-premise-what-problem-this-library-solves)
 
-and what it does not specify is most of what an implementer needs: the tiling
-distribution and rectangle count, the quantizer's step and distribution, the Reed–Muller
-parameters, the pseudo-norm's parameter, and step 4 in its entirety. The paper says
-outright that "a formal analysis of the steps involved in the hash computation will
-appear elsewhere". It is three pages of ICIP proceedings, and it is a description, not a
-specification.
+### [DC20]
 
-Two further mismatches with what this library does. The randomization is not incidental —
-"randomized rounding is the crucial source of randomness (or entropy) in the hash
-function's output" — so fixing the key to a public constant to obtain determinism removes
-the property the paper exists to demonstrate. And the intended comparison is **exact
-equality** of the final hash ("we can compare two images by checking two bit strings for
-exact equality"); the fuzzy, Hamming-distance comparison this library uses corresponds to
-the paper's *intermediate* hash, which is the thing its experiments actually measure
-(the "equality percentage").
+B. Dolhansky, C. Canton Ferrer, **"Adversarial collision attacks on image hashing
+functions"**, arXiv:2011.09473, 2020.
 
-Conclusion: citable as related work and as the origin of the idea. Not implementable as a
-conformant algorithm — anything built from it would be "inspired by", which is precisely
-the kind of claim [`algorithm-provenance.md`](algorithm-provenance.md) exists to keep out
-of this repository.
+- <https://arxiv.org/abs/2011.09473>
+- **Abstract read**
+- Cited for the threat model in
+  [Perceptual hashing](theory/perceptual-hashing.md#what-a-perceptual-hash-is-not): exact
+  collisions "can be replicated across nearly every image pair and hash type (including
+  both deep and non-learned hashes)", and an adversary "can poison the image lookup table
+  of a duplicate image detection service"
 
----
+## Implementations
 
-## Reference implementations
+Read at the commits below; how they are read, and what is not taken from them, is in
+[Reading other people's implementations](algorithm-provenance.md#reading-other-peoples-implementations).
 
-Rank 4 throughout. These tell us what other people did. They do not tell us what is
-correct, and where one of them disagrees with a primary source above, the source wins.
+### [pHash]
 
-### [pHash] The pHash library
+Evan Klinger, David Starkweather, **pHash**. GPL-3.0, or a commercial license.
 
-Evan Klinger, David Starkweather. <https://www.phash.org/>, source at
-<https://github.com/aetilius/pHash>. GPL-3.0, with a separate commercial license.
+- <https://github.com/aetilius/pHash>, read at
+  [`e5bdad1`](https://github.com/aetilius/pHash/tree/e5bdad184f88c6d0e43f188c634b5e2e10ab7779)
+  (June 2026), with its history; the
+  [design page](https://phash.org/docs/design.html)
+- Rank 3 for the DCT hash and the Marr–Hildreth hash, which have no paper; 4 for the radial
+  hash
 
-For the **DCT hash** this is not a reference implementation but the algorithm itself:
-there is no paper behind it, so Klinger and Starkweather's code is the primary source and
-everything written about it — including [Z10] §3.2.1 — is a third-party account. For
-**Radial** it is the implementation of [DR05] that [Z10] §3.2.3 says it is, and the closest
-thing available to that paywalled paper. It also carries the **Marr–Hildreth** hash.
+### [IH]
 
-Its own design page, <https://phash.org/docs/design.html> (© 2008–2010 Klinger &
-Starkweather), states the radial hash as "the variances of 180 lines drawn through the
-center of the image", compacted "with the discrete cosine transform", compared by
-correlation with "a good threshold" of 0.91; the DCT hash as 64 bits matched at a Hamming
-distance of 22; and the Marr–Hildreth hash as "a fixed length hash of 72 bytes". It cites
-no papers.
+Johannes Buchner and contributors, **ImageHash**. BSD 2-clause.
 
-The defaults are in the public header, `src/pHash.h.cmake`, and are worth quoting because
-[Z10] gets one of them wrong:
+- <https://github.com/JohannesBuchner/imagehash>, read at
+  [`60556df`](https://github.com/JohannesBuchner/imagehash/tree/60556dfd72fb9cfc9bb4c48a22ec31e1f5bb6221)
+  (December 2026)
+- Rank 3 for `whash`, contributed by [its author](#pe16); 4 for the rest
 
-- `ph_image_digest(..., int N = 180)` — 180 projections.
-- `ph_crosscorr(..., double threshold = 0.90)` — the radial match threshold. The 0.91 on
-  the design page is advice; 0.90 is the code.
-- `ph_compare_images(..., double sigma = 3.5, double gamma = 1.0, ...)` — **σ = 3.5**, not
-  the σ = 1 that [Z10] §3.2.3 reports as the authors' suggestion. γ = 1.0 does match.
-- `ph_mh_imagehash(..., float alpha = 2.0f, float lvl = 1.0f)`.
+### [CV]
 
-There is **no block-mean hash** in pHash today, although [Z10] says its author contributed
-one; see §6 of `algorithm-provenance.md`.
+**OpenCV** `img_hash`, in `opencv_contrib`. Apache-2.0.
 
-### [SB91] Swain & Ballard 1991 — color indexing
-
-M. J. Swain, D. H. Ballard, **"Color Indexing"**, *International Journal of Computer
-Vision* 7(1):11–32, 1991. doi:10.1007/BF00130487.
-
-The source for **ColorHash**: a color histogram over quantized opponent axes,
-compared by histogram intersection.
-
-**Not read.** IJCV is closed, OpenAlex reports `oa_status: closed` and no repository holds
-the full text; Swain's Rochester technical report (TR 360, 1990) is not freely available
-either. The method is taken from several independent secondary restatements, which by the
-ranking in [`algorithm-provenance.md`](algorithm-provenance.md) is **rank 4**. Cite it as
-*"a color histogram with histogram intersection, after Swain & Ballard (1991), implemented
-from secondary descriptions"* — never as a conformant implementation of the paper.
-
-The paper's own quantization (16×16×8 = 2048 bins) does not fit a `ph_digest_t`; the
-resolution this library uses was chosen by measurement, and the table is in §8 of the
-analysis.
-
-### [CV] OpenCV `img_hash`
-
-<https://github.com/opencv/opencv_contrib/tree/master/modules/img_hash>. Apache-2.0.
-
-Carries the only widely used implementation of **BMH** ([YGN06]) — pHash has none. It is a
-third-party implementation, rank 4, and §6 of
-[`algorithm-provenance.md`](algorithm-provenance.md) follows the paper against it: it
-normalizes to 256×256 and then thresholds each block against the arithmetic **mean** of the
-image, in a variable it names `median`. The paper specifies the median. Consequently this
-library's BMH values differ from OpenCV's, deliberately.
-
-### [IH] ImageHash
-
-Johannes Buchner. <https://github.com/JohannesBuchner/imagehash>
-
-The de facto reference for **aHash**, **dHash**, **pHash**, **wHash** and **ColorHash** in
-the Python ecosystem. Its README cites [K11] for aHash and pHash, [K13] for dHash, a blog
-post for wHash, and **nothing at all** for colorhash.
-
-**It is the origin, not merely a comparison point, for wHash**, which exists here because
-it exists there. For wHash, ImageHash is the closest thing to a specification, and the
-analysis document says so plainly rather than implying an academic pedigree that does not
-exist.
-
-### [Pe16] Petrov — the blog post behind wHash
-
-Alexander Petrov, **"Wavelet image hash in Python"**.
-<https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5>
-
-Rank 4. The only reference [IH] gives for `whash`. Recorded so that "wHash has no primary
-source" is a checkable statement rather than an assertion.
-
----
-
-## Which algorithm rests on what
-
-| Algorithm | Primary source | Rank | Read directly | Reference implementation |
-|---|---|---|---|---|
-| aHash | [K11] | 3 | yes | [IH] |
-| dHash | [K13] (algorithm by David Oftedal) | 3 | yes | [IH] |
-| pHash | [Z10] §3.2.1, [K11]; origin [CS04] | 1 | [Z10] yes, [CS04] no | [pHash], [IH] |
-| wHash | **none** — [VKJM00] is a different, keyed algorithm | — | — | [IH], via [Pe16] |
-| mHash | pHash `ph_mh_imagehash()` (construction), [MH80] (operator) | 3 / 1 | [Z10] §3.2.2 yes, [MH80] no | [pHash] |
-| BMH | [YGN06] | 1 | no — via [Z10] §3.1.4 | [CV] |
-| Radial | [DR05]; background [LML02], [St05] | 1 | no — via [Z10] §3.1.3, §3.2.3 | [pHash] |
-| ColorHash | [SB91] | 4 (secondary restatements) | no | none |
-| ColorMoments | [SO95] | 1 | no — via [Ke05], rank 4 | none |
-
-One of the nine, wHash, has no primary source. Per the
-[verification methodology](methodology.md) it is judged only by measurable properties, and its attribution header says so instead of
-implying a specification exists.
+- <https://github.com/opencv/opencv_contrib/tree/b0b0465381d21c685d26b32c85cece92b59ad8a6/modules/img_hash>
+  (December 2026)
+- Rank 4
 
 ## Adding to this file
 
-If you implement a new algorithm, or change an existing one on the strength of a source:
+An algorithm added, or changed on the strength of a source, comes with:
 
-1. Add the source here with its full citation, a resolvable link, its rank, and whether
-   you read it or worked from a restatement. "I couldn't get the paper" is a fine thing
-   to write down; pretending otherwise is not.
-2. Add or update the algorithm's section in
-   [`algorithm-provenance.md`](algorithm-provenance.md), including the delta table.
-3. Put the citation in the header comment of the `src/hashes/*.c` file, so it is visible
-   to whoever is reading the code rather than the docs.
-4. If your change makes this library differ from a source deliberately, say why on the
-   spot. A reason recorded in a commit message is a reason nobody will find.
+1. the source here: full citation, a link that resolves, its rank, and whether it was read
+   or a restatement was used;
+2. its section in [Algorithm provenance](algorithm-provenance.md), with every difference and
+   the reason for it;
+3. the citation in the header comment of its file in `src/hashes/`.

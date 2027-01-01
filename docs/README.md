@@ -35,12 +35,13 @@ site's navigation is `nav` in `zensical.toml` at the repository root.
 Four documents keep the paths the code and scripts refer to:
 
 - [**Algorithm provenance**](algorithm-provenance.md) — where each algorithm comes from,
-  what its source specifies against what this code does, and every known divergence.
+  what its source specifies, what this code does and every known difference, with a summary
+  table and the ranking of sources.
 - [**References**](references.md) — the bibliography: full citations and links for every
-  source the algorithms rest on, with how far each one can be trusted and whether it was
-  read directly.
+  source, its rank, and whether it was read.
 - [**Verification methodology**](methodology.md) — what this project treats as correct:
-  the premise, the criterion for a defect, the measurable properties and the test corpus.
+  the premise, the criterion for a defect, the formula checks, the measurable properties and
+  the corpora.
 - [**Development guide**](development.md) — build systems and options, presets, the CI
   matrix, testing and the source map.
 

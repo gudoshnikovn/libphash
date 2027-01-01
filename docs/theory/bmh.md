@@ -440,13 +440,13 @@ and stores the BMH digest as text and reads it back:
 
 BMH is method 2 of "Block Mean Value Based Image Perceptual Hashing" by Bian Yang, Fan Gu
 and Xiamu Niu (IIH-MSP 2006). The paper is paywalled; its steps are known from Christoph
-Zauner's thesis (2010), which restates the method and implemented it in pHash. pHash
-carries no block-mean hash today, so there is no reference implementation by the source's
-own author to compare against.
+Zauner's thesis (2010), which restates them. Zauner also implemented methods 1 and 2 in
+pHash, which carried them from 2011 to 2019; there is no implementation by the authors of
+the method to compare against.
 
 The method normalizes the image to a preset size, divides it into blocks, takes their
 means, and sets a bit where a mean is at or above the median of all of them (equation
-3.9). Revision 2 averages to a cell grid directly, uses half-block strides
+3.9). In method 2 the blocks overlap by half. This library averages to a cell grid directly
 and omits the keyed permutation. The paper leaves open
 which central value is the median of an even count; the upper one keeps the digest
 balanced with the `≥` of equation 3.9.

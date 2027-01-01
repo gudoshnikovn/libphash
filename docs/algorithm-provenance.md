@@ -5,826 +5,638 @@ description: 'Where each of the nine hashes in libphash comes from, what its sou
 
 # Algorithm provenance
 
-Where each of the nine hashes in `libphash` comes from, what its source actually
-specifies, what this implementation does, and where the two differ.
-
-Agreement with ImageHash is not a specification: a difference from it is not evidence of
-a bug, and agreement with it is not evidence of correctness. This document separates the
-two.
-
-## How to read this
-
-Every algorithm gets the same five headings: **Author**, **Primary source**, **What
-the source specifies**, **What this implementation does**, and **Delta**. Each row of a
-Delta table is classified as one of:
-
-- **conforms** — does what the source states.
-- **matches pHash's code** (or **matches the reference implementation**) — follows the
-  code that defines the algorithm where the prose descriptions of it disagree.
-- **pinned** — the source leaves a choice open, and this library fixes it one way for a
-  reason recorded here.
-- **deliberate** — differs from the source, for a reason recorded here.
-- **undefined** — the source does not say, so there is nothing to conform to.
-
-### Source trust ranking
-
-The question a rank answers is **who defined this algorithm**, not what genre the
-document belongs to. A thesis is not automatically above a source file; a thesis by the
-algorithm's author is, and a thesis describing somebody else's program is a third-party
-account of it. Applied when sources disagree, strongest first:
-
-1. Peer-reviewed paper, thesis or technical report **by the algorithm's author**.
-2. Preprint or unrefereed write-up by the author.
-3. **Code published by the author** — which is the top rank whenever there is no paper,
-   as for pHash's DCT hash, aHash and dHash, where the implementation *is* the algorithm.
-4. Third-party description or implementation: ImageHash, OpenCV, a blog restatement, or a
-   thesis analyzing code the author of the thesis did not write.
-
-Zauner's thesis is rank 4 for the DCT hash: it is one careful reader's account of Klinger
-and Starkweather's program, and two of its statements about that program do not match it
-(§3).
-
-A third-party implementation is a hint about where to look, never itself the basis for a
-claim of correctness — §6 follows the BMH paper against OpenCV, which is far more widely
-used than this library. Where a paper could not be read directly (IEEE and SPIE
-paywalls), the restatement used is named inline and its rank is stated, so the weight of
-each claim stays visible.
-
-### On reading other people's implementations
-
-Several of the algorithms here are pinned down by reading code: pHash is GPL-3.0, OpenCV's
-`img_hash` is Apache-2.0, ImageHash is BSD. This library is MIT and contains **no third-party
-hashing code at all**. Those projects are read the way a paper is read — to establish what
-the method is, what constants it uses and what its defaults are. Methods, parameter values
-and defaults are facts; they carry no copyright, and they are quoted here with a precise
-citation so a reader can check them.
-
-What is *not* done: copying source, transcribing a function's structure, or reproducing
-documentation prose. Where this document needs to say what another implementation does, it
-says so in words. Every hash in `src/hashes/` is written from the specification, and where
-the specification is somebody's program, from a description of that program's behavior —
-not from its text.
-
-### What could not be read directly
-
-These primary documents are paywalled and were **not** retrieved. Every statement
-attributed to them here comes from the named restatement, not from the paper:
-
-| Paper | Restatement used | Rank of restatement |
-|---|---|---|
-| Yang, Gu, Niu (IIH-MSP 2006) | Zauner's thesis §3.1.4, which reproduces all four methods step by step | thesis citing the paper (rank 4: a third-party account) |
-| De Roover et al. (ICIP 2005); Lefèbvre et al. (EUSIPCO 2002); Standaert et al. (ITCC 2005) | Zauner's thesis §3.1.3 and §3.2.3 | thesis citing the papers (rank 4: a third-party account) |
-| Stricker & Orengo (SPIE 1995) | N. Keen, *Color Moments*, University of Edinburgh CVonline course notes, 2005 | student coursework (rank 4) |
-
-The Stricker & Orengo formulas therefore rest on the weakest evidence in this
-document. They are marked as such in that section.
+Where each of the nine hashes in `libphash` comes from, what its source specifies, what
+this implementation does, and where the two differ. Tags such as [Z10](references.md#z10) are entries of
+[References](references.md), which has the full citations; how the library is checked
+against these sources is in [Verification methodology](methodology.md).
 
 ## Attribution at a glance
 
-| Algorithm | Author | Source | Known to diverge |
-|---|---|---|---|
-| aHash | Neal Krawetz | blog post, 2011 | no |
-| dHash | David Oftedal, described by Neal Krawetz | blog post, 2013 | no |
-| pHash | pHash project; documented by Zauner; coefficient rule from Coskun & Sankur | thesis, 2010 | no — follows the reference implementation |
-| wHash | this library, after ImageHash | **none** (§4) | n/a — judged by measurement |
-| mHash | pHash (construction); Marr & Hildreth 1980 (operator) | implementation + paper | no |
-| BMH | Yang, Gu & Niu | paper, 2006 | no |
-| Radial | De Roover, De Vleeschouwer, Lefèbvre & Macq | paper, 2005 | no |
-| ColorHash | Swain & Ballard (method); this library (quantization) | paper, 1991 — **not read** | n/a — no conformance claimed |
-| ColorMoments | Stricker & Orengo | paper, 1995 | **yes** — color space (opponent axes instead of HSV) |
+**Rank** is the [trust ranking](#source-trust-ranking) of the source the implementation
+follows. **Read** says whether the original was read, and what was used where it was not.
 
-wHash has no primary source, so for it "correct" can only mean measured robustness,
-discrimination and separability, never conformance to a specification.
+| Algorithm | Author | Source | Rank | Read | Departs from the source |
+|---|---|---|---|---|---|
+| [aHash](#1-ahash--average-hash) | Neal Krawetz | [K11](references.md#k11), a blog post | 3 | yes | no |
+| [dHash](#2-dhash--difference-hash) | David Oftedal; described by Neal Krawetz | [K13](references.md#k13), a blog post | 3 | yes | no |
+| [pHash](#3-phash--dct-based-hash) | Evan Klinger, David Starkweather; coefficients after Coskun & Sankur | [pHash](references.md#phash)'s code; described in [Z10](references.md#z10) and [K11](references.md#k11); origin [CS04](references.md#cs04) | 3 | yes | a margin above the median; no 7×7 prefilter |
+| [wHash](#4-whash--wavelet-hash) | Dmitry Petrov, in Johannes Buchner's ImageHash | [IH](references.md#ih)'s code and [Pe16](references.md#pe16), a blog post; no paper | 3 | yes | resampling, default scale, ties |
+| [mHash](#5-mhash--marrhildreth-hash) | Evan Klinger, David Starkweather; operator by Marr & Hildreth | [pHash](references.md#phash)'s code; operator [MH80](references.md#mh80) | 3; 1 | code yes; [MH80](references.md#mh80) no, through [Z10](references.md#z10) | arithmetic of the blur and the resize |
+| [BMH](#6-bmh--block-mean-value-hash) | Bian Yang, Fan Gu, Xiamu Niu | [YGN06](references.md#ygn06), method 2 | 4 | no, through [Z10](references.md#z10) | no preset size; no keyed permutation |
+| [Radial](#7-radial--radial-variance-hash) | De Roover, De Vleeschouwer, Lefèbvre, Macq | [DR05](references.md#dr05); [DR05b](references.md#dr05b) and [St05](references.md#st05) by the same group | 1 | [DR05](references.md#dr05) no, through [DR05b](references.md#dr05b) and [Z10](references.md#z10) | large images reduced; bilinear samples; symmetric score |
+| [ColorHash](#8-colorhash--color-histogram) | Michael Swain, Dana Ballard (method) | [SB91](references.md#sb91) | 4 | no, through secondary descriptions | quantization is the library's; no conformance claimed |
+| [ColorMoments](#9-colormoments) | Markus Stricker, Markus Orengo | [SO95](references.md#so95) | 4 | no, through [Ke05](references.md#ke05) | opponent axes instead of HSV; L2 distance |
+
+Each section below has the same parts: the author and the source, what the source
+specifies, what this implementation does, and a **delta** table of every difference. Its
+classes:
+
+- **conforms**: does what the source states.
+- **matches pHash's code**: follows the program that defines the algorithm, or the step of
+  it, where no paper states it.
+- **pinned**: the source leaves a choice open, and the library fixes it for a reason
+  recorded here.
+- **deliberate**: differs from the source, for a reason recorded here.
+- **undefined**: the source does not say, so there is nothing to conform to.
+
+## Sources and how they are used
+
+### Source trust ranking
+
+A rank answers **who defined this algorithm**, not what genre the document belongs to. A
+thesis by the algorithm's author decides what the algorithm is; a thesis describing somebody
+else's program is a third-party account of it. Strongest first:
+
+1. A peer-reviewed paper, thesis or technical report **by the algorithm's author**.
+2. A preprint or unrefereed write-up by the author.
+3. **Code or a post published by the author.** This is the top rank where there is no paper,
+   as for aHash, dHash, pHash's two hashes and wHash: there the implementation or the post
+   *is* the algorithm.
+4. A third-party description or implementation: a thesis about code its author did not
+   write, a restatement of a paper, another library.
+
+When two sources disagree, the stronger one wins. A rank 4 source is a hint about where to
+look and never proof that this code is correct. Where a paper could not be read, the
+algorithm carries the rank of what was read in its place.
+
+### Reading other people's implementations
+
+Several algorithms are pinned down by reading programs: pHash (GPL-3.0), ImageHash (BSD) and
+OpenCV's `img_hash` (Apache-2.0). This library is MIT and contains **no third-party hashing
+code**. Those projects are read the way a paper is read: for what the method is, which
+constants it uses, what its defaults are and what it does in an edge case. Those are facts,
+and each is cited precisely enough to check.
+
+What is not taken: source text, the structure of a function, or documentation prose. Where
+these pages need to say what another program does, they say it in words, and every hash in
+`src/hashes/` is written from such a description or from a paper. The decoders under
+`vendor/` and the vendored stb headers are separate, under their own licenses.
+
+### What could not be read directly
+
+Everything attributed to these papers comes from the source named beside it:
+
+| Paper | Used instead | Rank of that |
+|---|---|---|
+| [YGN06](references.md#ygn06), for BMH | [Z10](references.md#z10) §3.1.4, which reproduces all four methods | 4 |
+| [DR05](references.md#dr05), for Radial | [DR05b](references.md#dr05b) section 2, where the same authors describe the image hash; [Z10](references.md#z10) §3.1.3 and §3.2.3 | 1; 4 |
+| [MH80](references.md#mh80), for mHash's operator | [Z10](references.md#z10) §3.1.2 and pHash's code | 4 |
+| [SB91](references.md#sb91), for ColorHash | secondary descriptions of the method | 4 |
+| [SO95](references.md#so95), for ColorMoments | [Ke05](references.md#ke05), student coursework | 4 |
 
 ## Constants no source defines
 
-None of the nine primary sources specify a grayscale formula or a resampling filter, and
-most leave the tie at the threshold and the bit layout unstated too. Each choice the
-library makes in their place is a row of the delta table of the algorithm it touches; this
-section gathers the ones that cut across algorithms.
+Most sources leave the grayscale formula, the resampling filter, the tie at the threshold
+and the bit layout open. This section gathers the choices that cut across algorithms.
 
 **Grayscale.** `PH_GRAY_R/G/B` = 38/75/15 over 128 (`src/image/image.h`), an integer
 approximation of the ITU-R BT.601 luma coefficients (0.299/0.587/0.114), cited as an
-external standard rather than because any source asks for it. Every algorithm that
-reduces to grayscale uses it: aHash, dHash, pHash, wHash, mHash, BMH, Radial. ColorHash
-and ColorMoments work in color. Why these and not a closer approximation:
-[Image preparation](theory/preparation.md#why-38-75-and-15).
+external standard because no source asks for a particular formula. The seven algorithms that
+reduce to grayscale use it: aHash, dHash, pHash, wHash, mHash, BMH and Radial. A caller can
+[set other weights](api/params.md#ph_context_set_gray_weights). The closer approximation
+77/150/29 over 256 separates copies from different images no better: level on photographs,
+and no better for any of the seven on the synthetic corpus
+([measured](theory/preparation.md#why-38-75-and-15)).
 
-**Alpha.** None of the sources hash transparent images. The color stored under alpha 0 is
-invisible and arbitrary, so an image with alpha is composited onto mid-gray at load time
-and every algorithm sees the visible image only; why gray, and what each background costs:
-[Image preparation](theory/preparation.md#transparency).
+**Alpha.** No source hashes transparent images. The color stored under alpha 0 is invisible
+and arbitrary, so an image with alpha is composited onto mid-gray at load time
+([why gray](theory/preparation.md#transparency)).
 
-**Resampling.** aHash, pHash and wHash reduce by an exact area average, dHash through
-area averaging followed by Lanczos3; neither is the filter ImageHash uses, and nothing in
-the sources is violated (§1, §2).
+**Resampling.** aHash, pHash, wHash and BMH reduce by an exact area average, dHash by an
+area average followed by Lanczos3, mHash by a Gaussian combined with the Mitchell filter.
+The sections below give the reasons.
 
-**Threshold and bit order.** Bit order never affects a distance, but it decides what a
-hash looks like in hex, which matters when comparing against another implementation. Two
-tie rules are in force, and unifying them would mean overriding either a source or a
-reference implementation for the sake of a convention:
+**Threshold and bit order.** Bit order does not affect a distance between two hashes of this
+library. It decides what a hash looks like in hexadecimal and whether it can be compared
+with another program's.
 
-| Algorithm | Bit set when | Bit order | Why |
+| Algorithm | Bit set when | Bit order | Basis of the order |
 |---|---|---|---|
-| aHash | `>=` the mean | MSB first, `1ULL << (63 - i)`, row-major | The tie is unpinned by the source, and no reference implementation is cited to defer to: `>=`, to agree with BMH. The order is the source's own ("left to right, top to bottom using big-endian"), the only layout any of the nine sources states. |
-| dHash | left `<` right | MSB first, `1ULL << (63 - i)`, row-major | Same source, same statement of the order. |
-| pHash | `>` the median plus a margin | LSB first, `1ULL << i`, DCT block row-major | `>` as pHash's `ph_dct_imagehash()`; the order is undefined by Zauner or Krawetz, a choice not verified against pHash's own code. |
-| wHash | Median with balanced ties | LSB first, `1ULL << i`, low band row-major | Revision 2 keeps tied values together. The order is undefined, and not verified against ImageHash's layout. |
-| mHash | `>` the window mean | MSB first within each byte, windows in raster order | pHash's `ph_mh_imagehash()` construction; neither source states the direction. The packing matches how pHash's own page describes it. |
-| BMH | `>=` the median | LSB first within each byte, blocks in raster order | `>=` is Zauner's equation 3.9, the one place among the nine sources that states a direction; the paper defines a bit sequence, not a byte layout. |
+| aHash | `>=` the mean | most significant first, row by row | The source's own: "left to right, top to bottom using big-endian". ImageHash has the same. |
+| dHash | left `<` right | most significant first, row by row | The same source and statement. ImageHash has the same. |
+| pHash | `>` the median plus a margin | least significant first: coefficient *i*, row by row, is bit *i* | This library's. The reverse of pHash's and ImageHash's order, [below](#bit-order-against-phash-and-imagehash). |
+| wHash | above the median, ties kept together | least significant first: block *i*, row by row, is bit *i* | This library's. The reverse of ImageHash's order, [below](#bit-order-against-phash-and-imagehash). |
+| mHash | `>` the window's mean | most significant first within each byte, windows in raster order | pHash's `ph_mh_imagehash()` packs the same way. |
+| BMH | `>=` the median | least significant first within each byte, blocks in raster order | This library's: [Z10](references.md#z10) equation 3.9 defines a sequence of bits, not bytes. |
 
-ColorHash (108 one-byte bins), ColorMoments (nine signed 16-bit numbers) and Radial
-(40 quantized coefficients) are not bit-packed.
+ColorHash (108 one-byte bins), ColorMoments (nine signed 16-bit numbers) and Radial (40
+quantized coefficients) are not bit-packed.
+
+### Bit order against pHash and ImageHash
+
+Both other programs walk the 8×8 block in the same order as this library, row by row with
+the horizontal frequency along a row, but put the first value in the most significant bit:
+
+- pHash's `ph_dct_imagehash()` shifts the hash left after each coefficient, so coefficient
+  *i* is bit 63 − *i*.
+- ImageHash writes its 8×8 array of bits, for `phash` and `whash` alike, as one binary
+  number that starts with the first element.
+
+This library puts value *i* in bit *i*. **For the same 64 decisions its number is the
+64-bit reversal of theirs**: a block whose only set bits are 0, 3 and 7 is
+`0x0000000000000089` here and `0x9100000000000000` there. Reversing the bits makes the
+layouts agree, not the hashes: the filters, pHash's margin and wHash's ties still decide
+some bits differently.
+
+pHash's order has itself varied. Its version 0.9.7 packed the DCT hash least significant bit
+first, as this library does;
+[a commit of August 2019](https://github.com/aetilius/pHash/commit/7f5d4719bd6122ae690e969ac2ec68be33e9d639)
+turned it around. Hashes stored by different versions of pHash are not comparable with one
+another either.
 
 ---
 
 ## 1. aHash — Average Hash
 
-**Author:** Neal Krawetz.
-
-**Primary source:** ["Looks Like It"](https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html),
-The Hacker Factor Blog, 26 May 2011. **This is a blog post, not a paper.** There is no
-peer-reviewed publication of aHash; the post is the author's own description and is
-therefore rank 3 — the best that exists for this algorithm.
+**Author:** Neal Krawetz. **Source:** "Looks Like It" ([K11](references.md#k11)), a blog post. There is no
+paper; the post is the author's own description, rank 3.
 
 **What the source specifies:**
 
-1. "Reduce size" — shrink to 8×8, 64 pixels, ignoring aspect ratio.
-2. "Reduce color" — convert to grayscale.
-3. "Average the colors" — the **mean** of the 64 values.
-4. "Compute the bits" — "each bit is simply set based on whether the color value is
-   above or below the mean."
-5. "Construct the hash" — "The order does not matter, just as long as you are
-   consistent. (I set the bits from left to right, top to bottom using big-endian.)"
+1. "Reduce size": shrink to 8×8, ignoring the aspect ratio.
+2. "Reduce color": convert to grayscale.
+3. "Average the colors": "compute the mean value of the 64 colors".
+4. "Compute the bits": "each bit is simply set based on whether the color value is above or
+   below the mean".
+5. "Construct the hash": "The order does not matter, just as long as you are consistent. (I
+   set the bits from left to right, top to bottom using big-endian.)"
 
-The post specifies no resampling filter, no grayscale coefficients, and no rule for a
-pixel exactly equal to the mean.
+It names no resampling filter, no grayscale formula, and no rule for a pixel equal to the
+mean.
 
-**What this implementation does** (`src/hashes/ahash.c`): grayscale via BT.601-approximate
-integer weights (38/75/15 over 128, configurable), resize to 8×8 through an area average
-(`ph_area_downscale()`), bit set when the pixel is at or above the exact mean of the 64
-bytes (`pixel * 64 >= sum`, no rounding), bit index `63 - i` in row-major order — that is,
-MSB first, left to right, top to bottom, big-endian.
+**What this implementation does** (`src/hashes/ahash.c`): grayscale, an exact area average to
+8×8, a bit set when the pixel is at or above the exact mean of the 64 bytes
+(`pixel * 64 >= sum`), the first pixel in the most significant bit.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Resampling filter | undefined | Source says only "shrink". The reduction is an exact area average — each of the 64 values is the mean of the part of the image it covers — which is what "shrink" computes when nothing more is said. Nothing in the source is violated, and it is not the filter ImageHash uses (PIL `LANCZOS`). Against stb's Mitchell filter it measures better: separability 3.63 → 4.55 and false matches at 95 % recall 8.0 % → 2.9 % on the synthetic corpus; on 800 photographs 1208 → 1051 pairs of different images with identical hashes, the rest level. It is also shared: aHash, pHash and wHash read one area-average pass over the image. |
-| Grayscale coefficients | pinned | Source says only "convert to a grayscale". `PH_GRAY_R/G/B` = 38/75/15 over 128 (`src/image/image.h`) — an integer approximation of the **ITU-R BT.601** luma coefficients (0.299/0.587/0.114), cited as an external standard because none of this library's nine primary sources define a grayscale formula at all. The 77/150/29-over-256 triple, closer to BT.601 in decimal, separates copies from different images no better: the same on photographs, a little worse for aHash, wHash, BMH and mHash on the synthetic corpus, a little better for Radial ([measured](theory/preparation.md#why-38-75-and-15)) — so 38/75/15 is used. Affects every algorithm that reduces to grayscale — aHash, dHash, pHash, wHash, mHash, BMH, Radial (all seven that call `ph_get_gray()`); noted once here, cross-referenced from the others. |
-| Ties (`pixel == mean` → 1) | pinned | "Above or below" leaves the tie unstated, and no reference implementation is cited here to defer to (contrast pHash/wHash below, which are). `>=` is the library-wide rule for an unpinned tie: it agrees with the one source that states a direction (Zauner eq. 3.9, for BMH). |
-| Mean compared exactly, not rounded | conforms | "Above or below the mean" is a comparison with the mean itself. A mean truncated to an integer would move every pixel equal to `floor(mean)` — below a fractional mean — onto the tie and set its bit, which on a low-contrast image sets nearly all 64. |
+| Exact area average | undefined | The source says only "shrink". Each of the 64 values is the mean of the part of the image it covers, which is what the word means when nothing more is said. ImageHash uses Lanczos. How it compares with other filters: [aHash](theory/ahash.md#why-an-exact-area-average). |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
+| A pixel equal to the mean sets its bit | pinned | "Above or below" leaves the tie open. `>=` is the direction of the one source here that states one, [Z10](references.md#z10) equation 3.9 for BMH. ImageHash uses `>`. |
+| Mean compared exactly | conforms | A mean truncated to an integer would move every pixel equal to it onto the tie, which on a low-contrast image sets nearly all 64 bits. |
 
-**Verdict: conforms.** Including the bit order, which the source explicitly leaves free
-but happens to describe exactly as implemented here.
+**Verdict: conforms**, bit order included.
 
 ---
 
 ## 2. dHash — Difference Hash
 
-**Author:** David Oftedal proposed it as a comment on Krawetz's 2011 post; Neal Krawetz
-named, described and evaluated it. Attribution should name both.
-
-**Primary source:** ["Kind of Like That"](https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html),
-The Hacker Factor Blog, 21 January 2013. Again a blog post, rank 3, and again the only
-description by the people responsible for the algorithm.
+**Authors:** David Oftedal proposed it in a comment on [K11](references.md#k11); Neal Krawetz named, described
+and evaluated it. **Source:** "Kind of Like That" ([K13](references.md#k13)), a blog post, rank 3. Oftedal's
+version used an 8×8 image and compared the last pixel of a row with the first; the 9×8
+version is Krawetz's.
 
 **What the source specifies:**
 
-1. Shrink to **9×8** — 72 pixels — ignoring aspect ratio.
+1. Shrink to **9×8**, 72 pixels, ignoring the aspect ratio.
 2. Convert to grayscale.
-3. "The 9 pixels per row yields 8 differences between adjacent pixels. Eight rows of
-   eight differences becomes 64 bits."
-4. "I use a '1' to indicate that P[x] < P[x+1] and set the bits from left to right, top
-   to bottom using big-endian."
+3. "The 9 pixels per row yields 8 differences between adjacent pixels. Eight rows of eight
+   differences becomes 64 bits."
+4. "I use a '1' to indicate that P[x] < P[x+1] and set the bits from left to right, top to
+   bottom using big-endian."
 
-**What this implementation does** (`src/hashes/dhash.c`): area average to 36×32, then Lanczos3 to 9×8, bit set when `row[col] <
-row[col+1]`, bit index `63 - (row*8 + col)`.
+**What this implementation does** (`src/hashes/dhash.c`): grayscale, an area average to
+36×32, Lanczos3 to 9×8, a bit set when a pixel is darker than its right neighbor, the first
+comparison in the most significant bit.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Resampling filter | undefined | The source leaves the filter open. Revision 2 uses area averaging followed by Lanczos3 to retain local gradients at a fixed filtering cost. See [dHash](theory/dhash.md#why-lanczos3-not-an-area-average). |
-| Grayscale coefficients | pinned | As for aHash. |
+| Area average, then Lanczos3 | undefined | The source leaves the filter open. Lanczos3 keeps local gradients; the area average before it fixes the cost of filtering. See [dHash](theory/dhash.md#why-lanczos3-not-an-area-average). |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
 
-**Verdict: conforms**, down to the direction of the comparison and the bit order, both
-of which the source states explicitly.
+**Verdict: conforms**, down to the direction of the comparison and the bit order.
 
 ---
 
 ## 3. pHash — DCT-based hash
 
-**Author:** No single one. The construction is described independently by Neal Krawetz
-(blog, 2011) and by the pHash library, whose DCT hash Zauner records as "inspired by" a
-DCT-based *video* hash by Coskun and Sankur.
+**Authors:** Evan Klinger and David Starkweather. The algorithm is `ph_dct_imagehash()` of
+their [pHash](references.md#phash) library; it has **no paper**, so the code is the primary source, rank 3. Two
+third parties describe it: Zauner's thesis ([Z10](references.md#z10) §3.2.1) and Krawetz's post ([K11](references.md#k11)).
 
-**Primary sources:**
+**Where the coefficients come from.** Zauner says the hash is inspired by the video hash of
+Coskun and Sankur. Their paper ([CS04](references.md#cs04)) smooths frames with a 7×7 averaging filter, reduces
+them to 32×32, takes a 3-D DCT, and selects 64 low-frequency coefficients, leaving out the
+lowest ones "since these were observed to contain little discriminatory information". A bit
+is 1 where the coefficient is at or above the median of the 64. pHash's hash is the same
+construction on one image.
 
-- Christoph Zauner, *Implementation and Benchmarking of Perceptual Image Hash
-  Functions*, Diplomarbeit, University of Applied Sciences Hagenberg, July 2010 —
-  [PDF](https://www.phash.org/docs/pubs/thesis_zauner.pdf). §3.1.1 gives the DCT
-  definitions, §3.2.1 documents what pHash's `ph_dct_imagehash()` actually computes.
-  **Rank 4** for the construction (a third-party account of pHash's code), and the best
-  description of it.
-- B. Coskun and B. Sankur, "Robust video hash extraction", *Proc. Signal Processing and
-  Communications Applications Conference*, IEEE, April 2004, pp. 292–295 — the origin
-  of the "select 64 low-frequency coefficients, omitting the lowest" rule, cited by
-  Zauner as [9].
-- Krawetz, "Looks Like It" (as above) — an independent description of the same idea
-  with different details.
+**What pHash's code does:** luminance, a 7×7 mean filter, a resize to 32×32 with CImg's
+default, the nearest pixel, the 2-D DCT-II as two matrix products, the 8×8 block at
+**(0,0)**, the median of the block's **63 AC coefficients**, and a strict `>` against it for
+all 64.
 
-**What the sources specify:**
+**What the two descriptions say.** Zauner writes that "64 low-frequency DCT coefficients,
+omitting the lowest frequency coefficients, are selected", with "the coefficient DCT(1, 1)
+being the upper left corner of the matrix", and gives the threshold as equation 3.10:
 
-Zauner §3.2.1, on pHash:
+> h_i = 0 if C_i < m, 1 if C_i ≥ m,
 
-> The method `ph_dct_imagehash()` first converts the image to gray scale using only its
-> luminance. […] Then a mean filter is applied to the image. A kernel with dimension
-> 7x7 is used. […] After this operation the image is resized to 32x32 pixels.
-> Consequently, a DCT matrix is generated and the two-dimensional type-II DCT
-> coefficients are calculated using matrix multiplications. […] As proposed in [9], **64
-> low-frequency DCT coefficients, omitting the lowest frequency coefficients**, are
-> selected for hash extraction. pHash therefore selects 8x8 transform coefficients. The
-> coefficient DCT(1, 1) being the upper left corner of the matrix and the coefficient
-> DCT(8/8) being the lower right corner.
+with m the median of the 64. Krawetz keeps the top-left 8×8 and compares with the **mean**,
+"excluding the first term since the DC coefficient can be significantly different from the
+other values and will throw off the average". He quotes Starkweather: the hash is based on
+the coefficients "starting at the second from lowest, leaving out the first DC term".
 
-and the thresholding rule, Zauner equation 3.10:
+Zauner and Starkweather describe the pHash of their time. From
+[October 2008](https://github.com/aetilius/pHash/commit/c2de8dec2d70b494bee7363c182d2bcc0d5f50f6)
+the code took the block from (1,1) to (8,8) and the median of all 64;
+[a commit of May 2026](https://github.com/aetilius/pHash/commit/bc839fe3e6bc748609871af98730c9d528fc0270)
+moved the block to (0,0) and took DC out of the median. Only the `≥` of equation 3.10 is not
+the code's: every version compares with `>`.
 
-> Once the median m of the 64 DCT coefficients has been determined […]
-> h_i = 0 if C_i < m, 1 if C_i ≥ m.
+**What this implementation does** (`src/hashes/phash.c`): grayscale, an exact area average to
+32×32, the DCT-II by two matrix products, the coefficients (0,0) to (7,7), the median over
+the 63 AC coefficients, and a bit set when a coefficient is above that median plus 0.1 % of
+the range of the AC coefficients.
 
-Krawetz says the same thing about the DC term and quotes David Starkweather of pHash
-directly:
-
-> Compute the average value […] using only the 8x8 DCT low-frequency values and
-> **excluding the first term since the DC coefficient can be significantly different
-> from the other values and will throw off the average** […]
->
-> "the dct hash is based on the low 2D DCT coefficients starting at the second from
-> lowest, **leaving out the first DC term**. This excludes completely flat image
-> information (i.e. solid colors) from being included in the hash description."
-
-The two sources disagree on the threshold: Krawetz says **mean**, Zauner/pHash says
-**median**. They agree, independently, that the **DC term is excluded** — but they do not
-agree with pHash's code, which is the third thing in the room and the one that actually
-defines the algorithm. `ph_dct_imagehash()` crops the 8×8 block at **(0,0)**, so the DC
-term is among the 64 values; takes the median of **elements 1 through 63 only**, so DC has
-no say in the threshold; and thresholds all 64 against that median with a strict `>`.
-
-So DC keeps its bit and loses its vote. Zauner's "the coefficient DCT(1,1) being the
-upper left corner" is his reading of that code, not what it does; Starkweather's "leaving
-out the first DC term" describes the median and not the block.
-
-The code decides here, and it is worth being exact about why, because the reason is not
-"code beats prose". **This algorithm has no paper.** Its authors are Evan Klinger and
-David Starkweather, and what they authored is the pHash implementation; there is nothing
-behind it to appeal to. Zauner's thesis and Krawetz's post are third parties describing
-someone else's program, however carefully. Where an algorithm *does* have a paper by its
-author — Yang, Gu and Niu for BMH, Stricker and Orengo for the color moments — the paper
-outranks every implementation, including implementations more popular than this library
-will ever be. §6 follows the BMH paper against OpenCV for exactly that reason.
-
-**What this implementation does** (`src/hashes/phash.c`): grayscale, area-average resize to
-32×32, type-II DCT by matrix multiplication with the same matrix definition as Zauner's
-equation 3.3, coefficients (0,0) through (7,7), **median over the 63 AC coefficients**,
-bit set when `value > median + 0.001 × (AC range)` — pHash's construction with a margin
-(see the delta table and "Where the weakness is" below). The bit order is this library's
-own: LSB first (see [Constants no source defines](#constants-no-source-defines)).
-
-**Delta:**
+**Delta**, against pHash's code:
 
 | Difference | Class | Note |
 |---|---|---|
-| DC excluded from the median | matches pHash's code | As `ph_dct_imagehash()` does, and as both descriptions ask. For the median alone it changes no bit except on an exact tie; it also keeps DC out of the range the margin is taken from (both measured below). |
-| DC keeps its bit, so one bit of the 64 is constant | deliberate — pHash's own behavior | DCT(0,0) is non-negative and larger than every AC term, so it is above the median every time and its bit is 1 every time. The hash is effectively 63 bits. Removing the dead bit means moving the block to (1,1), which the prose describes and the code does not; measured below and rejected. |
-| No 7×7 mean prefilter before the resize | deliberate | The exact area average already averages over each source region, which is a low-pass step of a similar kind. Not identical to a 7×7 mean at full resolution; worth measuring rather than assuming. |
-| Threshold is the median | deliberate | The two sources disagree; the rank-1 source (Zauner/pHash) says median. |
-| Threshold is the median plus 0.1 % of the AC range, not the bare median | deliberate | Coefficients crowding the median decide their bits by noise; the margin sends them to 0 together. Measured below: false matches at 95 % recall on photographs halve. `ph_dct_imagehash()` thresholds at the bare median, so pHash values differ from it. |
-| `>` rather than `≥` | matches pHash's code | Zauner's 3.10 says `≥`; `ph_dct_imagehash()` writes `>`, and so does this. With floating-point coefficients the two differ only on an exact tie against the median, i.e. on degenerate input such as a solid color. `>` because it is pinned to the reference implementation's code, which outranks a library-wide convention. |
-| Area-average resampling | undefined | No source specifies a filter. Zauner's account of pHash has a 7×7 mean filter and then a resize, so an exact area average — each value the mean of the region it covers, shared with aHash and wHash — is at least the same kind of operation. |
-| Grayscale coefficients | pinned | As for aHash — see §1. `ph_median_bitpack_margin()` operates on the DCT of the grayscale buffer, so the same BT.601 triple applies here too. |
+| Block at (0,0), DC left out of the median | matches pHash's code | The DC term is a sum of non-negative values and larger than any AC term, so its bit is 1 for any ordinary image and the hash is effectively 63 bits wide. The block at (1,1) is discussed below. |
+| `>`, not `≥` | matches pHash's code | The two differ only on an exact tie with the threshold. |
+| DCT matrix with row 0 scaled by √(1/N) | matches pHash's code | [Z10](references.md#z10) equation 3.3 gives √(2/N) for every row; row 0 needs √(1/N) for the matrix to be orthonormal. It scales the DC term and the coefficients of the first row and column. |
+| Median plus 0.1 % of the AC range | deliberate | Below. pHash's threshold is the bare median, so the values differ from pHash's. |
+| Exact area average, no 7×7 mean filter | deliberate | pHash needs the filter because its resize then picks single pixels. The area average reads every pixel, a low-pass step of its own. |
+| Bit order | pinned | The [reverse of pHash's](#bit-order-against-phash-and-imagehash). |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
 
-**What the DC term actually costs, measured.** The explanation quoted above — that DC
-"will throw off the average" of the other 63 — holds for a mean and not for the median
-pHash takes. A median is not dragged by an outlier. With the 64
-values sorted ascending as v0..v63 and DC the largest, the median of all 64 is
-(v31 + v32)/2 and the median of the 63 without DC is v31; nothing lies strictly between
-them, so the same coefficients clear the threshold either way. The two can only disagree
-when v31 and v32 are so close that the float average rounds onto v32, and then by one bit.
+### The DC term
 
-The margin is a different matter. It is a fraction of the range of the values that set
-the median, and DC is many times larger than any AC term: counted in, it would stretch
-that range and with it the margin, and the margin would send most AC bits to 0. Measured
-on the synthetic corpus with DC counted in both: inter-image distance 0.425 → 0.319,
-intra-image 0.073 → 0.035, separability 3.17 → 3.23 — hashes pulled towards zero rather
-than a better descriptor. DC therefore stays out of the median and out of the margin's
-range, as in pHash.
+Krawetz's reason for leaving DC out, that it would throw off the average, holds for a mean
+and not for a median. DC is the largest of the 64 values. Sorted as v0 to v63, the median of
+all 64 is (v31 + v32)/2 and the median without DC is v31; no coefficient lies strictly
+between them, so the same bits are set either way, except when v31 and v32 are so close that
+rounding decides.
 
-Taking the 8×8 block at DCT(1,1) instead, so all 64 bits carry information, measures
-worse:
+The margin is another matter: it is a fraction of the range of the values that set the
+median. With DC among them the range, and with it the margin, would be several times larger
+and would send most AC bits to 0, pulling the hashes of different images together.
 
-| | mean intra | mean inter | separability |
+Taking the block at (1,1) would put information into all 64 bits. On the synthetic corpus it
+separates copies from different images worse, with the margin and without: one more row and
+column of higher frequencies costs more robustness than the dead bit is worth.
+
+### Coefficients crowding the median
+
+Every bit is a comparison with the median, so a coefficient close to it is decided by
+whatever nudges it. On an image with little low-frequency structure most AC coefficients are
+near zero, and so is their median. In `photo_complex.png` of `tests/data`, 55 of the 63 AC
+coefficients lie within 0.1 % of their range from the median.
+
+The margin, `PH_PHASH_MEDIAN_MARGIN`, raises the threshold above that crowd and sends it to
+0 as a block. Measured over 800 photographs (the record is beside the constant in
+`src/hashes/hashes.h`):
+
+| Margin | d′ | False pairs at 95 % of copies | Moved 11 bits or more by ±1 level of noise |
 |---|---|---|---|
-| block at (0,0), median over AC (pHash) | 0.168 | 0.486 | **2.69** |
-| block at (1,1), median over all 64 | 0.182 | 0.483 | 2.33 |
-
-Trading the dead DC bit for one more row and column of higher-frequency coefficients buys
-a bit of width and loses more robustness than it gains, so the block is at (0,0), as in
-pHash.
-
-Both measurements take the threshold at the bare median, without the margin described
-below. The DC term does not explain pHash's weaker robustness there (mean intra-distance
-0.168 against 0.03–0.06 for the other structural hashes): neither treatment of DC moves
-that number.
-
-**Where the weakness is: coefficients crowding the median.** Every bit is a comparison
-with the median of the 63 AC coefficients, so a coefficient close to the median is decided
-by whatever nudges it, and an image with many of them has many such bits. On an image with
-little low-frequency structure most AC coefficients are near zero, and so is their median.
-Measured over 800 photographs and textures (JPEG and PNG images shipped with macOS,
-reduced to 512 px on the long side):
-
-| AC coefficients within 0.1 % of the AC range of the median | photographs |
-|---|---|
-| under 5 % | 520 (65 %) |
-| 5–25 % | 153 (19 %) |
-| 25–50 % | 77 (10 %) |
-| 50 % or more | 50 (6 %) |
-
-The same effect seen through the hash: ±1 gray level of uniform noise, invisible, moves
-pHash by 11 bits or more on 140 of the 800 (aHash 53, dHash 45, wHash 68). `photo_complex.png`
-in `tests/data` is one of the 50: 55 of its 63 AC coefficients lie within 0.1 % of the
-median. It and the uniform `photo.png` therefore pin pHash's behavior in that regime, not in
-the typical one.
-
-So the threshold is not the bare median. It is raised by a margin of 0.1 % of the AC
-range (`PH_PHASH_MEDIAN_MARGIN`), which sends the crowd around the median to 0 as a block:
-
-| margin | photographs: separability | false matches at 95 % recall | moved 11+ bits by ±1 level of noise |
-|---|---|---|---|
-| none (pHash's `ph_dct_imagehash()`) | 3.67 | 14.2 % | 140 of 800 |
+| none, as pHash | 3.67 | 14.2 % | 140 of 800 |
 | **0.1 %** | **4.00** | **6.8 %** | **98** |
 | 0.2 % | 4.01 | 6.5 % | 92 |
 | 0.5 % | 3.77 | 8.2 % | 75 |
 
-The synthetic corpus agrees (separability 2.69 → 3.17). A uniform image, whose AC
-coefficients are float residue, hashes within 11 bits of zero instead of to rounding noise,
-and any two flat grays within 13 bits of each other. The price is conformance: pHash values
-are not `ph_dct_imagehash()`'s, and three near-flat synthetic images of 24 share a hash.
+On the synthetic corpus d′ rises from 2.69 to 3.17. The cost is that three near-flat images
+of its 24 share a hash, and that the values are not pHash's.
 
 ---
 
 ## 4. wHash — Wavelet hash
 
-**Author:** Johannes Buchner, as `whash` in the ImageHash library.
+**Author:** Dmitry Petrov, who wrote `whash` and
+[contributed it](https://github.com/JohannesBuchner/imagehash/commit/da9386da76d3d32f6ba41160c7ef284102df36fc)
+to Johannes Buchner's ImageHash in June 2016. **Sources:** that code ([IH](references.md#ih)) and his blog post
+"Wavelet image hash in Python" ([Pe16](references.md#pe16)), rank 3. There is **no paper**.
 
-**Primary source: none.** ImageHash's README cites a
-[blog post](https://fullstackml.com/wavelet-image-hash-in-python-3504fdd282b5) by
-Alexander Petrov, not a paper. No academic publication describes this construction.
-Rank 4 is the best available, and the honest statement is that wHash has no primary
-source.
+**What the source does** (`whash` with its defaults): grayscale; a Lanczos resize to
+`image_scale`, the largest power of two not above the shorter side and at least the hash
+size; values divided by 255; with `remove_max_haar_ll`, on by default, the single coarsest
+value of a full Haar decomposition set to zero, which the post describes as removing the
+contrast of the image; a Haar decomposition down to 8×8; the median of that low band; a bit
+set when the value is above it.
 
-**Not the source: Venkatesan et al. 2000.** Venkatesan, Koon, Jakubowski and Moulin,
-"Robust Image Hashing", *ICIP 2000*, vol. 3, pp. 664–666, DOI
-[10.1109/ICIP.2000.899541](https://doi.org/10.1109/ICIP.2000.899541), is a real paper and
-an early wavelet-based image hash. It is **not** the source of this algorithm: it builds a
-hash from statistics of randomly tiled wavelet subbands under a secret key, followed by
-error-correction decoding. None of that — keying, random tiling, ECC — appears in
-ImageHash's `whash` or here.
+**What this implementation does** (`src/hashes/whash.c`): only the final 8×8 low band reaches
+the hash, and after *k* levels of the orthonormal transform a value of it is the sum of a
+2ᵏ×2ᵏ block divided by 2ᵏ. A threshold at the median does not see the common factor, so the
+code compares integer block sums and runs no transform; the bits are those of the band in
+exact arithmetic. Two modes:
 
-It cannot serve as a source for wHash either, by replacing it with the paper's algorithm,
-for reasons recorded in [`references.md`](references.md) under [VKJM00]. In short: the
-paper specifies the shape of the algorithm but not the constants — the tiling
-distribution, the quantizer, the Reed–Muller parameters and the whole of its fourth step
-are absent, and it says so itself ("a formal analysis of the steps involved in the hash
-computation will appear elsewhere"). Implementing it would mean inventing half of it and
-then citing a paper for the result, which is the exact failure this document exists to
-prevent. Its randomization is also load-bearing rather than incidental, so pinning the key
-to obtain a deterministic hash discards what the paper demonstrates.
+- `PH_WHASH_FAST` (default): an exact area average to 16×16, the sums of 2×2 blocks.
+- `PH_WHASH_FULL`: a box reduction to the largest power of two not above the shorter side,
+  at least 8, and the sums of blocks an eighth of that side.
 
-It belongs in a related-work list, not in an attribution header.
+The band is the image averaged over an 8×8 grid, so the hash comes close to aHash's grid
+with a median threshold ([measured](theory/whash.md#what-the-wavelet-adds)).
 
-**wHash is an algorithm of this library**: an unkeyed Haar descriptor, justified by
-measurement (separability 4.01) rather than by a citation. A keyed
-algorithm would break determinism, which is the premise this library is built on. The gap
-is not in the implementation: none of the papers in [`references.md`](references.md)
-describes an unkeyed wavelet hash.
-
-**What the reference implementation does** (ImageHash `whash`, the thing this was ported
-from, rank 4): grayscale; resize to `image_scale`, the largest power of two not
-exceeding the smaller image dimension; divide by 255; Haar `wavedec2` to level
-`log2(image_scale) − log2(hash_size)`; **with `remove_max_haar_ll=True` by default, zero
-the LL coefficients of a full decomposition before the main one**; median of the
-remaining `hash_size × hash_size` low band; bit set when `value > median`.
-
-Note that `remove_max_haar_ll=True` cannot do for ImageHash what its name promises either,
-for the same reason given in the delta table below: its working band is thresholded at a
-median too.
-
-**What this implementation does** (`src/hashes/whash.c`): two modes. In both, only the
-final 8×8 LL band reaches the hash, and after *k* levels of the orthonormal transform an LL
-value is the sum of its 2ᵏ×2ᵏ block divided by 2ᵏ. A median threshold does not see the
-common factor, so the code compares the integer sums and runs no transform: the bits are
-those of the band in exact arithmetic. The band is the image averaged over an 8×8 grid: the
-hash comes close to aHash's grid thresholded at its median, and the two modes to each other
-([measured](theory/whash.md#what-the-wavelet-adds)).
-
-- `PH_WHASH_FAST` (default): exact area average to a fixed 16×16, one Haar level: the sums
-  of the 2×2 blocks, thresholded at their median with balanced ties.
-- `PH_WHASH_FULL`: `image_scale` = largest power of two ≤ the smaller dimension, floored
-  at 8; as many Haar levels as lead down to 8×8: the sums of `image_scale`/8-sided blocks;
-  same median and comparison.
-
-**Delta** — against the reference implementation, since there is no source to conform to:
+**Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| `remove_max_haar_ll` accepted, without effect | deliberate (a proved identity) | Zeroing the single coarsest LL coefficient and reconstructing subtracts the image mean from every sample and nothing else. That shifts every working LL coefficient and their median by the same constant, so `value > median` comes out the same for every coefficient, here and in ImageHash. In floating point, rounding can still move tied coefficients across the median; the integer sums compared here leave no rounding, so `ph_context_set_whash_remove_max_haar_ll()` stores the value for callers mirroring ImageHash's configuration and the hash ignores it. Pinned by `test_whash_matches_the_integer_reference`, which checks both settings against one reference. |
-| Default mode fixes the scale at 16×16 | deliberate | `PH_WHASH_FULL` implements the power-of-two rule. Speed/robustness trade-off. |
-| Area-average resampling (fast mode) and box resampling (full mode), where the reference implementation resamples with PIL's `LANCZOS` | undefined | Neither ImageHash's own choice of `LANCZOS` nor this library's averaging filters is asked for by anything upstream of ImageHash — there being no primary source for wHash at all (see above), there is nothing to conform to or diverge from, only a reference implementation to differ from by choice. Averaging was picked because it is cheap and a defensible low-pass step ahead of a wavelet decomposition that is itself a filter bank; the fast mode's 16×16 comes from the exact area average shared with aHash and pHash, the full mode's power-of-two size from `ph_resize_box()`. |
-| Grayscale coefficients | pinned | As for aHash — see §1. |
-| Ties at the median | deliberate | Revision 2 sets the entire group only if doing so brings the bit count closer to 32. This keeps outlines on white backgrounds that a strict comparison loses ([measurements](guide/libraries.md)). |
+| `remove_max_haar_ll` has no effect | deliberate | Zeroing the coarsest value subtracts the image's mean from every sample, and nothing else. It lowers all 64 values and their median alike, so no comparison changes, here or in ImageHash, apart from rounding. The setting is kept for callers that mirror ImageHash's configuration. `test_whash_matches_the_integer_reference` checks both settings. |
+| The default scale is 16×16 | deliberate | One cheap reduction for any image. `PH_WHASH_FULL` follows the source's rule. |
+| Area average and box, not Lanczos | deliberate | The low band is a block average, and an averaging filter is the same kind of step. |
+| Ties at the median stay together | deliberate | The group of values equal to the median is set only if that brings the count of ones closer to 32. A strict comparison loses outlines on a white background ([measured](guide/libraries.md)). |
+| Bit order | pinned | The [reverse of ImageHash's](#bit-order-against-phash-and-imagehash). |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
+
+With no paper to conform to, the algorithm is judged by
+[measured properties](methodology.md#measurable-properties): d′ is 4.01 in
+`tests/src/test_hash_properties.c`.
+
+**Not the source: Venkatesan et al. 2000.** "Robust Image Hashing" ([VKJM00](references.md#vkjm00)) is an earlier
+wavelet hash and a different algorithm. It tiles the subbands of a three-level Haar
+decomposition at random under a secret key, takes averages in the coarse subband and
+variances in the others, rounds them at random to 3-bit values, and shortens the result with
+error-correction decoders. Neither ImageHash's `whash` nor this one has a key, a tiling or a
+decoder.
+
+It could not replace the source either. The paper leaves out the distribution of the tiles,
+the quantizer, the parameters of the Reed–Muller decoder and the whole of its last step; "a
+formal analysis of the steps involved in the hash computation will appear elsewhere". And
+its randomness is the point of it, where deduplication needs
+[the same value everywhere](methodology.md#the-premise-what-problem-this-library-solves).
 
 ---
 
 ## 5. mHash — Marr–Hildreth hash
 
-**Two sources, covering different halves of it.**
+**Two sources cover different halves of it.**
 
-The **operator** is the Laplacian of Gaussian of D. Marr and E. Hildreth, "Theory of edge
-detection", *Proc. R. Soc. Lond. B* 207:187–217, 1980 — rank 1. The kernel is the sampled
-Mexican hat, `(2 − A)·exp(−A/2)`, with `A` the squared distance from the center in units
-of the scale.
+The **operator** is the Laplacian of Gaussian of Marr and Hildreth ([MH80](references.md#mh80), not read): the
+sampled Mexican hat `(2 − A)·exp(−A/2)`, `A` being the squared distance from the center in
+units of the scale.
 
-The **hash** built on it has no paper. It is pHash's `ph_mh_imagehash()`, by Evan Klinger
-and David Starkweather, and Zauner §3.2.2 says outright that the construction "has not
-been proposed previously". By the ranking above, that makes pHash's own code the primary
-source for the construction — not a reference implementation of something else — and the
-steps and constants below are taken from it as facts about the algorithm.
+The **hash** built on it is `ph_mh_imagehash()` of [pHash](references.md#phash), by Evan Klinger and David
+Starkweather. It has no paper: "The pHash implementation has not been proposed previously"
+([Z10](references.md#z10) §3.2.2). pHash's code is therefore the primary source for the construction, rank 3.
 
-**What the source specifies:** luminance, blur at σ = 1, resize to 512×512, histogram
-equalization over 256 levels, correlation with the LoG kernel at α = 2 and level = 1, the
-response normalized and summed over 16×16 blocks into a 31×31 grid, and nine bits per 3×3
-window of that grid at stride 4, each thresholded against its window's mean — 64 windows,
-**576 bits, 72 bytes**. pHash's own page states the 72 bytes; its header states the α and
-level defaults.
+**What the code specifies:** luminance; a blur at σ = 1; a resize to 512×512; histogram
+equalization over 256 levels; correlation with the kernel at α = 2 and level 1; the response
+normalized and summed over 16×16 blocks into a 31×31 grid; nine bits for each 3×3 window of
+that grid at stride 4, each set where the block is above the window's mean. That is 64
+windows, **576 bits, 72 bytes**.
 
-**What this implementation does** (`src/hashes/mhash.c`): that construction, with two
-differences in kind and one in arithmetic.
+**What this implementation does** (`src/hashes/mhash.c`): the same construction with the same
+parameters.
 
 | Difference | Class | Note |
 |---|---|---|
-| Separable truncated Gaussian at σ = 1, not Deriche's recursive approximation | deliberate | CImg's `blur()` is a recursive filter; this is a direct kernel truncated at 3σ. Both approximate the same Gaussian. |
-| Combined Gaussian and Mitchell resampling | deliberate | Revision 2 applies the Gaussian in source pixels inside the Mitchell kernel. Clamping once and removing intermediate byte rounding changes digests and avoids two full-size buffers. |
-| Block sums computed through an integral image rather than by filtering every pixel | deliberate, and strictly better | See below. This is the one change that moves the numbers, and it moves them the right way. |
-| Values are not bit-identical to pHash's | consequence of the three above | Reproducing them would mean reimplementing CImg's blur, resize and equalizer, for a comparison nothing here can run: there is no pHash build to check against. The construction and every parameter of it are reproduced; the arithmetic is not. |
-| Zero-crossings are not detected | **not a divergence** | Worth stating because the name invites it: Marr and Hildreth find edges as the zero-crossings of the filtered image, and *neither* pHash nor this code looks for one. The response is block-summed and thresholded against a local mean. The operator is theirs; the edge detector is not being implemented, by either. |
-| Grayscale coefficients (the "luminance" step) | pinned | As for aHash — see §1. |
+| Blur and resize are one filter, a Gaussian combined with Mitchell | deliberate | pHash blurs with CImg's recursive Deriche filter, then resizes with cubic interpolation. One combined kernel rounds once and needs no full-size copy of the image. |
+| Block sums through an integral image | deliberate, no effect on the definition | Below. |
+| The response is not normalized | deliberate, without effect | The block sums are affine in the response and the window's mean is affine in the block sums, so `value > mean` does not change under a positive scale and a shift. |
+| No zero-crossings | matches pHash's code | Marr and Hildreth find edges as the zero-crossings of the filtered image. Neither pHash nor this library looks for one: the operator is theirs, the edge detector is not implemented. |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
 
-### Folding the block sum into the kernel: faster, and more accurate
+The digests are therefore not bit for bit pHash's. The construction and every parameter are
+reproduced; CImg's arithmetic is not.
 
-The definition filters every pixel and then sums the response over each 16×16 block. The
-kernel tap does not depend on the pixel, so it comes out of the inner sum:
+### Folding the block sum into the kernel
+
+The definition filters every pixel and sums the response over each 16×16 block. A kernel
+weight does not depend on the pixel, so it moves out of the inner sum:
 
 > B(by,bx) = Σ<sub>ky,kx</sub> K[ky][kx] · Σ<sub>(y,x) ∈ block</sub> I(y+ky−half, x+kx−half)
 
-and what is left inside is a 16×16 box over the edge-replicated image, which an integral
-image answers in four lookups. That is 31·31·289 multiply-adds instead of 496·496·289,
-256 times fewer.
-
-The folded sums are also exact: the inner sums are integers and only 289 terms
-accumulate, in double, where evaluating the near-zero-sum LoG kernel per pixel in single
-precision sums large products that almost entirely cancel. The reason for folding is the
-time; exactness is what makes it safe, and
-`test_mh_block_sums_match_the_direct_definition()` checks the folded result against the
-definition evaluated in double. Over the site's two corpora the definition in double gives
-the same digest on every image, and in single precision another on two of 224: one bit on
-a photograph, and on a synthetic image of flat areas over a hundred, where the nine sums of
-a window are equal and rounding breaks their tie with the mean
-([the mHash page](theory/mhash.md#folding-the-block-sum-into-the-kernel) has the counts).
-
-One step of the source is dropped, provably without effect: it normalizes the response to
-[0,1] before summing. The block sums are affine in the response, the window mean is affine
-in the block sums, and `value > mean` is invariant under an affine map with positive
-scale, so no bit can change.
+What remains inside is a 16×16 box over the image, which an integral image answers in four
+lookups: 31·31·289 multiply-adds instead of 496·496·289, 256 times fewer. The inner sums are
+exact integers. `test_mh_block_sums_match_the_direct_definition()` checks the result against
+the definition evaluated in double, and the [mHash page](theory/mhash.md#folding-the-block-sum-into-the-kernel)
+compares the digests over two corpora.
 
 ### Parameters, and why the defaults are pHash's
 
-`ph_context_set_mhash_params()` exposes α and level — pHash's own two parameters, which
-set the kernel's scale — and the size the image is normalized to, which pHash fixes at
-512. The ratio between the kernel's scale and the picture is the only thing in this
-algorithm that decides what it sees, and both knobs move it.
+`ph_context_set_mhash_params()` exposes α and level, pHash's own two parameters, which set
+the kernel's width, and the size the image is normalized to, which pHash fixes at 512. The
+ratio between the kernel's width and the picture decides what the hash sees, and both knobs
+move it.
 
-The defaults are pHash's (α = 2, level = 1, 512). Across 24 settings (4 levels × 6 sizes)
-on a 300×300 corpus every one lands between 2.46 and 3.03, with no trend in either
-parameter, so none beats the source's values. The sweep has to use a corpus larger than
-the normalization sizes: on a corpus near a normalization size the base image is not
-resampled at all while its transformed copies are, and the measurement rewards the
-setting that happens to match the corpus.
+The defaults are α = 2, level 1 and 512 because they define the hash: with them the
+construction is pHash's. They are not the result of a measurement, and another setting can
+separate a given collection better.
 
-OpenCV's MarrHildrethHash uses a positive exponent in its Gaussian factor.
-The outer taps then dominate the block sum, approximating a negated local average.
-We retain pHash's negative exponent to preserve the Laplacian of Gaussian.
-The [controlled comparison](theory/mhash.md#why-opencv-keeps-more-shifted-copies)
-isolates the sign and measures how far a one-pixel translation moves each hash.
+OpenCV's `MarrHildrethHash` has the opposite sign in the exponent of the Gaussian factor. The
+outer weights then dominate the block sum, which becomes close to a negated local average.
+This library keeps the decaying exponent of the operator and of pHash; the
+[mHash page](theory/mhash.md#why-opencv-keeps-more-shifted-copies) measures what the sign
+does.
 
-Two properties follow:
-
-- **This library's property corpus understates any algorithm that normalizes to a size
-  larger than the corpus** (less so since its feature sizes scale with the corpus; see
-  "The corpus" in [`methodology.md`](methodology.md#the-corpus)).
-- **A small local edit moves this hash no more than a rescale does.** On 200 photographs a
-  patch over 4 % of the frame moves it about as far as halving the image's size, and a
-  2-degree turn or a 5 % crop several times further than a patch over 16 %; on the
-  synthetic corpus recompression and noise move it further than small patches. For
-  finding an edited copy of a picture, that ordering is the wrong way round. The
-  algorithm describes where detail lies, and should not be relied on to notice small
-  edits ([the mHash page](theory/mhash.md#a-small-edit-against-a-rescale) has the
-  measurement).
+The hash describes where detail lies, and a small local edit moves it no more than a rescale
+does ([measured](theory/mhash.md#a-small-edit-against-a-rescale)). It is not a tool for
+noticing small edits.
 
 ---
 
 ## 6. BMH — Block Mean Value hash
 
-**Author:** Bian Yang, Fan Gu, Xiamu Niu.
+**Authors:** Bian Yang, Fan Gu and Xiamu Niu. **Source:** "Block Mean Value Based Image
+Perceptual Hashing" ([YGN06](references.md#ygn06)), 2006. The paper was not read; what follows is the account of
+it in [Z10](references.md#z10) §3.1.4, rank 4.
 
-**Primary source:** "Block Mean Value Based Image Perceptual Hashing", *Proc.
-International Conference on Intelligent Information Hiding and Multimedia Signal
-Processing (IIH-MSP)*, IEEE, 2006, pp. 167–172, ISBN 0-7695-2745-0. Paywalled and not
-read directly; the steps below are Zauner's §3.1.4 reproduction of the paper's method 1,
-which he implemented into pHash as part of the thesis: a rank 4 restatement of a rank 1
-source.
-
-**What the source specifies (method 1):**
+**What the source specifies.** Method 1:
 
 1. Convert to grayscale and normalize to a preset size.
-2. Divide the pixels into N non-overlapping blocks I₁…I_N, N being the bit length.
-3. Encrypt the block indices with a secret key K to permute the scan order.
-4. Compute the mean of each block, giving M₁…M_N, and **obtain the median value M_d of
-   the mean value sequence**.
+2. Divide the pixels into N non-overlapping blocks, N being the bit length.
+3. Encrypt the block indices with a secret key, which permutes the scanning order. The paper
+   names no cipher.
+4. Take the mean of each block, and the **median** M_d of those means.
 5. Equation 3.9: `h(i) = 0 if M_i < M_d, 1 if M_i ≥ M_d`.
 
-Revision 2 uses the overlapping blocks of method 2, omitting the keyed permutation.
+**Method 2** differs only in the blocks, which overlap by half their size. Methods 3 and 4
+add rotations of the blocks. This library implements method 2, without step 3.
 
-**What this implementation does** (`src/hashes/bmh.c`): average to N+1 cells per axis,
-sum 2×2 cells at unit stride for each of the N² blocks, take the
-**median** of the resulting values, bit set when `value >= median`, packed LSB-first
-within each byte.
-
-There is no reference implementation to check the prose against, which is the situation
-this document keeps running into from the other side. pHash carries no block-mean hash
-today, although Zauner says he contributed one. The other implementation in wide use,
-OpenCV's `cv::img_hash::BlockMeanHash`, resizes to 256×256 and then thresholds against the
-arithmetic mean of the image — which it stores in a variable it names `median`. The name
-says the intent and the value says the slip. This library follows the paper, so BMH values
-differ from OpenCV's.
+**What this implementation does** (`src/hashes/bmh.c`): grayscale; an exact area average to
+N + 1 cells along each axis, 17×17 by default; the sum of 2×2 cells at every position, which
+gives N² blocks that overlap by half; a bit set when a sum is at or above their median.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Threshold is the median of the block means | conforms | The median retains the balance property in the absence of ties. |
-| Median of an even count taken as the upper of the two central values | undefined | The paper does not say. This is the choice that preserves its property: with `≥`, exactly half the blocks clear the upper central value. Ties among block values can still unbalance it — a flat image has many — and nothing in the method addresses that. In the extreme, an image with more than half of its blocks at its darkest value sets every bit ([the median and ties](theory/bmh.md#the-median-and-ties)). |
-| No preset normalization size; the image is resampled straight to the cell grid | deliberate | See below. |
-| Key-permuted block order omitted | deliberate | Also omitted by pHash. It is a security feature (unpredictability under a key), not a perceptual one, and the paper leaves the cipher unspecified. |
-| `≥` at the threshold | conforms | Matches equation 3.9. This is also the library-wide rule for aHash's own unpinned tie (§1). |
-| Bit packing LSB-first within a byte | documented | The paper defines a bit sequence, not a byte layout, so there is nothing to conform to or diverge from — only a choice to record. See [Constants no source defines](#constants-no-source-defines) for all nine algorithms; `bmh.c`'s own file header states it too. |
-| Grayscale coefficients | pinned | As for aHash — see §1. |
+| Blocks overlap by half | conforms | Method 2. |
+| The threshold is the median of the blocks, with `≥` | conforms | Equation 3.9. The median keeps the bits balanced when no values tie. |
+| The upper of the two central values is the median of an even count | undefined | With `≥`, exactly half of the blocks are at or above it, ties aside. Ties can unbalance the digest: an image with more than half of its blocks at its darkest value sets every bit ([the median and ties](theory/bmh.md#the-median-and-ties)). |
+| No preset size: the image is averaged straight to the cells | deliberate | A cell is the exact average of the pixels it covers. Summing four cells avoids a second rounding and keeps quarter-level differences. |
+| No keyed permutation | deliberate | It is a security step, not a perceptual one, and would need [a shared secret](methodology.md#the-premise-what-problem-this-library-solves). Zauner's implementation omits it too. |
+| Bits packed least significant first in each byte | pinned | The source defines a sequence of bits, not bytes. |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
 
-**Normalization.** Each cell is an exact coverage-weighted average rounded to a byte.
-Summing four cells avoids another rounding and keeps quarter-level differences.
-The default 17×17 cell grid needs a separate area pass.
+**Other implementations.** Zauner wrote `ph_bmb_imagehash()` for his thesis, methods 1 and 2
+on a 256×256 image with a median threshold. pHash carried it from
+[February 2011](https://github.com/aetilius/pHash/commit/43dbc9bc5a0b7c73ba02c1c4895ded1d7292771e)
+to [August 2019](https://github.com/aetilius/pHash/commit/138bc0b11e4bf8e17480ea279cfdb7567c61c19e).
+OpenCV's `BlockMeanHash` also resizes to 256×256, and thresholds at the arithmetic **mean**
+of the image, which it keeps in a variable named `median`. This library follows the paper's
+rule, so its digests differ from OpenCV's.
 
 ---
 
 ## 7. Radial — Radial variance hash
 
-**Authors:** Frédéric Lefèbvre, Benoît Macq and Jean-Didier Legat proposed the original
-RASH; Christophe De Roover, Christophe De Vleeschouwer, Lefèbvre and Macq published the
-radial *variance* algorithm that pHash implements.
+**Authors:** Christophe De Roover, Christophe De Vleeschouwer, Frédéric Lefèbvre and Benoît
+Macq. **Source:** "Robust image hashing based on radial variance of pixels" ([DR05](references.md#dr05)), 2005,
+which pHash implements ([Z10](references.md#z10) §3.2.3). The paper was not read. The same authors describe the
+hash in a workshop paper of the same year ([DR05b](references.md#dr05b)), which was, so the steps rest on
+rank 1.
 
-**Primary sources:**
+Lefèbvre, Macq and Legat's earlier RASH ([LML02](references.md#lml02)) keeps one point of each projection and is a
+different hash. Standaert et al. ([St05](references.md#st05)) report its weaknesses and define the line and the
+variance along it.
 
-- C. De Roover, C. De Vleeschouwer, F. Lefèbvre, B. Macq, "Robust image hashing based on
-  radial variance of pixels", *Proc. ICIP*, vol. 3, IEEE, Sept. 2005, pp. 77–80 — the
-  algorithm actually implemented by pHash (Zauner [35], and §3.2.3: "pHash implements
-  the algorithm as proposed in [35]").
-- F. Lefèbvre, B. Macq, J.-D. Legat, "RASh: RAdon Soft Hash algorithm", *Proc. EUSIPCO*,
-  vol. I, Sept. 2002, pp. 299–302 — the predecessor, which the same authors later
-  reported as suffering "some troubles".
-- F.-X. Standaert et al., "Practical evaluation of a radial soft hash algorithm", *Proc.
-  ITCC*, vol. 2, IEEE, April 2005, pp. 89–94.
-
-All three paywalled; content below from Zauner §3.1.3 and §3.2.3.
-
-**What the sources specify:**
-
-Definition 3.6 — the radial variance vector, for **α = 0, 1, …, 179**, over Γ(α), the
-one-pixel-wide strip of pixels on the projection line through the image center:
+**What the sources specify.** For **180 angles** α = 0, 1, …, 179, the variance of the pixels
+on Γ(α), the line through the center, one pixel wide ([Z10](references.md#z10) definition 3.6):
 
 > R[α] = ( Σ I²(x,y) / #Γ(α) ) − ( Σ I(x,y) / #Γ(α) )²
 
-180 rather than 360 angles because the Radon transform is symmetric. And then, crucially:
+Then the DCT of that vector, whose "first 40 coefficients form our proposed robust image
+feature vector" ([DR05b](references.md#dr05b)). Two hashes are compared by the **peak of their
+cross-correlation**; [DR05b](references.md#dr05b) finds 0.85 a good threshold on its images. None of these papers
+says how the coefficients become bytes, and none normalizes the size of the image
+([Z10](references.md#z10) §3.2.3).
 
-> Finally, in [35], the perceptual image hash function was further improved by **applying
-> the DCT to the radial variance vector. The first 40 coefficients of the transformed
-> radial variance vector form the so-called radial hash vector** in the end. This omits
-> redundant components of the radial variance vector and efficiently decorrelates it.
+**What pHash adds:** a blur and a gamma before the projections, the standardization of the
+variance vector, the quantization to 40 bytes by the minimum and maximum of the
+coefficients, and a default threshold of 0.90. `ph_image_digest()` has no default for σ and
+γ; its authors suggest 1 for both. `ph_compare_images()` defaults to σ = 3.5 and γ = 1.
 
-pHash's implementation, per §3.2.3: 40-byte hash; Gaussian blur σ and gamma correction,
-for which [Z10] reports that "the authors suggest 1 for both variables" — though pHash's
-own header defaults σ to **3.5** and γ to 1.0, so the thesis is right about γ and wrong
-about σ; N = 180 angles by default; **comparison by peak of cross-correlation (PCC)** with
-a default threshold of 0.9; and, uniquely among the four hashes in the thesis, **no
-normalization of image resolution**.
-
-**What this implementation does** (`src/hashes/radial.c`): revision 2 reduces
-grayscale to a short side of at most 256 by exact area averaging, preserving
-aspect ratio. Gaussian blur (default σ = 1) and gamma (default 1) operate on
-that grid. Each of 180 lines through the center spans the frame. Its variance
-uses evenly spaced bilinear samples, by default one per pixel of the longer
-working side up to 4096.
-
-That vector is standardized to zero mean and unit variance, as pHash's
-`ph_feature_vector()` does; a vector with no spread worth the name — mean variance at most
-1e-6 gray levels², or a spread across angles below 1 % of the mean (squared coefficient of
-variation 1e-4) — yields an all-zero digest, which `ph_radial_similarity()` refuses to
-score (`PH_ERR_NO_STRUCTURE`). A 1-D DCT-II follows, and its **first 40 coefficients** are
-the hash, mapped affinely onto 0–255 by their own minimum and maximum, the quantization
-pHash's `ph_dct()` uses. Digests are compared by `ph_radial_similarity()`, the peak of the
-cross-correlation over cyclic shifts, against a threshold of 0.9 — pHash's
-`ph_crosscorr()`.
-
-Measured on the synthetic corpus of `tests/src/test_hash_properties.c` (distances
-normalized to [0,1]), compared by peak cross-correlation: mean intra-distance 0.009, mean
-inter-distance 0.261, separability **3.40**.
-
-The vector is standardized before the transform. Without that, DCT coefficient 0 is the
-sum of the variances: always the largest of the 40, always quantized to 255, so one byte
-of every digest carries no information *and* pins the top of the quantization range,
-squeezing the rest into what is left — which pulls every pair of digests towards each
-other.
+**What this implementation does** (`src/hashes/radial.c`): grayscale, reduced by an exact
+area average to a short side of at most 256; a Gaussian blur (σ = 1) and a gamma (1) on that
+grid; the variance along 180 lines through the center, from evenly spaced bilinear samples,
+by default as many as the longer side of the grid has pixels, at most 4096; the vector
+standardized to zero mean and unit variance; its DCT-II, the first 40 coefficients mapped
+onto 0–255 by their own minimum and maximum. `ph_radial_similarity()` compares two digests
+by the peak of the cross-correlation over cyclic shifts.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| DCT of the radial variance vector, first 40 coefficients | conforms | The DCT of the 180-angle variance vector; the first 40 coefficients are the hash — the step the paper credits for the improvement. |
-| Comparison by the peak of cross-correlation, threshold 0.9 | conforms, one deliberate difference | `ph_radial_similarity()`, pHash's `ph_crosscorr()`. One deliberate difference: pHash divides by the first digest's variance alone, which makes its score asymmetric — `crosscorr(x,y)` and `crosscorr(y,x)` disagree. This uses the symmetric Pearson correlation. |
-| Rotation robustness is a few degrees, not arbitrary | a property of the algorithm | Measured below. The source is not contradicted; the tolerance is a few degrees plus a half turn. |
-| Default gamma 1.0, pixels raised to `gamma` directly, normalized by the buffer's own maximum before the power step and rescaled by it after | matches pHash's code | Default γ = 1.0 (an exact identity), as `ph_compare_images()` defaults it. Pixels are raised to γ after normalizing by the buffer's own maximum and rescaled by it, as pHash does, then rounded to the nearest level. [Z10] reports 1 as the authors' suggestion; that is a suggestion the thesis records, not a formula from the paper. |
-| Area averaging to a short side of at most 256 | deliberate | Makes the blur scale comparable across large images. |
-| Default σ = 1 | follows [Z10] | Applied on the reduced grid. pHash defaults to 3.5 on the source. |
-| Whole line through the frame | conforms | Uses the region of pHash’s `ph_radon_projections()`. |
-| Bilinear samples including both endpoints | deliberate | pHash integrates a one-pixel strip. Here the point count is the same for every angle. |
-| Grayscale coefficients | pinned | As for aHash — see §1. |
-| Coefficients quantized by their own min and max | deliberate, and pHash's | Not in the paper, which says nothing about quantization. It is what pHash's `ph_dct()` does, it keeps the sign, and it makes the digest invariant to a rescaling of the whole variance vector. |
-| All-zero digest for a profile without angular structure: mean variance at most 1e-6 gray levels², or a spread across angles of at most 1 % of the mean | pinned | Not in the source, and the source could not supply one — it does not discuss degenerate input. Both bounds are chosen, not inherited, and measured next to `PH_RADIAL_MIN_RELATIVE_SPREAD`: a flat image leaves interpolation residue around 1e-8, and below a relative spread of 1e-4 the digest of an image correlates with that of the same image plus ±2 levels of noise at 0.4–0.7, where it describes the rounding rather than the image. Without the bound the standardization and the min-max quantizer would stretch that noise across the whole byte range and manufacture detail that is not there. The bound is relative, so a faint pattern keeps a digest of its own. |
+| 180 angles, variance, DCT, first 40 coefficients | conforms | |
+| The whole line, from edge to edge of the frame | conforms | pHash samples a length equal to the longer side at every angle, which stops short of the corners near the diagonals. |
+| Bilinear samples, the same number on every line | deliberate | The source counts the pixels of a strip one pixel wide, a number that varies with the angle. |
+| Large images reduced to a short side of at most 256 | deliberate | The source sets no size. The reduction makes σ mean the same on large images. |
+| σ = 1 and γ = 1 | matches pHash's suggestion | For `ph_image_digest()`. Here σ applies on the reduced grid. |
+| Gamma normalized by the image's maximum and scaled back by it | deliberate | pHash normalizes by the maximum too, but scales back to 255 and truncates. Scaling back by the maximum makes γ = 1 an exact identity; the constant factor itself drops out in the standardization. |
+| Standardized before the DCT | matches pHash's code | Otherwise coefficient 0, the sum of the variances, would always be the largest: one byte without information, which would squeeze the rest of the range. |
+| Coefficients quantized by their minimum and maximum | matches pHash's code | It keeps the sign and makes the digest independent of the scale of the variance vector. |
+| Peak of the cross-correlation | conforms | The suggested threshold is pHash's 0.90. |
+| Symmetric score | deliberate | pHash divides by the spread of the first digest alone, so its score depends on the order of the two. This is the Pearson correlation. |
+| All-zero digest where the profile has no structure | pinned | No source discusses such input. The bounds are a mean variance of 1e-6 gray levels², and a spread across angles of 1 % of the mean. Without them standardization would stretch rounding noise over the whole byte range. `PH_RADIAL_MIN_RELATIVE_SPREAD` in `src/hashes/hashes.h` has the measurement, and `ph_radial_similarity()` refuses such a digest with `PH_ERR_NO_STRUCTURE`. |
+| Grayscale weights | pinned | See [above](#constants-no-source-defines). |
+
+In `tests/src/test_hash_properties.c`, with a distance of (1 − score)/2, copies lie at 0.009
+on average, different images at 0.261, and d′ is **3.40**.
 
 ### What "robust to rotation" amounts to here, measured
 
-On a square synthetic image, an exact quarter turn shifts the variance profile
-by 90 of 180 positions (correlation 1.0000 in `test_hash_properties`). The DCT
-mixes those positions. Shifting the resulting bytes cannot undo that operation.
-A half turn reverses each line and preserves its variance. Other rotations can
-also change the pixels at the frame boundary.
+Turning the image shifts the variance vector, and the DCT mixes its positions, so a shift of
+the 40 bytes cannot undo a turn. What remains is a tolerance of a few degrees, and the half
+turn, which reverses every line and keeps its variance. On a square synthetic image a quarter
+turn shifts the vector by exactly 90 of 180 positions, which the DCT
+hides from the digest.
 
-On `tests/data/photo.jpeg`, `test_radial_rotation_on_a_photograph` measures
-0.994 at 1°, 0.953 at 3°, 0.571 at 15°, 0.496 at 90° and 1.000 at 180°.
-See [the rotation sweep](theory/radial.md#turning-the-image).
+On `tests/data/photo.jpeg`, `test_radial_rotation_on_a_photograph` holds the score at or
+above the threshold of 0.90 at 1°, 2°, 3° and 180°, and below it at 15° and 90°. See
+[the rotation sweep](theory/radial.md#turning-the-image).
 
-The [rotation search profile](theory/radial.md#searching-at-any-rotation) is a
-libphash extension. It restricts the lines to the inscribed circle and compares
-quantized angular variances directly, with optional reversal for reflections.
-The original digest and its comparison retain the source's DCT construction.
+The [rotation search profile](theory/radial.md#searching-at-any-rotation) is this library's
+extension, not part of the source. It keeps the lines inside the inscribed circle and
+compares the quantized variances directly, without a DCT.
 
 ---
 
 ## 8. ColorHash — color histogram
 
 **Authors:** Michael Swain and Dana Ballard, for the method. The quantization is this
-library's.
+library's. **Source:** "Color Indexing" ([SB91](references.md#sb91)), 1991. The paper was not read, nor was
+Swain's technical report (TR 360, Rochester, 1990); the method comes from secondary
+descriptions, rank 4, and **no conformance to the paper is claimed**. The honest description
+is *a color histogram with histogram intersection, after Swain and Ballard (1991),
+implemented from secondary descriptions*.
 
-**Primary source:** M. Swain, D. Ballard, "Color Indexing", *International Journal of
-Computer Vision* 7(1):11–32, 1991. **Not read.** IJCV is closed, OpenAlex reports
-`oa_status: closed` and no repository holds the full text; Swain's Rochester technical
-report (TR 360, 1990) is not freely available either. The intersection formula is
-confirmed by several independent restatements, which by this document's own ranking leaves
-the basis at **rank 4**. No conformance to the paper is claimed. The honest description,
-used in the code and in `references.md` alike: *a color histogram with histogram
-intersection, after Swain & Ballard (1991), implemented from secondary descriptions.*
+**What the secondary descriptions say:** quantize the color space, count the pixels in each
+bin, and compare two histograms by their intersection,
 
-**What the secondary descriptions agree on:** quantize the color space, count pixels per
-bin, compare two histograms by their intersection
+> H(t, r) = Σ min(t_i, r_i) / Σ r_i,
 
-> H(t, r) = Σ min(t_i, r_i) / Σ r_i
-
-which is 1.0 for identical distributions and falls towards 0 as they diverge. The property
-it is taken for is that it counts only what the two images have in common, so a change of
-background or a partial overlap costs only the part that differs. The axes the paper uses
-are the opponent ones: `rg = R − G`, `by = 2B − R − G`, `wb = R + G + B`.
+which is 1 for identical histograms and falls towards 0 as they diverge. It counts what the
+two images have in common, so a changed background costs only the part that differs. The
+opponent axes of the method are `rg = R − G`, `by = 2B − R − G` and `wb = R + G + B`.
 
 **What this implementation does** (`src/hashes/color_histogram.c`): those three axes at
-6 × 6 × 3 = **108 bins**, one byte per bin scaled against the largest bin, compared by
-`ph_histogram_intersection()` with each side normalized by its own total.
-
-Measured separability: **4.01**, and 3.87 on a second corpus at a different resolution.
-
-### Choosing the quantization, since the paper cannot supply it
-
-This is the measured-property regime, the same one wHash is in, and the measurement is the
-justification. Sixteen candidates, on both corpora; the two agree throughout, which is
-expected — a histogram does not resample the image, so the resolution confound that
-distorts §5's numbers does not arise here.
-
-| quantization | bins | separability |
-|---|---|---|
-| RGB 3×3×3 | 27 | 2.74 |
-| RGB 4×4×4 | 64 | 2.38 |
-| RGB 5×5×5 | 125 | 2.02 |
-| HSV 8×4×4 | 128 | 3.07 |
-| HSV 12×3×3 | 108 | 2.90 |
-| opponent 4×4×4 | 64 | 2.09 |
-| opponent 5×5×4 | 100 | 2.47 |
-| opponent 5×5×5 | 125 | 2.83 |
-| opponent 6×4×4 | 96 | 2.40 |
-| opponent 6×5×4 | 120 | 2.56 |
-| opponent 6×6×2 | 72 | 2.67 |
-| **opponent 6×6×3** | **108** | **4.01** |
-| opponent 8×4×4 | 128 | 2.47 |
-| opponent 9×9×1 | 81 | 3.92 |
-| opponent 6×6×1 | 36 | **4.28** |
-
-**The two highest scores were rejected.** `6×6×1` and `9×9×1` drop the light–dark axis,
-which buys invariance to exposure — and makes a black image and a white image produce the
-same hash, along with every other pair of flat grays. A corpus of colorful pictures never
-notices; `test_color_hash_separates_flat_colours()` does, and exists so that a future
-retuning cannot make that trade quietly. The corpus is never the only instrument: here its
-best score is the wrong answer.
-
-A perceptually spaced intensity axis measures worse than the uniform one (3.67, and *more*
-gray collisions).
-
-**What 6 × 6 × 3 still cannot separate**, from the same check: flat colors whose chroma
-matches and whose total intensity falls in the same third — black against dark gray, light
-gray against white. Three intensity bins is what fits beside 6 × 6 chroma inside
-`PH_DIGEST_MAX_BYTES`, and chroma resolution is worth more here than intensity resolution
-(5×5×5 has no such collisions and separates at 2.83). The limit is asserted as a limit in
-the tests rather than left to be discovered.
-
-**What 6 × 6 × 3 separates too finely:** with six bins on each chroma axis, neutral gray
-is the corner of four bins, not the middle of one, so a tint of one level, invisible,
-moves a near-gray pixel to another bin. An image with large neutral areas can lose much of
-its histogram to it ([measured](theory/color-hash.md#gray-on-a-corner)).
+6 × 6 × 3 = **108 bins**, one byte for each bin, scaled against the largest, compared by
+`ph_histogram_intersection()`.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Quantization is 6×6×3 of the opponent axes | this library's, justified by measurement | The paper's own resolution is 16×16×8 = 2048 bins, far past a 128-byte digest. |
-| Bins scaled against the largest bin, not the pixel count | deliberate | With 108 bins the average bin holds under 1% of the image, which as a fraction of the total quantizes to two or three of 255 levels. The comparison renormalizes each side by its own sum, so nothing depends on the choice. |
-| Intersection normalized by each side's own total | deliberate | The formula as stated normalizes by the reference histogram, which makes the score asymmetric when the two images hold different pixel counts. A comparison that depends on the order of its arguments is a defect. The two agree whenever the counts match. |
-| Spatial layout discarded entirely | inherent to the method | An image and a shuffling of its pixels hash identically, and a 90° rotation does not move the hash at all — asserted in the tests, since it is the property the algorithm exists for. Use it alongside a structural hash. |
-| A small local edit barely moves it | inherent, measured | A global statistic notices a local change at most in proportion to its area: no patch up to 16 % of the frame takes an image below the score that accepts 95 % of copies ([measured](theory/color-hash.md#edits-that-change-the-picture)). |
+| 6 × 6 × 3 bins | pinned | A digest holds 128 bytes, and the descriptions of the paper speak of thousands of bins. The choice is below. |
+| Bins scaled against the largest bin, not the pixel count | deliberate | An average bin of the 108 holds under 1 % of the image, two or three of 255 levels as a share of the whole. The comparison divides by each digest's own sum, so the scale drops out. |
+| Each histogram divided by its own total | deliberate | The formula divides by the reference's, which makes the score depend on the order of the two when their totals differ. |
+
+Two limits belong to the method. The layout of the image is discarded: a rotation by 90° does
+not move the digest at all. And a small local edit changes the digest at most in proportion
+to its area ([measured](theory/color-hash.md#edits-that-change-the-picture)).
+
+### Choosing the quantization
+
+The quantization was chosen by measurement among sixteen candidates: RGB cubes, HSV, and the
+opponent axes at several resolutions. 6×6×3 separates copies from different images at a d′
+of **4.01** on the synthetic corpus, and 3.87 on a second one at another resolution. Two
+candidates scored at or near the top without an axis for lightness, and were rejected:
+
+| Opponent bins | d′ | |
+|---|---|---|
+| **6×6×3** | **4.01** | the library's |
+| 6×6×1 | 4.28 | a black and a white image get the same digest |
+| 9×9×1 | 3.92 | the same |
+| 5×5×5 | 2.83 | tells black from dark gray, which 6×6×3 does not |
+
+A corpus of colorful pictures cannot show that fault; `test_color_hash_separates_flat_colours()`
+does.
+
+**What 6×6×3 cannot separate:** flat colors of the same chroma whose total intensity falls in
+the same third, such as black and dark gray, or light gray and white.
+
+**What it separates too finely:** with six bins on a chroma axis, neutral gray is the corner
+of four bins, not the middle of one. A tint of one level moves a near-gray pixel to another
+bin, and an image with large neutral areas can lose much of its histogram to it
+([measured](theory/color-hash.md#gray-on-a-corner)).
 
 ---
 
 ## 9. ColorMoments
 
-**Authors:** Markus Stricker and Markus Orengo.
+**Authors:** Markus Stricker and Markus Orengo. **Source:** "Similarity of color images"
+([SO95](references.md#so95)), 1995. The paper was not read. The formulas come from Noah Keen's course notes
+([Ke05](references.md#ke05)), rank 4 and student coursework: the weakest basis of the nine. Anything changed on
+the strength of it is to be checked against the paper first.
 
-**Primary source:** "Similarity of color images", *Proc. SPIE 2420, Storage and Retrieval
-for Image and Video Databases III*, 1995, pp. 381–392, DOI
-[10.1117/12.205308](https://doi.org/10.1117/12.205308). **Paywalled and not read.** The
-formulas below come from N. Keen, *Color Moments*, University of Edinburgh CVonline
-course notes, 10 February 2005 — rank 4. This is the weakest evidence in this document
-and the statements below should be re-checked against the paper before anything is
-changed on their basis.
-
-**What the source specifies** (per that restatement): three central moments per color
-channel i over N pixels p_ij —
+**What the source specifies**, by that restatement: three moments for each color channel i
+over N pixels p_ij,
 
 - mean `E_i = (1/N) Σ p_ij`
 - standard deviation `σ_i = sqrt( (1/N) Σ (p_ij − E_i)² )`
 - skewness `s_i = cbrt( (1/N) Σ (p_ij − E_i)³ )`
 
-giving a 9-element feature vector; computed **in HSV**; and compared by a weighted sum
-of absolute differences, `d = Σ_i w_i1|ΔE_i| + w_i2|Δσ_i| + w_i3|Δs_i|`, with the weights
-left to the user.
+which makes nine numbers. They are taken in HSV, "although alternative encoding could just as
+easily be used", and compared by a weighted sum of absolute differences,
+`d = Σ_i w_i1|ΔE_i| + w_i2|Δσ_i| + w_i3|Δs_i|`, with the weights left to the user.
 
-**What this implementation does** (`src/hashes/color_moments.c`): exactly those three
-formulas, including the signed cube root — `cbrt()`, not `pow(x, 1/3)`, so a negative
-third moment is handled correctly. The central sums come from the integer sums of each
-level, its square and its cube, exactly in 128-bit integer arithmetic, so the only
-rounding is in the final division and roots. Computed on the **opponent axes** with quarter-weight intensity. Each
-value is then written into an 18-byte digest as a **signed 16-bit big-endian fixed-point
-number in units of 1/128**, tagged `PH_DIGEST_KIND_VECTOR16`.
+**What this implementation does** (`src/hashes/color_moments.c`): those three formulas on
+orthogonal opponent axes, (R − G)/√2, (R + G − 2B)/√6 and the intensity at a quarter of its
+weight, (R + G + B)/(4√3). The sums are exact integers, so the only rounding is in the final
+division and roots. Each value is stored as a **signed 16-bit big-endian number in units of
+1/128**, 18 bytes in all.
 
 **Delta:**
 
 | Difference | Class | Note |
 |---|---|---|
-| Signed skewness kept | conforms | Skewness measures the *direction* of asymmetry, and its sign is half the information: stored as signed 16-bit fixed point, so mirror-image distributions differ. A 16-bit field rather than `skew + 128` in one byte also gives the finer resolution below. Pinned by `test_colour_moments_digest_keeps_the_skew_sign`. |
-| Opponent coordinates | deliberate | Weighting intensity by ¼ reduces sensitivity to brightness shifts. The HSV description remains unverified against the original paper. |
-| 16-bit fixed point, scale 128 | deliberate | Each projected mean, standard deviation and signed cube root has magnitude below 209, so the full range fits. |
-| Distance is L2 over the nine features, not the weighted L1 of the source | deliberate | The source leaves the weights to the application, so there is no defined default to conform to. `ph_l2_distance()` decodes the 16-bit pairs and computes the distance in the moments' own units; reading them as bytes would treat each feature's two halves as independent features, which is why `PH_DIGEST_KIND_VECTOR16` is a separate tag rather than a wider `PH_DIGEST_KIND_VECTOR`. |
+| The three moments, the skewness with its sign | conforms | The sign is the direction of the asymmetry; without it two mirrored distributions would be equal. `test_colour_moments_digest_keeps_the_skew_sign` holds it. |
+| Opponent axes | deliberate | The restatement allows another encoding. A quarter of the intensity's weight makes the digest less sensitive to brightness. |
+| 16-bit fixed point, scale 128 | pinned | No source says how to store the numbers. Every one of them is below 209 in magnitude, so the range fits. |
+| L2 distance over the nine numbers | deliberate | With the weights left to the user there is no default to conform to. `ph_l2_distance()` decodes the 16-bit numbers and returns the distance in channel levels. |

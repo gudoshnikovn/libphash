@@ -167,17 +167,14 @@ flowchart LR
 The square sums are exact integers, and only 289 products are added per block, in
 double precision. Evaluated the long way, the response sums 289 large products that
 nearly cancel, and in single precision the rounding error survives into the block sum.
-Most of the time it does not reach a bit; where it does, it is decisive. Here is the
-long way against the library's digest, with the response computed in double and in
+Here is the long way against the library's digest, with the response computed in double and in
 single precision:
 
 --8<-- "docs/assets/generated/mhash/direct.md"
 
-The synthetic image where single precision decides 108 bits is four flat squares of
-color. In a window inside a flat area the nine block sums are equal, every comparison
-with their mean is a tie, and rounding alone breaks it. The folded sums break such ties
-the same way on every run; a direct evaluation in single precision breaks them by the
-order of its additions.
+None of these images shows a difference. The case to guard against is a window inside a flat
+area: its nine block sums are equal, every comparison with their mean is a tie, and the
+rounding of a direct evaluation could break it. The folded sums are equal there exactly.
 
 ## Digest layout
 
@@ -517,11 +514,10 @@ Equalization and the integral image scale with the area of the normalized grid.
 
     --8<-- "docs/assets/generated/mhash/cost-size.md"
 
-The defaults are pHash's, which fixes the size at 512 and does not expose it. Across 24
-settings of `level` and `size` the property tests' separability moves within a narrow
-range with no trend in either, and no setting beats the source's
-([provenance](../algorithm-provenance.md#parameters-and-why-the-defaults-are-phashs) has
-the sweep).
+The defaults are pHash's, which fixes the size at 512 and does not expose it. They define the
+hash; they are not the result of a measurement, and another setting can separate a given
+collection better
+([provenance](../algorithm-provenance.md#parameters-and-why-the-defaults-are-phashs)).
 
 ## Settings that affect it
 
@@ -571,7 +567,7 @@ by the zero-crossings of the response: the response is summed over blocks and co
 within windows. The operator is theirs; the edge detector is not implemented.
 
 The digest is not bit for bit pHash's. pHash blurs with Deriche's recursive filter and
-resamples with a quintic filter, where this library uses a Gaussian convolved with the
+resamples with cubic interpolation, where this library uses a Gaussian convolved with the
 Mitchell filter; it also computes the block sums the long way. The construction and every
 parameter are reproduced; the arithmetic is not
 ([provenance § 5](../algorithm-provenance.md#5-mhash--marrhildreth-hash)).

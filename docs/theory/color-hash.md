@@ -464,8 +464,8 @@ with histogram intersection, after Swain and Ballard.
 What the restatements leave open, the library decides, each choice recorded in
 [provenance § 8](../algorithm-provenance.md#8-colorhash--color-histogram). The
 quantization, 6 × 6 × 3 bins, is the library's own: the paper's resolution would not fit
-a digest, and sixteen candidates were measured for separability. Two of them scored
-higher and were rejected because they drop the light–dark axis, so that black and white
+a digest, and sixteen candidates were measured for separability. Two of them, one scoring
+higher and one about as high, were rejected because they drop the light–dark axis, so that black and white
 would get the same digest; a test keeps any future choice from repeating that. The
 intersection divides each histogram by its own sum, where the formula as restated
 divides by the reference image's, which would make the score depend on the order of the
