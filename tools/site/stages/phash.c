@@ -12,7 +12,7 @@ enum {
 };
 
 /* --8<-- [start:phash] */
-/* The DCT matrix of side n, by the library's formula (Zauner's definition 3.3, as
+/* The DCT matrix of side n, by the library's formula (Zauner's equation 3.3, as
  * src/hashes/phash.c builds it for a dct_size other than 32). */
 static void dct_matrix(float *matrix, int n) {
     float c = (float)sqrt(1.0 / n);

@@ -23,7 +23,7 @@
  * at 6 x 6 x 3 = 108 bins. On the property corpus that separates at 4.01, and the number
  * holds on a second corpus at a different resolution (3.87). Fifteen other quantisations were
  * measured -- RGB cubes from 3x3x3 to 5x5x5, HSV at 8x4x4 and 12x3x3, and the opponent axes at nine
- * resolutions; the full table is in docs/algorithm-provenance.md.
+ * resolutions; docs/algorithm-provenance.md section 8 compares them.
  *
  * Two of those scored higher and were rejected on evidence the corpus cannot show. Both
  * 6x6x1 (4.28) and 9x9x1 (3.92) drop the intensity axis, which makes them invariant to

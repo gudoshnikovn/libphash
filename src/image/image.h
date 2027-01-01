@@ -139,7 +139,7 @@ _Static_assert(PH_GRAY_R + PH_GRAY_G + PH_GRAY_B == PH_GRAY_WEIGHT_SCALE,
  * (pHash's convention, not `1.0/gamma`) and normalises the buffer by its own maximum
  * before the power step and rescales by the same maximum after, so a gamma of 1.0 is
  * exactly a no-op regardless of image content (see ph_apply_gamma(),
- * src/image/color.c). docs/algorithm-provenance.md section 7 has the measurements. */
+ * src/image/color.c). docs/algorithm-provenance.md section 7 compares it with pHash's. */
 #define PH_DEFAULT_GAMMA 1.0f
 #define PH_GAMMA_EPSILON PH_GAMMA_MIN_EXCLUSIVE
 

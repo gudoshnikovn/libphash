@@ -10,7 +10,7 @@
  *
  * Sources, cited in full in docs/references.md:
  *   [Z10] Zauner, "Implementation and Benchmarking of Perceptual Image Hash Functions",
- *         FH Hagenberg, 2010 -- definitions 3.1-3.3 (DCT), 3.9 (block mean threshold),
+ *         FH Hagenberg, 2010 -- equations 3.1-3.3 (DCT), 3.9 (block mean threshold),
  *         3.10 (DCT hash threshold), section 3.1.4 (block mean method 1).
  *   [SO95] Stricker & Orengo, "Similarity of color images", SPIE 2420, 1995 -- the three
  *         colour moments, via the restatement named in docs/references.md.
@@ -40,10 +40,10 @@ static void assert_close(double got, double want, double tol, const char *what) 
 }
 
 /* ============================================================================
- * DCT -- [Z10] definitions 3.2 and 3.3
+ * DCT -- [Z10] equations 3.2 and 3.3
  * ========================================================================= */
 
-/* [Z10] definition 3.3: c[n,m] = sqrt(2/N) * cos((2m+1) * n * pi / 2N), with row 0
+/* [Z10] equation 3.3: c[n,m] = sqrt(2/N) * cos((2m+1) * n * pi / 2N), with row 0
  * scaled by 1/sqrt(2) so the matrix is orthonormal. Written out here from the thesis
  * rather than copied from phash.c: a transcription of the source is the reference, a
  * copy of the code would only prove the code equals itself. */
@@ -59,7 +59,7 @@ static void test_dct_matrix_matches_definition(void) {
     for (int n = 0; n < 32; n++) {
         for (int col = 0; col < 32; col++) {
             assert_close(m[n * 32 + col], dct_matrix_entry(n, col, 32), 1e-6,
-                         "DCT matrix entry vs definition 3.3");
+                         "DCT matrix entry vs equation 3.3");
         }
     }
     printf("test_dct_matrix_matches_definition: PASSED\n");

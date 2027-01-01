@@ -7,7 +7,7 @@
  * extraction", IEEE SIU 2004, pp. 292-295 (Zauner's reference [9]). Neal Krawetz
  * describes the same construction independently in "Looks Like It" (2011).
  *
- * The DCT matrix below is Zauner's definition 3.3, and the two-dimensional transform is
+ * The DCT matrix below is Zauner's equation 3.3, and the two-dimensional transform is
  * his equation 3.4 computed as two passes of matrix multiplication.
  *
  * The DC coefficient does not decide anything. The block taken is DCT(0,0)..DCT(7,7),

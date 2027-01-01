@@ -35,8 +35,7 @@
 
  *
  * Bit order: MSB first within each byte, windows in raster order (see the packing loop
- * below) -- matching "the source packs them" as pHash's own page states it, per neither
- * paper specifying a byte layout of its own.
+ * below), as pHash's ph_mh_imagehash() packs them; neither paper specifies a byte layout.
  */
 #include "context.h"
 #include "hashes/hashes.h"

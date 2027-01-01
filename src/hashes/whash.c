@@ -2,7 +2,7 @@
  *
  * NO PRIMARY SOURCE. This algorithm has no paper. It is Johannes Buchner's `whash` from
  * the ImageHash library (https://github.com/JohannesBuchner/imagehash), whose only
- * reference is a blog post by Alexander Petrov. That implementation is the closest
+ * reference is a blog post by Dmitry Petrov. That implementation is the closest
  * thing to a specification there is, and it is a third-party implementation, not one.
  *
  * It is NOT the algorithm of Venkatesan, Koon, Jakubowski and Moulin, "Robust Image
@@ -17,7 +17,7 @@
  * deterministic wavelet hash because the security literature has nothing to prove about
  * one. Measured separability on the synthetic corpus is 4.01 (OBSERVED
  * in tests/src/test_hash_properties.c). Kept deliberately for that reason; see the
- * premise section of docs/algorithm-provenance.md.
+ * premise section of docs/methodology.md.
  *
  * Only the final LL band of the orthonormal Haar transform reaches the hash. After k levels
  * an LL value is the sum of its 2^k x 2^k block divided by 2^k, and a threshold at the
