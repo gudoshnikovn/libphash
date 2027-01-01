@@ -86,7 +86,11 @@ case "$MODE" in
         if diff "$WORK_DIR/dist1.sum" "$WORK_DIR/dist2.sum" >&2; then
             echo "check_reproducible: release archives identical ($(wc -l < "$WORK_DIR/dist1.sum" | tr -d ' ') files)"
         else
-            echo "check_reproducible: release archives differ (above)" >&2
+            # Kept for a look inside: which member of which library differs.
+            rm -rf "$ROOT/build/reproducible-diff"
+            mkdir -p "$ROOT/build/reproducible-diff"
+            cp -R "$WORK_DIR/dist1" "$WORK_DIR/dist2" "$ROOT/build/reproducible-diff/"
+            echo "check_reproducible: release archives differ (above); both are in build/reproducible-diff/" >&2
             exit 1
         fi
         ;;

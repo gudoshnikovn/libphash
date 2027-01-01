@@ -1069,6 +1069,15 @@ jobs:
       shell: bash
       run: ./scripts/release/check_reproducible.sh ${{ matrix.args }}
 
+    - name: Upload the archives that differ
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: reproducible-diff-${{ matrix.kind }}
+        path: build/reproducible-diff/
+        if-no-files-found: ignore
+        retention-days: 14
+
   install-smoke-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
