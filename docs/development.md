@@ -514,6 +514,28 @@ The rules that keep the build green:
   page's card. The API reference and the photo corpus page get theirs from the scripts
   that generate them.
 
+#### Earlier versions
+
+The published site keeps the documentation of 2.0 at
+<https://gudoshnikovn.github.io/libphash/2.0/>, linked from the footer of every page. It is
+an archive of the built site, attached to the last release of that minor version as
+`libphash-2.0.3-site.tar.gz`; `site.yml` downloads it with `scripts/site/add_archives.sh`,
+which holds its SHA-256, and fails when the download fails or the digest differs. A local
+`make site` does not add it, so the footer's link is the full URL.
+
+Before the first release of the next minor version, archive the current one:
+
+1. Download the `site-html` artifact of the `site.yml` run on the last release's tag, within
+   the 14 days it is kept; later, run the workflow on that tag again (*Run workflow*), which
+   also publishes that tag's site.
+2. Pack it: `scripts/site/archive_site.py <artifact dir> 2.1 libphash-2.1.N-site.tar.gz`. The
+   script moves the site's own address to `/2.1/`, marks every page `noindex` and puts a line
+   on it that links to the latest documentation.
+3. Attach the file to the release: `gh release upload v2.1.N libphash-2.1.N-site.tar.gz`.
+4. Add a line with its SHA-256 at the end of `scripts/site/add_archives.sh`, and the link to
+   the footer (`copyright` in `zensical.toml`). The lines of older versions stay, so links to
+   them keep working.
+
 ## Naming Conventions
 
 - **External linkage ⇒ `ph_`.** Every function and variable of ours that is not `static`
@@ -694,7 +716,8 @@ Five more workflows, and Dependabot, run on their own trigger rather than per pu
   installs the hashed lock with pip. The photo corpus is fetched first with
   `tools/site/fetch_corpus.py fetch --strict`, which fails unless every photograph
   arrives and matches the manifest; the measurements in `build/site-cache/` are kept in
-  the Actions cache. The site is uploaded as the `site-html` artifact.
+  the Actions cache. The site is uploaded as the `site-html` artifact; the documentation
+  of earlier versions is added to it before it is published (see "Earlier versions").
 
 - **`.github/workflows/release.yml`** — on a pushed `v*` tag, checks the tag first
   (`scripts/release/check_release_tag.sh`): without its `-` suffix it must be the version

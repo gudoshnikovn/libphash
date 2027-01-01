@@ -16,7 +16,10 @@ site_description = "Perceptual image hashing library in C"
 site_url = "https://gudoshnikovn.github.io/libphash/"
 repo_url = "https://github.com/gudoshnikovn/libphash"
 repo_name = "gudoshnikovn/libphash"
-copyright = "libphash is released under the MIT License."
+# The footer's line. The earlier documentation exists only on the published site, where
+# scripts/site/add_archives.sh puts it, so its link is absolute.
+copyright = """libphash is released under the MIT License. \
+  <a href="https://gudoshnikovn.github.io/libphash/2.0/">Documentation of 2.0</a>."""
 docs_dir = "docs"
 site_dir = "build/site-serve"
 
