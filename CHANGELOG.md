@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   supported** in any build because upstream removed its decoder. Convert PIC
   files to a supported lossless format before upgrading.
 - Updated stb_image_resize2 from v2.18 to v2.51 (#69).
+- Updated libjpeg-turbo from 3.2.1 to 3.2.2 (#71). Decoded JPEG pixels and hashes are
+  unchanged.
 - **Recompute hashes of Radiance HDR files** in both native and portable builds.
   Decoder `hdr/stb/2` reconstructs RGBE values at interval midpoints. The HDR
   fixture changed mHash, Radial and ColorMoments. JPEG and PNG fixture pixels
