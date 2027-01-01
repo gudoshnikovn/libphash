@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ratchet on explicit casts in libphash's own sources.
 
-The rule (docs/development.md, "Conversions and casts"): a cast is right only when the code
+The rule (CODING_STANDARDS.md, "Conversions and casts"): a cast is right only when the code
 knows something the type system does not, and its reason is stated next to it or evident
 from the check above it. Compiler warnings see implicit conversions, not explicit ones, so
 nothing else notices a cast added only to make a warning go away.
@@ -80,7 +80,7 @@ def read_baseline():
 def write_baseline(counts):
     lines = ["# Explicit casts per file under src/ -- maintained by scripts/lint/check_casts.py.",
              "# Edit only through `scripts/lint/check_casts.py --update`, after reviewing each new",
-             "# cast against docs/development.md, \"Conversions and casts\"."]
+             "# cast against CODING_STANDARDS.md, \"Conversions and casts\"."]
     lines += [f"{n} {name}" for name, n in sorted(counts.items())]
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -98,7 +98,7 @@ def main(argv):
         print(f"{f}: {then.get(f, 0)} explicit cast(s) in scripts/lint/explicit_casts.txt, "
               f"{now.get(f, 0)} in the file")
     if changed:
-        print("\nCheck each added cast against docs/development.md, \"Conversions and casts\";"
+        print("\nCheck each added cast against CODING_STANDARDS.md, \"Conversions and casts\";"
               "\nthen run scripts/lint/check_casts.py --update and commit the list with the change.")
         return 1
     print(f"explicit casts: {sum(now.values())} in {len(now)} files, as recorded")

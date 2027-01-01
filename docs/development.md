@@ -5,7 +5,10 @@ description: 'How libphash is built, tested and documented: both build systems a
 
 # Development Guide
 
-This guide outlines the standards and procedures for contributing to `libphash`.
+The reference for working on `libphash` itself: both build systems and their options, the
+source map, every CI job, the tests and the documentation site. For the way from a fork to
+a merged change, start with [Contributing](project/contributing.md); the rules for the code
+are in the [coding standards](project/coding-standards.md).
 
 ## Build Environment
 
@@ -65,9 +68,9 @@ themselves are checked by reading both files.
 | Warnings as errors (own code only) | `PHASH_WARNINGS_AS_ERRORS=OFF` | *n/a* | for the `strict-warnings` CI job; never reaches the vendored decoders |
 | Coverage instrumentation | `PHASH_COVERAGE=OFF` | `PHASH_COVERAGE=0` | same flag name, independent implementations — see below for why one build alone isn't enough |
 | C standard | C17, strict ISO (`CMAKE_C_STANDARD 17`, extensions off) | `-std=c17` | the same dialect in both; C11 and C23 are checked by the `c-standard-matrix` job |
-| Optimization | from the build type; `Release` (`-O3 -DNDEBUG` on GCC/Clang) when none is named | `-O3`; `debug`/`coverage` switch to `-O0 -g` | the library has no `assert()`, so `NDEBUG` changes nothing in it |
+| Optimization | from the build type; `Release` (`-O3 -DNDEBUG` on GCC/Clang) when none is named | `-O3`; `debug`/`coverage` switch to `-O0 -g` | the library's few `assert()`s state internal preconditions and never check input; `NDEBUG`, which `Release` defines and the Makefile does not, removes them and changes no result |
 | Floating-point contraction | `-ffp-contract=off` (MSVC's default `/fp:precise` does not contract) | `-ffp-contract=off` | no fused multiply-add, so every target computes the same hash bits |
-| Elementary functions | `src/detmath.c`, never the platform libm | the same | cos, sin, exp, log and cbrt from FDLIBM in plain double arithmetic: a libm is not correctly rounded, and two of them give values an ulp apart, which moves a hash; `detmath.c` fails to compile unless `FLT_EVAL_METHOD` is 0 |
+| Elementary functions | `src/detmath.c`, not the platform libm | the same | cos, sin, exp, log and cbrt from FDLIBM in plain double arithmetic: a libm is not correctly rounded, and two of them give values an ulp apart, which moves a hash; `detmath.c` fails to compile unless `FLT_EVAL_METHOD` is 0. mHash's kernel size and scale are the exception: `powf(alpha, level)` from libm, a power of two at the defaults |
 | Architecture flags | follow the target (table below); `-march=native` only with `PHASH_OPTIMIZE_NATIVE` | follow the target (table below) | no per-file exceptions: every source gets the same flags |
 | Static archive | deterministic (`cmake/deterministic_archives.cmake`) | deterministic (`ar D` or `ZERO_AR_DATE`) | the same sources give a byte-identical `libphash.a` |
 
@@ -187,13 +190,17 @@ path is worth more than the dependency.
 
 `debug` and `coverage` are switch-driven (`PHASH_SANITIZE=1`, `PHASH_COVERAGE=1`) and
 re-invoke `make` rather than listing `clean` as a sibling prerequisite, which would race
-under `-jN` (`clean` deleting object files other jobs are compiling). Prefer the same shape for any future instrumented mode.
+under `-jN` (`clean` deleting object files other jobs are compiling). Prefer the same
+shape for any future instrumented mode. Both therefore start by deleting every build output,
+`build/` included, and leave instrumented objects behind: run `make clean` before the next
+ordinary `make`.
 
 ### Two coverage targets, and why one isn't enough
 
 `make coverage` and `make coverage-cmake` measure disjoint code:
 
-- **`make coverage`** runs the Makefile's stb_image-only build. Every line inside
+- **`make coverage`** runs the Makefile's stb_image-only build and writes
+  `docs/coverage/html/index.html`. Every line inside
   native decoder code in `src/loaders/` doesn't exist in that binary at all — `jpeg.c`
   and `webp.c` compile to nothing without their `PH_USE_*` flag, and `png_libpng.c`
   is not built. The overall percentage this target reports does **not** include the
@@ -495,9 +502,12 @@ The rules that keep the build green:
   anchor in the API reference, `[ph_compute_ahash()](api/hash64.md#ph_compute_ahash)`,
   so a misspelled name fails the build too.
 - **Code** on a page is included from a file CI compiles (`--8<-- "examples/basic_hash.c"`),
-  not pasted, so it cannot drift from the header. `CHANGELOG.md`, `MIGRATION.md` and
-  `SECURITY.md` are included the same way, from the repository root, and so is every table
-  of measured numbers, from `docs/assets/generated/`.
+  not pasted, so it cannot drift from the header. Files at the repository
+  root that are pages of the site too, such as `CHANGELOG.md` and `CONTRIBUTING.md`, are
+  included the same way, and so is every table of measured numbers, from
+  `docs/assets/generated/`. A link in such a root file is a full URL, of the site or of
+  GitHub: a relative one works in only one of the two places, and the strict build does not
+  check links inside an included file.
 - **Pictures** are generated, never drawn or screenshotted by hand: each figure is written
   twice, for the light and the dark theme, and a page shows the pair with `#only-light` and
   `#only-dark`. The logo, `docs/assets/logo.svg`, is the one picture kept in git.
@@ -511,7 +521,7 @@ The rules that keep the build green:
   description another page has. An algorithm page also names its preview image, `image:
   assets/generated/social/<algo>.png`, a 1200×630 card of its title over its steps that
   `tools/site/draw/social.py` draws in the light theme; every other page shows the front
-  page's card. The API reference and the photo corpus page get theirs from the scripts
+  page's card. The API reference and the two corpus pages get theirs from the scripts
   that generate them.
 
 #### Earlier versions
@@ -536,48 +546,12 @@ Before the first release of the next minor version, archive the current one:
    the footer (`copyright` in `zensical.toml`). The lines of older versions stay, so links to
    them keep working.
 
-## Naming Conventions
+## Coding standards
 
-- **External linkage ⇒ `ph_`.** Every function and variable of ours that is not `static`
-  is named `ph_*`, public or internal: the library shares one C namespace with whatever
-  links it. `scripts/abi/check_exported_symbols.sh` fails on any other name (the vendored
-  `stbi_*`/`stbir_*` instantiations excepted).
-- **`static` ⇒ prefix optional.** A `static` function is invisible outside its file;
-  both `ph_*` and unprefixed names are in use, and neither is renamed to match the other.
-- **Types**: `ph_*_t` (e.g., `ph_context_t`).
-- **Macros and constants**: `PH_*`, upper case with underscores (e.g., `PH_DIGEST_MAX_BYTES`).
-- **Include guards**: `PH_<PATH>_H` for the file's path from `include/`, `src/` or
-  `tests/src/` (e.g., `PH_HASHES_HASHES_H` for `src/hashes/hashes.h`).
-- **Files**: lower case with underscores (e.g., `color_moments.c`).
-
-## Conversions and casts
-
-The library builds with `-Wconversion -Wsign-conversion`: an implicit conversion that can
-change a value -- a signed int turning into a huge `size_t`, a `double` narrowing into a
-`float` or a byte -- is a warning. A cast is not the way to silence one. The order of
-preference:
-
-1. **The right type from the start.** A size, count, offset or loop index over a buffer
-   is `size_t`; a value that is naturally small and signed (a pixel, a weight, a clamped
-   coordinate) stays `int` and is never mixed with unsigned arithmetic.
-2. **One conversion at the boundary.** Dimensions arrive as `int` from the public API and
-   the configuration and are validated there. Where such a value enters size or address
-   arithmetic, it goes through `ph_size()` (`src/safety.h`) -- once, into a `size_t`
-   local -- which names the precondition and checks it in debug builds.
-3. **A cast only with its reason.** A cast is right when the code knows something the
-   type system does not: a value already range-checked, a narrowing that rounding makes
-   exact, a type a third-party API insists on. The reason is stated next to it or is
-   evident from the check directly above it. A cast whose only purpose is to make a
-   warning go away is a defect: it hides exactly the value the warning is about.
-
-Warnings see implicit conversions, not explicit ones, so two checks watch the casts.
-`scripts/lint/check_casts.py` counts the explicit casts in each file under `src/` (the stb
-instantiations and `(void)` discards aside) against `scripts/lint/explicit_casts.txt`; any
-difference fails `format-check` until the list is updated with
-`scripts/lint/check_casts.py --update` in the same change, so an added cast is always in
-the diff for review. And clang-tidy's `bugprone-misplaced-widening-cast`, in the
-`strict-warnings` job, catches a cast that widens the result of an arithmetic which has
-already overflowed in the narrower type, such as `(uint64_t)(a * b)` on two ints.
+Naming, includes, conversions and casts, errors and memory, threads, the public API, tests,
+comments and commits: each rule, its reason and the check that holds it is in the
+[coding standards](project/coding-standards.md). This page describes those checks and the
+builds they run in.
 
 ## Source map
 
@@ -591,6 +565,7 @@ What the library does, step by step and without the source, is on
 | `core.c` | `ph_create()`/`ph_free()`, the error strings and the last-error message, and the three `ph_load_from_*()` entry points: decode, transparency, orientation, in that order |
 | `config.c` | the `ph_context_set_*()` setters, `ph_context_get_gray_weights()`, `ph_context_get_dimensions()`, and the defaults a new context starts from |
 | `arena.c` | the scratch arena the hashes take their working buffers from; the only file that touches its fields |
+| `detmath.c` | cos, sin, exp, log and cbrt with the same result on every platform, from FDLIBM |
 | `fileio.c` | a file's bytes from exactly one `open()`, memory-mapped where the platform allows it and read into the heap otherwise; every reason a path cannot be loaded is `PH_ERR_IO` here, before a decoder sees a byte |
 | `loader.c` | `ph_decode_buffer()`, the dispatcher every encoded load goes through: the size limits, the table of decoder backends, the stb_image fallback and the classification of its failures |
 | `compare.c` | the comparison functions and the hex text form of hashes and digests |
@@ -637,6 +612,7 @@ where it comes from, in `docs/algorithm-provenance.md`.
 | `digest.h` | the checks on a caller's `ph_digest_t` that every comparison shares |
 | `fileio.h` | the file's bytes, from `fileio.c` |
 | `cpu.h` | the available CPU count, from `cpu.c` |
+| `detmath.h` | the elementary functions of `detmath.c` |
 | `loader.h` | the build's `PH_USE_*` flags, `ph_decode_buffer()`, each native decoder's decode function and the backend type `{can_read, decode}` |
 | `image/image.h` | the pixel-level steps of `src/image/` |
 | `hashes/hashes.h` | what the algorithms share, and every algorithm's constants and parameter bounds with their static assertions |
@@ -654,17 +630,6 @@ from `ph_get_scratchpad()` (`arena.c`) and its input from `ph_area_downscale()`
 (`image/resize.c`), which computes the grayscale image through `ph_get_gray()`
 (`image/color.c`) on first use and keeps it, with the area sums, until the next load.
 
-## Headers and includes
-
-- `include/libphash.h` is the whole public API. Everything under `src/` is internal and
-  split by subsystem, one header each ([Source map](#source-map)).
-- A file includes the headers whose names it uses, spelled by their path from `src/`
-  (`#include "image/image.h"`), never through a sibling's includes and never with `../`.
-- The vendored single-file stb headers are the one exception: they are included by their
-  path relative to the including file (`#include "../vendor/stb_image.h"`), so that
-  `vendor/` is not an include directory and no other vendored header can be picked up
-  by a bare name.
-
 ## CI matrix (`.github/workflows/ci.yml`)
 
 One job per concern, all triggered on push to `main` or to a `release/**` branch,
@@ -673,7 +638,7 @@ on any pull request targeting either, and by hand through `workflow_dispatch` (s
 
 | Job | What it checks |
 |---|---|
-| `format-check` | `scripts/build/format.sh --check` — `clang-format --dry-run --Werror` with the pinned clang-format 23 over `src/`, `include/`, `tests/`, `examples/`, `tools/`; `scripts/lint/check_docs_coverage.sh`; `scripts/lint/check_final_state_voice.sh`, which fails on tracker ids, paths into local planning notes and release-cycle wording (a feature "since" a version) in tracked text; `shellcheck --severity=warning` over `scripts/*/*.sh`; `scripts/lint/check_casts.py`, the explicit-cast count per file in `src/` against `scripts/lint/explicit_casts.txt`; `scripts/coverage/check_coverage.py --check-docs`, which keeps the coverage table below equal to `scripts/coverage/coverage_thresholds.txt`; `scripts/lint/check_spelling.py`, American spelling in the documentation and the public header; and `make docs` (`scripts/docs/api_docs.sh`, the pinned Doxygen 1.18 from `scripts/docs/install_doxygen.sh`), the API reference, which fails on any undocumented public declaration and is uploaded as the `api-reference-html` artifact. Fast, no library build, catches these before the slower jobs run. |
+| `format-check` | `scripts/build/format.sh --check` — `clang-format --dry-run --Werror` with the pinned clang-format 23 over `src/`, `include/`, `tests/`, `examples/`, `tools/`; `scripts/lint/check_docs_coverage.sh`, which looks up every public function, CMake option, setter and error code in the documentation and compares the version in `CITATION.cff` with `CMakeLists.txt`; `scripts/lint/check_final_state_voice.sh`, which fails on tracker ids, paths into local planning notes and release-cycle wording (a feature "since" a version) in tracked text; `shellcheck --severity=warning` over `scripts/*/*.sh`; `scripts/lint/check_casts.py`, the explicit-cast count per file in `src/` against `scripts/lint/explicit_casts.txt`; `scripts/coverage/check_coverage.py --check-docs`, which keeps the table under [Coverage standard](#coverage-standard) equal to `scripts/coverage/coverage_thresholds.txt`; `scripts/lint/check_spelling.py`, American spelling in the documentation and the public header; `scripts/vendor/check_stb_patches.sh`, which downloads the two upstream stb headers and compares the vendored copies with them plus `vendor/patches/`; and `make docs` (`scripts/docs/api_docs.sh`, the pinned Doxygen 1.18 from `scripts/docs/install_doxygen.sh`), the API reference, which fails on any undocumented public declaration and is uploaded as the `api-reference-html` artifact. Fast, no library build, catches these before the slower jobs run. |
 | `build-and-test` | Full vendored build (libjpeg-turbo + libpng + libwebp + zlib-ng) across linux-x86_64 (gcc, clang), linux-arm64, macos-arm64, plus the shared library on linux-x86_64 (gcc). `PHASH_STRICT_DEPS=ON`, so a decoder silently falling back to stb_image is a hard configure failure, not a quiet pass. |
 | `build-and-test-windows` | The same full vendored build under MSVC on windows-latest, with NASM for libjpeg-turbo's SIMD: the configuration of the windows-x86_64 release archives, built and tested before a tag. |
 | `abi-compat` | The working tree against the ABI of the latest release tag (see the [compatibility policy](project/compatibility.md)): `scripts/abi/check_abi_layout.py`, the size and offset of every field of the release's public structs and the value of every enumerator, compiled against both headers on ubuntu-24.04, macos-latest and windows-latest (MSVC), and no padding at the end of a struct with `struct_size`; and on Linux `scripts/abi/check_abidiff.sh`, `abidiff` between the release's shared library and the current one. Additions pass; a removed function, a changed signature, a moved field or a changed enumerator fails. |
@@ -691,6 +656,7 @@ on any pull request targeting either, and by hand through `workflow_dispatch` (s
 | `valgrind` | The allocation-failure test suite (`tests/src/test_alloc_failure.c`) under Valgrind — independent of ASan/LSan, which don't mix with it, and the only place that test injects failures under a memory checker: its allocator shim stands down under ASan. Two legs: stb_image only, with a subset of the library's allocation-heavy tests, and every bundled decoder, which fails allocations inside libjpeg-turbo, libpng and libwebp. |
 | `fuzz` | A short (90s) libFuzzer run per PR — a fast regression check, not real corpus exploration; see "Fuzzing" below for the real thing. |
 | `install-smoke-test` | `scripts/release/smoke_install.sh` and `scripts/release/smoke_add_subdirectory.sh` — both consumer routes (`find_package`, pkg-config, `add_subdirectory()`), both link configurations; `scripts/release/smoke_make_install.sh` — the Makefile's `install`/`uninstall`; `scripts/abi/check_exported_symbols.sh`, which fails unless the shared library exports exactly the functions of `include/libphash.h` (no internal helper, no `stb_image`, no vendored decoder); `scripts/docs/build_examples.sh`, which builds and runs `examples/` against the shared library and compiles every C block of `README.md` and `MIGRATION.md` against the installed headers. |
+| `install-smoke-test-windows` | `scripts/release/smoke_install.sh static` under MSVC on windows-latest, in Release and in Debug, where the vendored archives have other names and `libphash.pc` has to match them. |
 | `reproducible-builds` | `scripts/release/check_reproducible.sh` in four parallel legs: the CMake install trees (static and shared), the Makefile's `libphash.a`, and the linux-x86_64 and windows-x86_64 release archives, each built twice and compared byte for byte. |
 
 Every build job starts the same way: a plain `actions/checkout`, then the local
@@ -713,9 +679,9 @@ Five more workflows, and Dependabot, run on their own trigger rather than per pu
   not. No push to a branch runs it: a change to the library's sources measures every
   figure again. By hand (*Run workflow*) it builds the site on the chosen branch, and on
   `main` publishes it again. A run on a tag first makes the tag check of `release.yml`. Python 3.12, the oldest the site supports,
-  installs the hashed lock with pip. The photo corpus is fetched first with
-  `tools/site/fetch_corpus.py fetch --strict`, which fails unless every photograph
-  arrives and matches the manifest; the measurements in `build/site-cache/` are kept in
+  installs the hashed lock with pip. The photo and product-photo corpora are fetched first with
+  `tools/site/fetch_corpus.py fetch --strict` and `tools/site/fetch_products.py fetch --strict`,
+  which fail unless every photograph arrives and matches its manifest; the measurements in `build/site-cache/` are kept in
   the Actions cache. The site is uploaded as the `site-html` artifact; the documentation
   of earlier versions is added to it before it is published (see "Earlier versions").
 
@@ -751,7 +717,7 @@ every merge into one runs the full matrix. Runs are free here — the repository
 public and uses standard runners, so every leg bills zero job-minutes.
 
 For a branch that is *not* `main` or `release/**`, open a draft pull request against
-`release/**`. For a `pull_request` event GitHub takes the workflow definition from the
+`main` or `release/**`. For a `pull_request` event GitHub takes the workflow definition from the
 merge ref, so this works even when the branch is the only place the workflow change
 exists.
 
@@ -790,7 +756,9 @@ off is absent, zlib-ng is the only zlib (or the system one, with `PHASH_USE_ZLIB
 nothing is a dynamic dependency on a decoder library, and nothing from libjpeg-turbo's
 TurboJPEG archive (its private zlib and libspng) is linked. Every CMake job in CI runs it.
 
-**Golden hashes.** `tests/src/test_golden_hashes.c` compares every algorithm on every
+#### Golden hashes
+
+`tests/src/test_golden_hashes.c` compares every algorithm on every
 fixture, exactly, with `tests/data/golden_hashes.<jpeg>.txt` — one file per JPEG decoder
 (`libjpegturbo`, `stbjpeg`), because the two round their IDCT differently; nothing else
 in a build changes a value, so there is no tolerance and no per-platform file. A build
@@ -820,11 +788,13 @@ and the computed hex. What it means depends on where it fails:
   the others — a vectorized loop that reorders a sum, a contracted multiply-add, a
   library function with a different rounding. This is the defect to find; regenerating
   would hide it and leave the other builds disagreeing with the files.
-- **Everywhere, after a change you meant to make to an algorithm's output.** Regenerate
-  both files as above, in the same commit as the change, and say in the commit message
-  which algorithms moved and why. Any such change also gets a `CHANGELOG.md` entry
-  naming the algorithms whose stored hashes must be recomputed: every hash a user
-  stored with them stops matching new ones.
+- **Everywhere, after a change you meant to make to an algorithm's output.** Raise the
+  algorithm's revision in `src/hashes/algorithm.c`, without which `--update` refuses the new
+  value, and add its row to `docs/hash-revisions.tsv`. Regenerate all three files as above, in
+  the same commit as the change, and say in the commit message which algorithms moved and
+  why. Any such change also gets a `CHANGELOG.md` entry under "Hash changes" naming the
+  algorithms whose stored hashes must be recomputed: every hash a user stored with them
+  stops matching new ones.
 - **Everywhere, after a change you did not mean to alter output** (a refactor, an
   optimization). The change is not the no-op it was meant to be: fix it, do not
   regenerate.
@@ -1134,5 +1104,5 @@ copied-in stb headers against upstream.
     - Add hash algorithms to `src/hashes/`.
     - Add image processing kernels to `src/image/`.
     - Add new decoders to `src/loaders/`.
-3.  **Build**: `Makefile` and `CMakeLists.txt` are configured to detect new files in these directories automatically.
+3.  **Build**: Both build systems find a new `.c` file in these directories, and a new `tests/src/test_*.c`, by its name; CMake does when it configures, so run `cmake` again after adding one. A decoder that needs a vendored library is the exception: like `png_libpng.c`, it is added in `CMakeLists.txt` under its option and left out of the Makefile's sources.
 4.  **Documentation**: Update the algorithm's page in `docs/theory/`, the [Source map](#source-map) for a new file, and the function comments in the header (Doxygen style).

@@ -20,7 +20,7 @@
  * int -> size_t conversion: the name states the precondition, and a debug build checks
  * it, where a bare (size_t) cast would turn a negative value into a huge one without a
  * word. A cast whose correctness rests on anything else is written out with its reason
- * (docs/development.md, "Conversions and casts"). */
+ * (CODING_STANDARDS.md, "Conversions and casts"). */
 static inline size_t ph_size(int v) {
     assert(v >= 0);
     return (size_t)v;

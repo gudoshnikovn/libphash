@@ -99,7 +99,7 @@ jobs:
 
     # Explicit casts per file in src/ against scripts/lint/explicit_casts.txt: an added or
     # removed cast fails until the list is updated in the same change, so every one is
-    # visible in review (docs/development.md, "Conversions and casts").
+    # visible in review (CODING_STANDARDS.md, "Conversions and casts").
     - name: Explicit casts as recorded
       run: python3 scripts/lint/check_casts.py
 

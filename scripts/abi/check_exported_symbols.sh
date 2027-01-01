@@ -5,7 +5,7 @@
 # a consumer would get an unresolved symbol.
 #
 # When it builds the library itself, it also checks the naming rule of
-# docs/development.md on the object files: every function or variable of ours with
+# CODING_STANDARDS.md on the object files: every function or variable of ours with
 # external linkage -- hidden or not -- is named ph_*. The stb_image/stb_image_resize2
 # instantiations (stbi_*, stbir_*) are vendored code and exempt.
 #
